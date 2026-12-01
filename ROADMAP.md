@@ -134,3 +134,5 @@ The historical upstream checklist below is preserved for context, not treated as
 - Add local compatible checkpoint navigation, room metadata, bounded state preflight and atomic state writes. Validate native room transitions separately; no claim of arbitrary-area teleport or hostile snapshot safety.
 
 - Reconcile audio evidence and margin-only HD backgrounds; verify pinned audio test targets. Refresh feature catalog separately.
+
+- Branch lifecycle, safe cleanup and current evidence cards; apply GitHub administrative settings separately. Preserve release gates.

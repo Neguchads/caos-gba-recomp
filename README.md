@@ -78,3 +78,7 @@ Opt into local incremental AOT generation with `--reuse-aot`; the private cache 
 For isolated playtests, see [local profiles and data-only HD packs](docs/LOCAL_PROFILES.md). Named profiles keep their own saves and settings; disposable sessions remove their private working directory on normal exit. Use only authorized assets.
 
 Developer tools: [local RecompLauncher integration](docs/RECOMPLAUNCHER.md), [experimental area checkpoint bank](docs/DEV_TOOLS.md), [security policy](SECURITY.md). Local build only; no downloadable game package.
+
+### Branch management
+
+[Branch lifecycle and safe cleanup](docs/BRANCH_STRATEGY.md) · [Audio evidence](docs/AUDIO_EVIDENCE.md). Use development for contributions; master remains publication-only until release gates close.

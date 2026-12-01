@@ -47,3 +47,5 @@ Added persistent menu themes and location diagnostics. First zizmor audit flagge
 PR #10 merged at 84d1b1e91c66f478a74ca1666a057cca40aa8008 after nine checks passed (host 46768346532, runtime 46768346515, security 46768346537). New session-console slice: compatible checkpoint browser, same-buffer area preflight, bounded local state reads and atomic writes. Synthetic structural fixtures only; real-ROM restore and direct warp still pending.
 
 PR #11 merged at 94411004610d44963ddc8db50a8a99aa0a9b6d25 after nine successful checks. Reconcile orphan audio commit e716d44285c5ae38b337ba7f047717107620ff6c with current development; retain checkpoint/launcher settings and explicit profile-local HD margins. Superseded dashboard snapshot will be regenerated in branch governance PR. Real ROM/device tests remain pending.
+
+Branch audit: 14 initial refs, 10 integrated, 2 permanent, 2 active. PR #11 merged. PR #12 reconciles orphan audio work; this stacked governance candidate adds routing/cleanup tests and refreshed evidence cards. Admin rulesets and remote ref deletion require maintainer access. See docs/BRANCH_STRATEGY.md.

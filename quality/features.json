@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "baseline_commit": "19dd4673a1b1531d3a3128c99225d39d226aead5",
+  "baseline_commit": "94411004610d44963ddc8db50a8a99aa0a9b6d25",
   "project": "Castlevania: Aria of Sorrow — Recompiled",
   "features": [
     {
@@ -8,16 +8,16 @@
       "group": "Native execution",
       "title": "AOT generation and runtime linkage",
       "status": "verified_build",
-      "evidence": "Windows/Linux synthetic CI; real ROM not tested",
-      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46759242037"
+      "evidence": "PR #11 native Windows/Linux synthetic linkage passed; real ROM pending",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46769575761"
     },
     {
       "id": "host",
       "group": "Engineering",
       "title": "Host unit tests",
       "status": "verified_build",
-      "evidence": "Windows/Linux Debug and Release",
-      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46759242086"
+      "evidence": "PR #11 host matrix passed",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46769575719"
     },
     {
       "id": "local",
@@ -47,9 +47,9 @@
       "id": "f1",
       "group": "Interface",
       "title": "F1 settings and native theme",
-      "status": "implemented",
-      "evidence": "Pinned host adapter; runtime visual/input verification pending",
-      "link": "docs/UI_DESIGN_SYSTEM.md"
+      "status": "verified_build",
+      "evidence": "Native renderer smoke and persisted themes; physical input pending",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/pull/10"
     },
     {
       "id": "hud",
@@ -111,9 +111,9 @@
       "id": "mods",
       "group": "Content",
       "title": "Modding and authorized translations",
-      "status": "planned",
-      "evidence": "Local content pipeline planned; no distributed game assets",
-      "link": "ROADMAP.md"
+      "status": "beta",
+      "evidence": "Data-only local background importer; full mod manager and translations pending",
+      "link": "docs/LOCAL_PROFILES.md"
     },
     {
       "id": "platforms",
@@ -127,9 +127,9 @@
       "id": "launcher",
       "group": "Distribution",
       "title": "RecompLauncher package",
-      "status": "planned",
-      "evidence": "Local build only; distribution gate not closed",
-      "link": "docs/DEFINITIVE_RELEASE.md"
+      "status": "implemented",
+      "evidence": "Local manifest and packaging tests; actual launcher pending",
+      "link": "docs/RECOMPLAUNCHER.md"
     },
     {
       "id": "license",
@@ -138,6 +138,70 @@
       "status": "blocked",
       "evidence": "Upstream root license absent; remaining dependency audit",
       "link": "docs/DEFINITIVE_RELEASE.md"
+    },
+    {
+      "id": "aot-cache",
+      "group": "Engineering",
+      "title": "Private incremental AOT cache",
+      "status": "verified_build",
+      "evidence": "Hash and corruption regression tests; actual speedup unmeasured",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/pull/8"
+    },
+    {
+      "id": "profiles",
+      "group": "Storage",
+      "title": "Local isolated player profiles",
+      "status": "verified_build",
+      "evidence": "Host profile and transaction tests; real ROM isolation pending",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/pull/9"
+    },
+    {
+      "id": "audio-evidence",
+      "group": "Audio",
+      "title": "Host audio evidence reports",
+      "status": "implemented",
+      "evidence": "Reconciled candidate; real device evidence pending",
+      "link": "docs/AUDIO_EVIDENCE.md"
+    },
+    {
+      "id": "security",
+      "group": "Engineering",
+      "title": "Security audit and sanitizers",
+      "status": "verified_build",
+      "evidence": "Zizmor, ASan/UBSan and repository policy passed",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46769575748"
+    },
+    {
+      "id": "checkpoints",
+      "group": "Storage",
+      "title": "Local area checkpoint browser",
+      "status": "beta",
+      "evidence": "PR #11 structural and native build tests; real restore pending",
+      "link": "docs/DEV_TOOLS.md"
+    },
+    {
+      "id": "warp",
+      "group": "Gameplay",
+      "title": "Native direct area teleport",
+      "status": "planned",
+      "evidence": "Requires verified original transition and arrival evidence",
+      "link": "docs/DEV_TOOLS.md"
+    },
+    {
+      "id": "governance",
+      "group": "Engineering",
+      "title": "Branch routing and safe cleanup",
+      "status": "implemented",
+      "evidence": "Policy code and dry-run cleanup; admin settings pending",
+      "link": "docs/BRANCH_STRATEGY.md"
+    },
+    {
+      "id": "issue-forms",
+      "group": "Engineering",
+      "title": "Issue forms and contribution workflow",
+      "status": "implemented",
+      "evidence": "Six forms; Issues disabled on fork",
+      "link": "GOVERNANCE.md"
     }
   ]
 }

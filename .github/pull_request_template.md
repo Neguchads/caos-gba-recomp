@@ -7,3 +7,7 @@
 - [ ] Relevant tests ran; skipped tests explicitly identified
 - [ ] ROADMAP and HANDOFF updated
 - [ ] Review complete (or solo-maintainer limitation recorded)
+
+- [ ] Target development (master publication exception is documentation-only)
+- [ ] Exact-head CI passed before merge
+- [ ] Topic ref cleanup checks exact merged ancestry

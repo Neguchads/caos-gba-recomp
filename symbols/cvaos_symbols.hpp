@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 
 namespace aria::symbols {
 
@@ -26,11 +27,14 @@ constexpr size_t SRAM_SIZE  = 64 * 1024;  // 64 KB (Flash/SRAM)
 namespace cvaos_us {
 
     // Core Game State Offsets (in EWRAM)
-    constexpr uint32_t ADDR_GAME_STATE      = 0x02000000;
-    constexpr uint32_t ADDR_RNG_SEED        = 0x02000010;
-    constexpr uint32_t ADDR_AREA_ID         = 0x02000018;
-    constexpr uint32_t ADDR_ROOM_ID         = 0x02000019;
-    constexpr uint32_t ADDR_GAME_MODE       = 0x0200001A;
+    // Verified against pinned cvaos include/structs/ewram.h.
+    constexpr uint32_t ADDR_FRAME_COUNTER   = 0x02000000;
+    constexpr uint32_t ADDR_RNG_SEED        = 0x02000008;
+    constexpr uint32_t ADDR_GAME_MODE       = 0x02000010;
+    constexpr uint32_t ADDR_GAME_MODE_STAGE = 0x02000011;
+    constexpr uint32_t ADDR_AREA_ID         = 0x0200009E;
+    constexpr uint32_t ADDR_ROOM_ID         = 0x0200009F;
+    constexpr uint32_t ADDR_CURRENT_CHARACTER = 0x02013266;
 
     // Player (Soma Cruz / Julius Belmont) save-relevant stat block, taken
     // from cvaos (third_party/cvaos/include/structs/ewram.h,
@@ -74,10 +78,14 @@ namespace cvaos_us {
 
     // Game Mode Constants
     enum class GameMode : uint8_t {
-        Normal      = 0,
-        Hard        = 1,
-        Julius      = 2,
-        BossRush    = 3
+        KonamiLogo = 0,
+        TitleScreen = 1,
+        MainMenu = 2,
+        InGame = 4,
+        GameOver = 5,
+        Credits = 6,
+        IntroCutscene = 7,
+        BossRushMenu = 8
     };
 
     // Castle Area Identifiers

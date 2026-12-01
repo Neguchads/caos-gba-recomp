@@ -59,9 +59,7 @@ void AriaExtendedViewFrame(const gbarecomp::ExtendedViewFrameInfo* frame) {
     if (gfx.adaptiveWidescreen) {
         aria::graphics::AdaptiveWidescreen::Get().UpdateFrame(frame, g_activeEwram, g_activeEwramSize);
     } else {
-        g_ws_pillarbox = 1;
-        g_ws_pillarbox_left = 0;
-        g_ws_pillarbox_right = 0;
+        aria::graphics::AdaptiveWidescreen::Get().UpdateFrame(frame, nullptr, 0);
     }
 }
 
@@ -704,9 +702,19 @@ int main(int argc, char* argv[]) {
     std::string biosPath = cleanroomBiosPath;
 
     bool romSpecifiedViaCli = false;
+    bool headless = false;
+    std::string explicitSavePath;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        if (arg == "--rom" && i + 1 < argc) {
+        if (arg == "--no-window") headless = true;
+        if ((arg == "--rom" || arg == "--bios" || arg == "--save" || arg == "--save-path") &&
+            (i + 1 >= argc || std::string_view(argv[i + 1]).starts_with("--"))) {
+            std::cerr << "[ERROR] Missing value for " << arg << "\n";
+            return 1;
+        }
+        if (arg == "--save" || arg == "--save-path") {
+            explicitSavePath = argv[++i];
+        } else if (arg == "--rom" && i + 1 < argc) {
             romPath = argv[++i];
             romSpecifiedViaCli = true;
         } else if (arg == "--bios" && i + 1 < argc) {
@@ -719,6 +727,10 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    if (romSpecifiedViaCli && !std::filesystem::is_regular_file(romPath)) {
+        std::cerr << "[ERROR] Explicit ROM path is missing or not a regular file.\n";
+        return 1;
+    }
     // Default fallback if not specified via CLI or config
     if (romPath.empty() || !std::filesystem::exists(romPath)) {
         const std::filesystem::path bundled =
@@ -730,6 +742,10 @@ int main(int argc, char* argv[]) {
 
     // If still not found, prompt user with file dialog (for double-click workflow)
     if (!std::filesystem::exists(romPath)) {
+        if (headless) {
+            std::cerr << "[ERROR] Headless launch requires a valid ROM path.\n";
+            return 1;
+        }
         std::cout << "[INFO] ROM not found. Prompting user to select Castlevania: Aria of Sorrow ROM...\n";
         romPath = PromptUserForRom();
         if (romPath.empty()) {
@@ -746,7 +762,7 @@ int main(int argc, char* argv[]) {
     if (!validation.isValid) {
         std::cerr << "[ERROR] " << validation.errorMessage << "\n";
         std::cerr << "[FATAL] AriaRecomp requires a verified USA ROM to proceed.\n";
-        ShowErrorMessageBox("AriaRecomp - Invalid ROM", validation.errorMessage);
+        if (!headless) ShowErrorMessageBox("AriaRecomp - Invalid ROM", validation.errorMessage);
         return 1;
     }
 
@@ -863,6 +879,7 @@ int main(int argc, char* argv[]) {
     {
         std::filesystem::path savePath(romPath);
         savePath.replace_extension(".sav");
+        if (!explicitSavePath.empty()) savePath = ToAbsolute(explicitSavePath);
         aria::gameplay::GrantSystem::Get().SetSavePath(savePath.string());
     }
 
@@ -914,6 +931,10 @@ int main(int argc, char* argv[]) {
     args.push_back(argv[0]);
     args.push_back("--rom");
     args.push_back(romPath);
+    if (!explicitSavePath.empty()) {
+        args.push_back("--save-path");
+        args.push_back(ToAbsolute(explicitSavePath));
+    }
 
     const std::filesystem::path gameToml = exeDir / "game.toml";
     if (std::filesystem::exists(gameToml)) {
@@ -938,7 +959,7 @@ int main(int argc, char* argv[]) {
     // Pass through any other command line flags (e.g. --frames, --no-window, --scale, --bios-hle)
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        if (arg == "--rom" || arg == "--bios") {
+        if (arg == "--rom" || arg == "--bios" || arg == "--save" || arg == "--save-path") {
             ++i; // skip argument value
             continue;
         }

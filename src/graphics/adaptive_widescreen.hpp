@@ -34,7 +34,7 @@ public:
 private:
     AdaptiveWidescreen() = default;
 
-    const uint8_t* ResolveGuestPointer(uint32_t guestPtr, const uint8_t* ewram, size_t ewramSize) const;
+    const uint8_t* ResolveGuestPointer(uint32_t guestPtr, const uint8_t* ewram, size_t ewramSize, size_t required) const;
 
     const uint8_t* m_romData = nullptr;
     size_t m_romSize = 0;
@@ -43,6 +43,7 @@ private:
     bool m_multiScreenRoom = false;
     int m_roomWidthScreens = 1;
     int m_roomWidthPixels = 240;
+    int m_roomHeightPixels = 160;
     int m_cameraX = 0;
     int m_cameraY = 0;
 

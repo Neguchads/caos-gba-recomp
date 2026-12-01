@@ -142,6 +142,16 @@ cmake -B build -S .
 cmake --build build --target aria_recomp
 ```
 
+### One-command local build (Windows/Linux)
+
+With Python 3.11+, Git, CMake, a C++ compiler, SDL2 development libraries and Ninja (optional) installed:
+
+```sh
+python scripts/build_local.py --rom "/path/to/your legally dumped ROM.gba"
+```
+
+The script validates the exact ROM identity before invoking tools, builds the pinned recompiler, generates a fresh private AOT corpus, builds the desktop target, and runs CTest. Nothing is uploaded. Use `--help` for build directory, generator and configuration options. CI uses a synthetic ROM only to verify toolchain/linkage; it is not a playable build.
+
 ### Running the test suite
 
 ROM-free host tests can be built without submodules: `cmake -S . -B build-host -DARIA_HOST_TESTS_ONLY=ON -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build-host --config Release` and `ctest --test-dir build-host -C Release --output-on-failure`. This is not a gameplay or engine-linkage test.

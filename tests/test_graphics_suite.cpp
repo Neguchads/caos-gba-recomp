@@ -223,6 +223,29 @@ int main() {
         std::cout << "  -> Tilemap Provider Decoding: PASSED\n\n";
     }
 
+    {
+        auto& ws = AdaptiveWidescreen::Get();
+        std::vector<uint8_t> ram(0x40000, 0);
+        auto put32 = [&](size_t pos, uint32_t value) {
+            for (unsigned i = 0; i < 4; ++i) ram[pos + i] = uint8_t(value >> (i * 8));
+        };
+        uint16_t out = 0xCAFE;
+        put32(0xA094, 0x0203FFFF);
+        ws.UpdateFrame(nullptr, ram.data(), ram.size());
+        CHECK(!ws.IsAdaptiveActive());
+        put32(0xA094, 0x02010000);
+        ram[0x10000] = 2; ram[0x10001] = 1;
+        put32(0x1000C, 0x0203FFFF);
+        ws.UpdateFrame(nullptr, ram.data(), ram.size());
+        CHECK(ws.ProvideTilemapEntry(1, 32, 0, &out) == 0);
+        CHECK(ws.ProvideTilemapEntry(1, 32, 256, &out) == 0);
+        put32(0x1000C, 0x02012000);
+        ram[0x12002] = 0xff; ram[0x12003] = 0x3f;
+        CHECK(ws.ProvideTilemapEntry(1, 32, 0, &out) == 0);
+        CHECK(out == 0xCAFE);
+        ws.UpdateFrame(nullptr, nullptr, 0);
+        CHECK(!ws.IsAdaptiveActive());
+    }
     std::cout << "ALL GRAPHICS & PRESENTATION TESTS PASSED (100% SUCCESS)\n";
     return 0;
 }

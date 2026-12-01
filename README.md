@@ -6,6 +6,7 @@
 <a href="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/host-ci.yml"><img src="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/host-ci.yml/badge.svg?branch=development" alt="Development host CI"></a>
 <a href="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/runtime-ci.yml"><img src="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/runtime-ci.yml/badge.svg?branch=development" alt="Development runtime CI"></a>
 <a href="https://github.com/Neguchads/caos-gba-recomp/tree/development"><img src="https://img.shields.io/badge/Development-Source-8b2c43?style=for-the-badge" alt="Active development source"></a>
+<a href="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/security-audit.yml"><img src="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/security-audit.yml/badge.svg?branch=development" alt="Development security audit"></a>
 </p>
 
 Independent, unofficial native PC recompilation of **Castlevania: Aria of Sorrow (Game Boy Advance, USA)** using static ARM7TDMI translation and the pinned GBARecomp runtime. Original gameplay first; enhancements are optional.
@@ -40,21 +41,21 @@ The generated game code remains local. Add `--save-path /private/game.sav` to is
 
 ## Native settings menu
 
-The shared design uses Dear ImGui / recomp-ui and SDL2. The F1 candidate adds gothic setting cards, responsive descriptions and focus indicators while retaining existing runtime setting callbacks. F1 toggles the menu, Ctrl+F1 loads slot 1, Shift+F1 saves slot 1, and F2–F9 retain their existing slots. Consult [PR #6](https://github.com/Neguchads/caos-gba-recomp/pull/6) for integration status and [UI design](https://github.com/Neguchads/caos-gba-recomp/blob/6c39517898cc5b25f15cb2bc9a9b64ebb072c0c8/docs/UI_DESIGN_SYSTEM.md) for the candidate contract. Actual visual, input and gameplay testing with the real ROM remain required.
+The shared design uses Dear ImGui / recomp-ui and SDL2. The F1 implementation adds gothic setting cards, responsive descriptions and focus indicators while retaining existing runtime setting callbacks. F1 toggles the menu, Ctrl+F1 loads slot 1, Shift+F1 saves slot 1, and F2–F9 retain their existing slots. Consult [PR #6](https://github.com/Neguchads/caos-gba-recomp/pull/6) for integrated changes and [UI design](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/UI_DESIGN_SYSTEM.md) for the current contract. Actual visual, input and gameplay testing with the real ROM remain required.
 
 ## Development status
 
-<a href="https://github.com/Neguchads/caos-gba-recomp/blob/6c39517898cc5b25f15cb2bc9a9b64ebb072c0c8/quality/features.json"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dashboard/project-status-dark.svg"><img src="assets/dashboard/project-status.svg" alt="Feature evidence dashboard" width="880"></picture></a>
+<a href="https://github.com/Neguchads/caos-gba-recomp/blob/development/quality/features.json"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Neguchads/caos-gba-recomp/development/assets/dashboard/project-status-dark.svg"><img src="https://raw.githubusercontent.com/Neguchads/caos-gba-recomp/development/assets/dashboard/project-status.svg" alt="Feature evidence dashboard" width="880"></picture></a>
 
 <details><summary>View subsystem evidence cards</summary>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dashboard/subsystems-dark.svg"><img src="assets/dashboard/subsystems.svg" alt="Subsystem evidence cards" width="880"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Neguchads/caos-gba-recomp/development/assets/dashboard/subsystems-dark.svg"><img src="https://raw.githubusercontent.com/Neguchads/caos-gba-recomp/development/assets/dashboard/subsystems.svg" alt="Subsystem evidence cards" width="880"></picture>
 
 </details>
 
-[Interactive project portal](https://github.com/Neguchads/caos-gba-recomp/blob/6c39517898cc5b25f15cb2bc9a9b64ebb072c0c8/docs/project-portal.html) (download/open locally) · [Feature catalog](https://github.com/Neguchads/caos-gba-recomp/blob/6c39517898cc5b25f15cb2bc9a9b64ebb072c0c8/quality/features.json) · [Progress snapshot](https://github.com/Neguchads/caos-gba-recomp/blob/6c39517898cc5b25f15cb2bc9a9b64ebb072c0c8/quality/progress.json) · [Roadmap](https://github.com/Neguchads/caos-gba-recomp/blob/development/ROADMAP.md) · [Handoff](https://github.com/Neguchads/caos-gba-recomp/blob/development/HANDOFF.md)
+[Interactive project portal](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/project-portal.html) (download/open locally) · [Feature catalog](https://github.com/Neguchads/caos-gba-recomp/blob/development/quality/features.json) · [Progress data](https://github.com/Neguchads/caos-gba-recomp/blob/development/quality/progress.json) · [Roadmap](https://github.com/Neguchads/caos-gba-recomp/blob/development/ROADMAP.md) · [Handoff](https://github.com/Neguchads/caos-gba-recomp/blob/development/HANDOFF.md)
 
-This is the generated catalog snapshot from the F1 presentation candidate. It records documented scope, not release readiness or full game verification. The active branch owns the generator and catalog.
+These cards and catalog follow the active development branch. They record documented scope, not release readiness or full game verification. The active branch owns the generator and catalog.
 
 ## Help us expand the Castlevania recompilation ecosystem
 
@@ -65,6 +66,10 @@ This is the generated catalog snapshot from the F1 presentation candidate. It re
 | Aria of Sorrow | Order of Ecclesia |
 
 The other titles are research interests, not announced releases or official collection ports.
+
+## Branch lifecycle
+
+The [development branch](https://github.com/Neguchads/caos-gba-recomp/tree/development) is the integration target for source changes. Master is reserved for the public landing page until release gates are closed. See [active pull requests](https://github.com/Neguchads/caos-gba-recomp/pulls) and [governance](https://github.com/Neguchads/caos-gba-recomp/blob/development/GOVERNANCE.md).
 
 ## Community contributions
 

@@ -84,3 +84,6 @@ recomp_master_misses_*.toml.frag
 __pycache__/
 recomp_cache*/
 recomp_out/
+
+/build-*/
+/.local-build/

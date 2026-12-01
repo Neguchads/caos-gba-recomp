@@ -25,3 +25,5 @@ jobs:
         run: cmake --build build-host --config ${{ matrix.build-type }} --parallel 2
       - name: Test
         run: ctest --test-dir build-host -C ${{ matrix.build-type }} --output-on-failure
+      - name: Local build driver tests
+        run: python tests/test_build_local.py

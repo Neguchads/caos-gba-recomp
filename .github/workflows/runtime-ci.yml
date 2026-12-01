@@ -1,0 +1,36 @@
+name: Runtime toolchain CI
+on:
+  pull_request:
+    branches: [development, master]
+  push:
+    branches: [development, master]
+permissions:
+  contents: read
+jobs:
+  synthetic-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev ninja-build
+      - name: Configure pinned runtime
+        run: cmake -S . -B build-runtime -G Ninja -DCMAKE_BUILD_TYPE=Release -DARIA_RECOMP_DIR="$PWD/build-runtime/synthetic-aot" -DGBARECOMP_ENABLE_MODS=OFF -DGBARECOMP_SELFHEAL_RECOMPILE_DEFAULT=OFF
+      - name: Build recompiler
+        run: cmake --build build-runtime --target gba_recompile --parallel 2
+      - name: Generate original synthetic ARM instructions (not game data)
+        run: |
+          python -c 'import pathlib,struct; pathlib.Path("build-runtime/synthetic.gba").write_bytes(struct.pack("<II",0xe3a00000,0xe12fff1e)+bytes(248))'
+          build-runtime/third_party/gbarecomp/gba_recompile --rom build-runtime/synthetic.gba --entry 0x08000000 --codegen-shards 2 --out build-runtime/synthetic-aot
+      - name: Build desktop target against synthetic AOT
+        run: |
+          cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON
+          cmake --build build-runtime --target aria_recomp test_graphics_suite --parallel 2
+          ctest --test-dir build-runtime -R "^GraphicsSuiteTest$" --output-on-failure
+      - name: Verify explicit missing ROM fails without prompt
+        run: |
+          if build-runtime/aria_recomp --no-window --rom "$PWD/build-runtime/missing.gba"; then
+            echo "Unexpected success"; exit 1
+          fi

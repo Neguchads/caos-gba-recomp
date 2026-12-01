@@ -25,13 +25,18 @@ if(NOT ARIA_HOST_TESTS_ONLY)
     add_subdirectory(third_party/gbarecomp EXCLUDE_FROM_ALL)
 endif()
 
+set(ARIA_RECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/recomp_out" CACHE PATH "Local generated AOT sources")
+option(ARIA_REQUIRE_GAME "Fail configuration unless complete AOT sources exist" OFF)
+if(ARIA_HOST_TESTS_ONLY AND ARIA_REQUIRE_GAME)
+    message(FATAL_ERROR "Host-only and game-required modes are mutually exclusive")
+endif()
 # Include directories
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/symbols
     ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/recomp_out
+    ${ARIA_RECOMP_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/gbarecomp/src/armv4t
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/gbarecomp/src/gba
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/gbarecomp/src/runtime
@@ -59,11 +64,20 @@ add_library(aria_core STATIC
 # and unconditionally needs bios_recompiled.h, which only exists after running
 # `gba_recompile --bios` locally, so an unconditional glob here failed to
 # compile before that optional step was ever run.
-file(GLOB ARIA_SHARDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/recomp_out/recompiled_*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/recomp_out/dispatch_table.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/recomp_out/symbol_map.cpp"
+file(GLOB ARIA_SHARDS CONFIGURE_DEPENDS
+    "${ARIA_RECOMP_DIR}/recompiled_*.cpp"
+    "${ARIA_RECOMP_DIR}/dispatch_table.cpp"
+    "${ARIA_RECOMP_DIR}/symbol_map.cpp"
+    "${ARIA_RECOMP_DIR}/data_symbol_map.cpp"
 )
+file(GLOB ARIA_CODE_SHARDS "${ARIA_RECOMP_DIR}/recompiled_*.cpp")
+if(NOT ARIA_CODE_SHARDS OR NOT EXISTS "${ARIA_RECOMP_DIR}/recompiled.h"
+   OR NOT EXISTS "${ARIA_RECOMP_DIR}/dispatch_table.cpp")
+    if(ARIA_REQUIRE_GAME)
+        message(FATAL_ERROR "Incomplete local AOT sources in ARIA_RECOMP_DIR")
+    endif()
+    set(ARIA_SHARDS "")
+endif()
 
 # ARIA_SHARDS is empty on a fresh clone: recomp_out/ is gitignored (it embeds
 # a translation of this ROM's copyrighted machine code, so it can never be
@@ -77,6 +91,7 @@ add_library(aria_shards STATIC ${ARIA_SHARDS})
 # Main Executable
 add_executable(aria_recomp
     src/main.cpp
+    src/graphics/hd_background_system.cpp
 )
 
 # In-game settings overlay. gbarecomp adds only the ImGui SDL_Renderer2 adapter
@@ -103,7 +118,6 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
         src/ui/settings_rows.cpp
         src/graphics/display_filters.cpp
         src/graphics/hd_ui_system.cpp
-        src/graphics/hd_background_system.cpp
     )
     # recomp_target_launcher_ui pins the target to C++17; main.cpp uses C++20
     # (std::string::ends_with), so restore the project standard afterwards.
@@ -118,6 +132,14 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     else()
         target_compile_options(aria_recomp PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fno-char8_t>)
     endif()
+endif()
+
+add_custom_command(TARGET aria_recomp POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/game.toml" "$<TARGET_FILE_DIR:aria_recomp>/game.toml"
+    VERBATIM)
+if(WIN32)
+    target_link_libraries(aria_recomp PRIVATE comdlg32)
 endif()
 
 # Increase stack size for recompiled call frames
@@ -199,11 +221,14 @@ add_executable(test_qol_suite tests/test_qol_suite.cpp)
 target_link_libraries(test_qol_suite PRIVATE aria_core)
 add_test(NAME QolSuiteTest COMMAND test_qol_suite)
 
-if(NOT ARIA_HOST_TESTS_ONLY)
-    add_executable(test_graphics_suite tests/test_graphics_suite.cpp)
-    target_link_libraries(test_graphics_suite PRIVATE aria_core gbarecomp_gba)
-    add_test(NAME GraphicsSuiteTest COMMAND test_graphics_suite)
+add_executable(test_graphics_suite tests/test_graphics_suite.cpp)
+target_link_libraries(test_graphics_suite PRIVATE aria_core)
+if(ARIA_HOST_TESTS_ONLY)
+    target_sources(test_graphics_suite PRIVATE tests/ppu_test_stubs.cpp)
+else()
+    target_link_libraries(test_graphics_suite PRIVATE gbarecomp_gba)
 endif()
+add_test(NAME GraphicsSuiteTest COMMAND test_graphics_suite)
 
 add_executable(test_hd_background tests/test_hd_background.cpp src/graphics/hd_background_system.cpp)
 add_test(NAME HdBackgroundTest COMMAND test_hd_background)

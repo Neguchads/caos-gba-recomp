@@ -108,3 +108,7 @@ The historical upstream checklist below is preserved for context, not treated as
 - [ ] Android NDK build configuration.
 - [ ] Virtual touch overlay and Android gamepad support.
 - [ ] Scoped storage save management.
+
+### 2026-12-01 integration update
+- Foundation merged into development; four host CI jobs passed (24 executions).
+- Local-runtime slice adds reproducible private generation, complete-corpus checks, synthetic linkage CI, bounded widescreen reads and explicit save path handling. Await new CI and ROM-backed validation.

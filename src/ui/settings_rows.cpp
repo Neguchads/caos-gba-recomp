@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iostream>
 
 #include "config/config_system.hpp"
 #include "gameplay/cheat_system.hpp"
@@ -29,7 +30,8 @@ void PushConfigToSystems() {
 }
 
 void SaveConfig() {
-    aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath());
+    if (!aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath()))
+        std::cerr << "[WARN] Settings are session-only because persistence failed.\n";
     PushConfigToSystems();
 }
 

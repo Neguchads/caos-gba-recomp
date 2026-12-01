@@ -202,7 +202,12 @@ void GrantSystem::SetGrowthTables(const uint8_t* strTable, const uint8_t* conTab
     m_mpGrowth.assign(mpTable, mpTable + count);
 }
 
-void GrantSystem::SetSavePath(std::string path) { m_savePath = std::move(path); }
+void GrantSystem::SetSavePath(std::string path) {
+    if (m_savePath != path) {
+        m_savePath = std::move(path);
+        m_backupSucceeded = false;
+    }
+}
 
 bool GrantSystem::GrowthTablesReady() const {
     return m_strGrowth.size() == kGrowthTableSize &&
@@ -214,33 +219,35 @@ bool GrantSystem::GrowthTablesReady() const {
 // One timestamped copy of the battery save per process, taken just before the
 // first grant actually lands. Grants are irreversible edits to a real save
 // file; the player who tries one out and dislikes it has no other way back.
-void GrantSystem::EnsureBackupOnce() {
-    if (m_backupAttempted) return;
-    if (m_savePath.empty()) return;
-
-    // A save file that does not exist yet does NOT consume the one attempt.
-    // On a first boot the .sav is only created once the game itself writes
-    // SRAM, so burning the attempt here would mean the player who grants
-    // something now, saves in-game, and grants again later gets no backup at
-    // all -- exactly the case the backup exists for.
+bool GrantSystem::EnsureBackupOnce() {
+    if (m_backupSucceeded) return true;
+    // A synthetic host test may not bind a save; production always binds one.
+    if (m_savePath.empty()) return true;
+    namespace fs = std::filesystem;
     std::error_code ec;
-    if (!std::filesystem::exists(m_savePath, ec) || ec) return;
-
-    // From here on there was a real file to copy, so the attempt is spent
-    // whether the copy succeeded or failed.
-    m_backupAttempted = true;
-
-    const std::string dest = m_savePath + ".bak-" + TimestampSuffix();
-    std::filesystem::copy_file(
-        m_savePath, dest, std::filesystem::copy_options::overwrite_existing, ec);
-    if (ec) {
-        // Not fatal: the player asked for the grant, and refusing it because
-        // a backup failed would be a worse surprise than the missing backup.
-        std::cerr << "[WARN] could not back up save file \"" << m_savePath
-                  << "\" to \"" << dest << "\": " << ec.message() << "\n";
-    } else {
-        std::cout << "[INFO] save backed up to " << dest << "\n";
+    const auto status = fs::status(m_savePath, ec);
+    if (status.type() == fs::file_type::not_found &&
+        (!ec || ec == std::errc::no_such_file_or_directory)) {
+        // New game: no battery file yet. Do not consume the later backup.
+        return true;
     }
+    if (ec || !fs::is_regular_file(status)) {
+        std::cerr << "[ERROR] Grant refused: battery save is not a readable regular file.\n";
+        return false;
+    }
+    const std::string prefix = m_savePath + ".bak-" + TimestampSuffix();
+    for (unsigned attempt = 0; attempt < 100; ++attempt) {
+        const std::string dest = prefix + (attempt ? "-" + std::to_string(attempt) : "");
+        ec.clear();
+        if (fs::copy_file(m_savePath, dest, fs::copy_options::none, ec)) {
+            m_backupSucceeded = true;
+            std::cout << "[INFO] Save backed up to " << dest << "\n";
+            return true;
+        }
+        if (ec != std::errc::file_exists) break;
+    }
+    std::cerr << "[ERROR] Grant refused: could not create a non-overwriting save backup.\n";
+    return false;
 }
 
 void GrantSystem::ApplyPending(uint8_t* ewram, size_t ewramSize) {
@@ -255,7 +262,11 @@ void GrantSystem::ApplyPending(uint8_t* ewram, size_t ewramSize) {
     // into a block that isn't the save block yet.
     if (!PlayerBlockPlausible(ewram, ewramSize)) return;
 
-    EnsureBackupOnce();
+    if (!EnsureBackupOnce()) {
+        // Cancel observed requests rather than repeatedly writing or logging each frame.
+        m_pending.fetch_and(~pending, std::memory_order_relaxed);
+        return;
+    }
 
     // Claim exactly the bits observed above; a Request that arrives from the
     // UI thread in between stays pending for the next frame.

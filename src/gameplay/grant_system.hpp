@@ -195,7 +195,7 @@ public:
     }
 
 private:
-    void EnsureBackupOnce();
+    bool EnsureBackupOnce();
     void RevealMap(uint8_t* ewram, size_t ewramSize);
 
     // Shared by both level-up grants. When `oneLevelOnly` is true, `target`
@@ -218,7 +218,7 @@ private:
     std::vector<uint8_t> m_intGrowth;
     std::vector<uint8_t> m_mpGrowth;
     std::string m_savePath;
-    bool m_backupAttempted = false;
+    bool m_backupSucceeded = false;
 };
 
 } // namespace aria::gameplay

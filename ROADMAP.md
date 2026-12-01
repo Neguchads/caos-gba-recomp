@@ -114,3 +114,5 @@ The historical upstream checklist below is preserved for context, not treated as
 - Local-runtime slice adds reproducible private generation, complete-corpus checks, synthetic linkage CI, bounded widescreen reads and explicit save path handling. Await new CI and ROM-backed validation.
 
 - Mode-aware local scenario runner added; real route fixtures and reference comparisons remain pending.
+
+- PR #2 integrated after host and Linux synthetic AOT/link tests passed. Save-integrity and Windows full-engine build validation next; real ROM scenarios remain mandatory.

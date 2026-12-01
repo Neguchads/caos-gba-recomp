@@ -6,6 +6,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <utility>
+#include <filesystem>
 
 namespace aria::config {
 
@@ -164,7 +165,19 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
 }
 
 bool ConfigSystem::SaveToFile(const std::string& configPath) const {
-    std::ofstream file(configPath);
+    namespace fs = std::filesystem;
+    const fs::path target(configPath);
+    // Use a sibling lock directory to keep staging on the same filesystem.
+    // A previous interrupted save is not silently overwritten.
+    const fs::path staging = target.string() + ".write-lock";
+    std::error_code ec;
+    if (!fs::create_directory(staging, ec) || ec) return false;
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ignored; fs::remove_all(path, ignored); }
+    } cleanup{staging};
+    const auto temp = staging / "config.tmp";
+    std::ofstream file(temp);
     if (!file.is_open()) return false;
 
     file << "# AriaRecomp Configuration File\n\n";
@@ -231,7 +244,12 @@ bool ConfigSystem::SaveToFile(const std::string& configPath) const {
     file << "bufferDurationSeconds = " << m_config.rewind.bufferDurationSeconds << "\n";
 
     file.flush();
-    return static_cast<bool>(file);
+    if (!file) return false;
+    file.close();
+    if (file.fail()) return false;
+    // Never remove the original first; failure leaves the last file intact.
+    fs::rename(temp, target, ec);
+    return !ec;
 }
 
 } // namespace aria::config

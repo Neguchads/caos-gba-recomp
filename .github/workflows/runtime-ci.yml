@@ -34,3 +34,43 @@ jobs:
           if build-runtime/aria_recomp --no-window --rom "$PWD/build-runtime/missing.gba"; then
             echo "Unexpected success"; exit 1
           fi
+  windows-synthetic-link:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-python
+            git
+      - name: Configure and build pinned recompiler
+        run: |
+          cmake -S . -B build-runtime -G Ninja -DCMAKE_BUILD_TYPE=Release -DARIA_RECOMP_DIR="$(cygpath -m "$PWD/build-runtime/synthetic-aot")" -DGBARECOMP_ENABLE_MODS=OFF -DGBARECOMP_SELFHEAL_RECOMPILE_DEFAULT=OFF
+          cmake --build build-runtime --target gba_recompile --parallel 2
+      - name: Generate original synthetic ARM instructions
+        run: |
+          python -c 'import pathlib,struct; pathlib.Path("build-runtime/synthetic.gba").write_bytes(struct.pack("<II",0xe3a00000,0xe12fff1e)+bytes(248))'
+          build-runtime/third_party/gbarecomp/gba_recompile.exe --rom build-runtime/synthetic.gba --entry 0x08000000 --codegen-shards 2 --out build-runtime/synthetic-aot
+      - name: Build desktop target and test linked graphics
+        run: |
+          cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON
+          cmake --build build-runtime --target aria_recomp test_graphics_suite --parallel 2
+          ctest --test-dir build-runtime -R "^GraphicsSuiteTest$" --output-on-failure
+      - name: Verify explicit missing ROM fails without prompt
+        run: |
+          if build-runtime/aria_recomp.exe --no-window --rom "$(cygpath -m "$PWD/build-runtime/missing.gba")"; then
+            echo "Unexpected success"; exit 1
+          fi

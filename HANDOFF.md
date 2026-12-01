@@ -37,3 +37,5 @@ Presentation follow-up: Windows dashboard mismatch was CRLF checkout; generated 
 Added ROM-free native menu renderer smoke target covering four desktop sizes, actual adapted renderer draw data and theme token checks. Windows and Linux synthetic workflows now require this target and CTest.
 
 PR #6 merged at 91458800c40230547af11068e75810433f4b62e1 after all six jobs passed, including native ImGui renderer smoke on Windows/Linux. Ecosystem reuse slice: private hash-verified AOT cache (CDOS build-cache concept), menu settings search (CCOD concept), serialized state/replay oracle (MinishCap concept). No external code copied. See docs/ECOSYSTEM_RESEARCH.md. Fresh CI and ROM-backed evidence required.
+
+PR #8 merged at fca0dd0b9f10ae8cf04155c7ec2ad9816c5b7e5d after all six CI jobs (46764221431, 46764221397) passed. Local playtest profile slice: isolated named/disposable launch, user-provided SRAM copy, validated data-only HD background pack, state slots adjacent to battery save rather than ROM, and fail-closed battery replacement. Runtime adapter and host tests require fresh CI; real SRAM/asset display tests pending. See docs/LOCAL_PROFILES.md.

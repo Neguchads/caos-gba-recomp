@@ -25,3 +25,7 @@ Reviewed 2026-12-01. Source references below are exact observed revisions; stars
 6. Platform portability and accessibility: Steam Deck device tests, keyboard/controller focus, remapping and bilingual text; no Android claim from desktop CI.
 
 License boundary: GBARecomp is PolyForm Noncommercial at the current pin; root project rights are not cleared. MIT references do not change those constraints. No code is copied from GPL or unlicensed repositories. Synthetic build and mock tests do not certify the original campaign.
+
+## Second adoption slice
+
+PR #9 implements the initial CSOTN/CDOS/Nocturne-inspired profile and data-only background path: validated single HDBG asset, namespace keyed by content hash, private save copy, no plugin loading, and safe save-state path/transaction adapters. Full asset layering, music, native mod management and real gameplay acceptance remain open.

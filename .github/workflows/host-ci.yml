@@ -31,3 +31,5 @@ jobs:
         run: python tests/test_scenario.py
       - name: Verify generated project dashboards
         run: node tools/quality/generate-dashboard.mjs --check
+      - name: Isolated local profile tests
+        run: python tests/test_launch_profile.py

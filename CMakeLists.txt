@@ -25,6 +25,8 @@ if(NOT ARIA_HOST_TESTS_ONLY)
     add_subdirectory(third_party/gbarecomp EXCLUDE_FROM_ALL)
     include(cmake/AriaRuntimeMenu.cmake)
     aria_adapt_runtime_menu()
+    include(cmake/AriaSaveSafety.cmake)
+    aria_adapt_runtime_save()
 endif()
 
 set(ARIA_RECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/recomp_out" CACHE PATH "Local generated AOT sources")
@@ -264,8 +266,11 @@ add_test(NAME MenuHotkeyTest COMMAND test_menu_hotkey)
 add_executable(test_menu_search tests/test_menu_search.cpp)
 add_test(NAME MenuSearchTest COMMAND test_menu_search)
 
+add_executable(test_save_transaction tests/test_save_transaction.cpp)
+add_test(NAME SaveTransactionTest COMMAND test_save_transaction)
+
 # Legacy tests use assert(); keep checks active even in Release builds.
-foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey test_menu_search)
+foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey test_menu_search test_save_transaction)
     if(TARGET ${test_target})
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)

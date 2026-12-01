@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <iostream>
+#include <limits>
 
 namespace aria::gameplay {
 
@@ -18,6 +19,9 @@ void QolSystem::Initialize(const aria::config::GameplayConfig& config) {
     m_activeLoadoutIndex = 0;
     m_notificationFramesRemaining = 0;
     m_lastNotification.clear();
+    m_enemyKillCounts.clear();
+    m_recentEnemyId = 0xFFFF;
+    m_recentEnemyFramesRemaining = 0;
     for (auto& slot : m_loadouts) {
         slot = LoadoutPreset{};
     }
@@ -61,7 +65,7 @@ void QolSystem::CycleLoadout(uint8_t* ewram, size_t ewramSize, int direction) {
 
     // Advance index
     int slots = std::clamp(m_config.quickLoadoutSlots, 2, 3);
-    m_activeLoadoutIndex = (m_activeLoadoutIndex + direction + slots) % slots;
+    m_activeLoadoutIndex = ((m_activeLoadoutIndex % slots) + (direction % slots) + slots) % slots;
 
     LoadoutPreset& next = m_loadouts[m_activeLoadoutIndex];
     if (next.initialized) {
@@ -95,7 +99,8 @@ void QolSystem::RecordEnemyKill(uint16_t enemyId, bool soulDropped) {
     if (soulDropped) {
         m_enemyKillCounts[enemyId] = 0;
     } else {
-        m_enemyKillCounts[enemyId]++;
+        auto& count = m_enemyKillCounts[enemyId];
+        if (count != std::numeric_limits<uint32_t>::max()) ++count;
     }
 }
 
@@ -114,7 +119,7 @@ bool QolSystem::CheckSoulDrop(uint16_t enemyId, uint8_t baseRate, uint16_t playe
     // Check Pity System: if next dry kill reaches threshold, guarantee soul drop
     if (m_config.farmPitySystem) {
         auto it = m_enemyKillCounts.find(enemyId);
-        if (it != m_enemyKillCounts.end() && (it->second + 1) >= static_cast<uint32_t>(m_config.soulPityThreshold)) {
+        if (it != m_enemyKillCounts.end() && it->second >= static_cast<uint32_t>(std::clamp(m_config.soulPityThreshold, 1, 100) - 1)) {
             m_enemyKillCounts[enemyId] = 0;
             return true;
         }
@@ -267,39 +272,33 @@ void QolSystem::QueryLocalMiniMap(const uint8_t* ewram, size_t ewramSize, int& p
     outCells.clear();
     if (!ewram || ewramSize < 0x20000) return;
 
-    // Camera fractional coords to room indices
-    int32_t camX = *reinterpret_cast<const int32_t*>(ewram + qol_offsets::kCameraFracX) >> 16;
-    int32_t camY = *reinterpret_cast<const int32_t*>(ewram + qol_offsets::kCameraFracY) >> 16;
+    // cvaos EwramData_unk60::roomMapXPos/YPos, not room-local camera pixels.
+    // The map renderer indexes unk_B4[x >> 5][y], with two 40-row halves,
+    // each cell word pair holding visited and revealed bit planes.
+    const auto read16 = [](const uint8_t* p) {
+        return uint16_t(p[0]) | (uint16_t(p[1]) << 8);
+    };
+    const auto read32 = [&](const uint8_t* p) {
+        return uint32_t(read16(p)) | (uint32_t(read16(p + 2)) << 16);
+    };
+    const uint16_t mapPosition = read16(ewram + qol_offsets::kRoomMapPosition);
+    const int xPos = mapPosition & 0x7f;
+    const int yPos = (mapPosition >> 7) & 0x7f;
+    playerRoomX = xPos;
+    playerRoomY = yPos;
+    if (xPos >= 64 || yPos >= 35) return;
 
-    playerRoomX = std::clamp(camX / 256, 0, 63);
-    playerRoomY = std::clamp(camY / 160, 0, 39);
-
-    // Map grid at EWRAM kMapGrid (40 rows, 2 32-bit words per row: visited and revealed)
     const uint8_t* grid = ewram + qol_offsets::kMapGrid;
-
-    // Sample an 8x8 region centered around the player
-    int startX = std::max(0, playerRoomX - 4);
-    int endX   = std::min(63, playerRoomX + 4);
-    int startY = std::max(0, playerRoomY - 4);
-    int endY   = std::min(39, playerRoomY + 4);
-
-    for (int y = startY; y <= endY; ++y) {
-        size_t rowOffset = static_cast<size_t>(y) * 8;
-        uint32_t visitedBits  = *reinterpret_cast<const uint32_t*>(grid + rowOffset);
-        uint32_t revealedBits = *reinterpret_cast<const uint32_t*>(grid + rowOffset + 4);
-
-        for (int x = startX; x <= endX; ++x) {
-            if (x < 32) {
-                uint32_t bit = (1u << x);
-                MiniMapCell cell;
-                cell.x = x;
-                cell.y = y;
-                cell.visited  = (visitedBits & bit) != 0;
-                cell.revealed = (revealedBits & bit) != 0;
-                if (cell.visited || cell.revealed) {
-                    outCells.push_back(cell);
-                }
-            }
+    for (int y = std::max(0, yPos - 4); y <= std::min(34, yPos + 4); ++y) {
+        for (int x = std::max(0, xPos - 4); x <= std::min(63, xPos + 4); ++x) {
+            size_t element = (static_cast<size_t>(x >> 5) * 40 + y) * 8;
+            const uint32_t bit = 1u << (x & 31);
+            MiniMapCell cell;
+            cell.x = x;
+            cell.y = y;
+            cell.visited = (read32(grid + element) & bit) != 0;
+            cell.revealed = (read32(grid + element + 4) & bit) != 0;
+            if (cell.visited || cell.revealed) outCells.push_back(cell);
         }
     }
 }

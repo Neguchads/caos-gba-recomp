@@ -5,9 +5,13 @@
 
 namespace aria::graphics {
 
-void HdUiSystem::OnWriteString(uint16_t tileX, uint16_t tileY, uint8_t tileInfo, const char* str, uint64_t currentFrame) {
-    if (!str || str[0] == '\0') return;
-
+void HdUiSystem::OnWriteString(uint16_t tileX, uint16_t tileY, uint8_t tileInfo, std::string_view str, uint64_t currentFrame) {
+    if (str.empty() || str.size() > 512 || tileX > 64 || tileY > 64) return;
+    std::lock_guard lock(m_mutex);
+    m_activeTexts.erase(std::remove_if(m_activeTexts.begin(), m_activeTexts.end(),
+        [currentFrame](const CapturedText& item) {
+            return currentFrame < item.lastSeenFrame || currentFrame - item.lastSeenFrame > 45;
+        }), m_activeTexts.end());
     std::string text(str);
     // Filter out whitespace-only strings
     bool hasNonSpace = false;
@@ -30,6 +34,7 @@ void HdUiSystem::OnWriteString(uint16_t tileX, uint16_t tileY, uint8_t tileInfo,
         }
     }
 
+    if (m_activeTexts.size() >= 128) return;
     CapturedText newText;
     newText.tileX = tileX;
     newText.tileY = tileY;
@@ -45,6 +50,7 @@ void HdUiSystem::RenderOverlay(ImDrawList* drawList,
                               float vpX, float vpY, float vpW, float vpH,
                               int baseW, int baseH,
                               uint64_t currentFrame) {
+    std::lock_guard lock(m_mutex);
     if (!drawList || m_activeTexts.empty() || baseW <= 0 || baseH <= 0) {
         return;
     }
@@ -107,6 +113,7 @@ void HdUiSystem::RenderOverlay(ImDrawList* drawList,
 }
 
 void HdUiSystem::Clear() {
+    std::lock_guard lock(m_mutex);
     m_activeTexts.clear();
 }
 

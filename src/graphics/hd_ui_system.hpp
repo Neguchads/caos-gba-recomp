@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <string>
 #include <vector>
+#include <string_view>
+#include <mutex>
 
 struct ImDrawList;
 struct ImVec2;
@@ -26,7 +28,7 @@ public:
         return instance;
     }
 
-    void OnWriteString(uint16_t tileX, uint16_t tileY, uint8_t tileInfo, const char* str, uint64_t currentFrame);
+    void OnWriteString(uint16_t tileX, uint16_t tileY, uint8_t tileInfo, std::string_view str, uint64_t currentFrame);
 
     void RenderOverlay(ImDrawList* drawList,
                       float vpX, float vpY, float vpW, float vpH,
@@ -35,11 +37,12 @@ public:
 
     void Clear();
 
-    size_t GetActiveTextCount() const { return m_activeTexts.size(); }
+    size_t GetActiveTextCount() const { std::lock_guard lock(m_mutex); return m_activeTexts.size(); }
 
 private:
     HdUiSystem() = default;
 
+    mutable std::mutex m_mutex;
     std::vector<CapturedText> m_activeTexts;
 };
 

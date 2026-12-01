@@ -5,6 +5,9 @@
 #include <vector>
 #include <filesystem>
 #include "core/rom_validator.hpp"
+#include "core/guest_memory.hpp"
+#include <limits>
+#include <algorithm>
 #include "config/config_system.hpp"
 #include "gameplay/cheat_system.hpp"
 #include "gameplay/grant_system.hpp"
@@ -64,11 +67,13 @@ void AriaExtendedViewFrame(const gbarecomp::ExtendedViewFrameInfo* frame) {
 }
 
 void AriaFunctionEntryHook(uint32_t entryPc) {
-    if (entryPc == 0x080683BCu && g_activeEwram && g_activeEwramSize >= 0x20000) {
+    if (entryPc == 0x080683BCu && g_activeEwram && g_activeEwramSize >= 0x20000 &&
+        g_activeEwram[0x10] == static_cast<uint8_t>(aria::symbols::cvaos_us::GameMode::InGame)) {
         auto& qol = aria::gameplay::QolSystem::Get();
         auto& cheats = aria::gameplay::CheatSystem::Get();
         uint32_t enemyPtr = g_cpu.R[0];
-        if (enemyPtr >= 0x02000000 && enemyPtr < 0x02040000) {
+        if (enemyPtr >= 0x02000000 && enemyPtr < 0x02040000 &&
+            static_cast<size_t>(enemyPtr - 0x02000000) + 0x37 <= g_activeEwramSize) {
             uint32_t offset = enemyPtr - 0x02000000;
             // Enemy ID is stored at offset 0x36 of the enemy entity struct
             uint8_t enemyId = g_activeEwram[offset + 0x36];
@@ -84,7 +89,7 @@ void AriaFunctionEntryHook(uint32_t entryPc) {
                     }
                     if (baseExp > 0) {
                         uint32_t bonusExp = static_cast<uint32_t>(baseExp * (cheats.GetConfig().expMultiplier - 1.0f));
-                        *expPtr += bonusExp;
+                        *expPtr += std::min(bonusExp, std::numeric_limits<uint32_t>::max() - *expPtr);
                     }
                 }
             }
@@ -101,35 +106,39 @@ void AriaFunctionEntryHook(uint32_t entryPc) {
             } else if (qol.IsLuckFixEnabled()) {
                 uint16_t* luckPtr = reinterpret_cast<uint16_t*>(
                     g_activeEwram + aria::gameplay::qol_offsets::kPlayerLuckStat);
-                g_savedPlayerLuck = *luckPtr;
-                g_luckTemporarilyModified = true;
-                *luckPtr = static_cast<uint16_t>(g_savedPlayerLuck * 8 + 512);
+                if (!g_luckTemporarilyModified) {
+                    g_savedPlayerLuck = *luckPtr;
+                    g_luckTemporarilyModified = true;
+                    *luckPtr = static_cast<uint16_t>(std::min<uint32_t>(32767, uint32_t(g_savedPlayerLuck) * 8 + 512));
+                }
                 qol.RecordEnemyKill(enemyId, false);
             }
         }
     }
 
-    if ((entryPc == 0x0800125Cu || entryPc == 0x0800148Cu) && g_activeEwram) {
+#if defined(GBARECOMP_RUNTIME_UI)
+    const auto& graphics = aria::config::ConfigSystem::Get().GetConfig().graphics;
+    if (graphics.hdFonts && (entryPc == 0x0800125Cu || entryPc == 0x0800148Cu)) {
         uint16_t tileIndex = static_cast<uint16_t>(g_cpu.R[0]);
         uint16_t rowOffset = static_cast<uint16_t>(g_cpu.R[1]);
         uint8_t tileInfo = static_cast<uint8_t>(g_cpu.R[2]);
         uint32_t strPtr = g_cpu.R[3];
-        const char* str = nullptr;
-        if (strPtr >= 0x02000000 && strPtr < 0x02040000 && (strPtr - 0x02000000) < g_activeEwramSize) {
-            str = reinterpret_cast<const char*>(g_activeEwram + (strPtr - 0x02000000));
-        } else if (strPtr >= 0x08000000 && strPtr < 0x0A000000 && !g_romBuffer.empty() && (strPtr - 0x08000000) < g_romBuffer.size()) {
-            str = reinterpret_cast<const char*>(g_romBuffer.data() + (strPtr - 0x08000000));
-        }
-        if (str) {
-            aria::graphics::HdUiSystem::Get().OnWriteString(tileIndex, rowOffset, tileInfo, str, g_currentFrameCount);
-        }
+        auto text = aria::core::ReadGuestCString(strPtr, 0x02000000, g_activeEwram, g_activeEwramSize);
+        if (!text) text = aria::core::ReadGuestCString(strPtr, 0x08000000, g_romBuffer.data(), g_romBuffer.size());
+        if (text) aria::graphics::HdUiSystem::Get().OnWriteString(
+            tileIndex, rowOffset, tileInfo, *text, g_currentFrameCount);
     }
+#endif
 }
 
 void AriaEwramFrameWrite(std::uint8_t* ewram, std::size_t ewramSize) {
     ++g_currentFrameCount;
     g_activeEwram = ewram;
     g_activeEwramSize = ewramSize;
+    if (!ewram || ewramSize < 0x20000) {
+        g_luckTemporarilyModified = false;
+        return;
+    }
 
     if (g_luckTemporarilyModified) {
         uint16_t* luckPtr = reinterpret_cast<uint16_t*>(
@@ -137,6 +146,9 @@ void AriaEwramFrameWrite(std::uint8_t* ewram, std::size_t ewramSize) {
         *luckPtr = g_savedPlayerLuck;
         g_luckTemporarilyModified = false;
     }
+
+    // Gameplay mutations must never land in the title/menu/credits state.
+    if (ewram[0x10] != static_cast<uint8_t>(aria::symbols::cvaos_us::GameMode::InGame)) return;
 
     aria::gameplay::CheatSystem::Get().ApplyFrameCheats(
         ewram, ewramSize, nullptr, 0);
@@ -152,8 +164,9 @@ void AriaEwramFrameWrite(std::uint8_t* ewram, std::size_t ewramSize) {
     // Check Keyboard Hotkeys
     static bool s_prevQKey = false;
     static bool s_prevMKey = false;
-    const Uint8* ks = SDL_GetKeyboardState(nullptr);
-    if (ks) {
+    int keyCount = 0;
+    const Uint8* ks = SDL_GetKeyboardState(&keyCount);
+    if (ks && keyCount > std::max({int(SDL_SCANCODE_Q), int(SDL_SCANCODE_M), int(SDL_SCANCODE_B)})) {
         bool qKey = (ks[SDL_SCANCODE_Q] != 0);
         if (qKey && !s_prevQKey) {
             qol.CycleLoadout(ewram, ewramSize, 1);
@@ -180,21 +193,19 @@ void AriaEwramFrameWrite(std::uint8_t* ewram, std::size_t ewramSize) {
 
     // Check Controller Triggers (L2 / LT)
     static bool s_prevL2 = false;
-    int numJoysticks = SDL_NumJoysticks();
+    bool l2Down = false;
+    // Borrow the controller already opened by the runtime; opening on every
+    // frame increments SDL's reference count and leaks handles.
+    const int numJoysticks = SDL_NumJoysticks();
     for (int i = 0; i < numJoysticks; ++i) {
-        if (SDL_IsGameController(i)) {
-            SDL_GameController* pad = SDL_GameControllerOpen(i);
-            if (pad) {
-                Sint16 lt = SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
-                bool l2Down = (lt > 16000);
-                if (l2Down && !s_prevL2) {
-                    qol.CycleLoadout(ewram, ewramSize, 1);
-                }
-                s_prevL2 = l2Down;
-                break;
-            }
+        const SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(i);
+        if (id < 0) continue;
+        if (auto* pad = SDL_GameControllerFromInstanceID(id)) {
+            l2Down |= SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 16000;
         }
     }
+    if (l2Down && !s_prevL2) qol.CycleLoadout(ewram, ewramSize, 1);
+    s_prevL2 = l2Down;
 #endif
 
     // GBA In-Game Input Combo (L held + Select newly pressed)

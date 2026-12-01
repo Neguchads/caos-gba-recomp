@@ -233,8 +233,11 @@ add_test(NAME GraphicsSuiteTest COMMAND test_graphics_suite)
 add_executable(test_hd_background tests/test_hd_background.cpp src/graphics/hd_background_system.cpp)
 add_test(NAME HdBackgroundTest COMMAND test_hd_background)
 
+add_executable(test_guest_memory tests/test_guest_memory.cpp)
+add_test(NAME GuestMemoryTest COMMAND test_guest_memory)
+
 # Legacy tests use assert(); keep checks active even in Release builds.
-foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background)
+foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory)
     if(TARGET ${test_target})
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)

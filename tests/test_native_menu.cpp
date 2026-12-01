@@ -69,6 +69,10 @@ int main() {
     auto theme = launcher_theme_gba();
     aria::ui::ApplyNativeMenuTheme(theme);
     assert(theme.radius_sm == 8 && theme.row_height == 48 && theme.accent2.r > theme.accent2.b);
+    aria::ui::ApplyNativeMenuTheme(theme, 1);
+    assert(theme.accent2.b > theme.accent2.r && theme.radius_sm == 4);
+    aria::ui::ApplyNativeMenuTheme(theme, 2);
+    assert(theme.text.r == 1 && theme.background.r < .02f);
     render(480, 320);
     render(640, 480);
     render(960, 640);

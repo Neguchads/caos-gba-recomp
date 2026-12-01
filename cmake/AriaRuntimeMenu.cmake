@@ -85,7 +85,15 @@ function(aria_adapt_ui_renderer target root)
 #include <string>]=])
     replace_once(source [=[    LauncherTheme theme = launcher_theme_by_name(ui->config.theme);]=]
         [=[    LauncherTheme theme = launcher_theme_by_name(ui->config.theme);
-    aria::ui::ApplyNativeMenuTheme(theme);]=])
+    int theme_variant = 0;
+    for (size_t s = 0; s < ui->section_count; ++s) {
+        for (size_t row = 0; row < recomp_runtime_ui_section_item_count(ui, s); ++row) {
+            const auto* item = recomp_runtime_ui_section_item(ui, s, row);
+            if (item && item->key && std::strcmp(item->key, "display.menu_theme") == 0)
+                recomp_runtime_ui_current_value(ui, item, &theme_variant);
+        }
+    }
+    aria::ui::ApplyNativeMenuTheme(theme, theme_variant);]=])
     replace_once(source [=[        const float row_h = item->description && item->description[0]
                                 ? theme.row_height + theme.spacing_sm
                                 : theme.row_height;]=] [=[        const float available = std::max(1.0f, ImGui::GetContentRegionAvail().x);

@@ -45,6 +45,7 @@ enum class GlyphStyle {
 };
 
 struct DisplayConfig {
+    int menuTheme = 0; // Gothic, Tech, High contrast
     int windowWidth = 960;
     int windowHeight = 640;
     bool fullscreen = false;

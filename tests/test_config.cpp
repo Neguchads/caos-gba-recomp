@@ -30,6 +30,8 @@ void TestConfigSaveLoadRoundtrip() {
 
     // Modify some values
     cfg.GetConfig().display.windowWidth = 1920;
+    cfg.GetConfig().display.menuTheme = 1;
+    cfg.GetConfig().developer.showRoomId = true;
     cfg.GetConfig().display.windowHeight = 1080;
     cfg.GetConfig().display.targetRefreshRate = 144;
     cfg.GetConfig().display.frameInterpolation = true;
@@ -48,6 +50,8 @@ void TestConfigSaveLoadRoundtrip() {
     assert(loaded);
 
     assert(cfg.GetConfig().display.windowWidth == 1920);
+    assert(cfg.GetConfig().display.menuTheme == 1);
+    assert(cfg.GetConfig().developer.showRoomId);
     assert(cfg.GetConfig().display.windowHeight == 1080);
     assert(cfg.GetConfig().display.targetRefreshRate == 144);
     assert(cfg.GetConfig().display.frameInterpolation == true);

@@ -43,3 +43,5 @@ PR #8 merged at fca0dd0b9f10ae8cf04155c7ec2ad9816c5b7e5d after all six CI jobs (
 Launcher/governance/dev slice: local SDK manifest and packager, six issue forms, pinned workflow audit and sanitizer host CI, experimental native area checkpoint bank enabled in test profiles. See docs/RECOMPLAUNCHER.md and docs/DEV_TOOLS.md. Actual launcher, real gameplay, direct native warp and independent audit pending; issue feature may be disabled on fork.
 
 Added persistent menu themes and location diagnostics. First zizmor audit flagged missing Dependabot cooldown; configured seven days rather than suppressing the finding.
+
+PR #10 merged at 84d1b1e91c66f478a74ca1666a057cca40aa8008 after nine checks passed (host 46768346532, runtime 46768346515, security 46768346537). New session-console slice: compatible checkpoint browser, same-buffer area preflight, bounded local state reads and atomic writes. Synthetic structural fixtures only; real-ROM restore and direct warp still pending.

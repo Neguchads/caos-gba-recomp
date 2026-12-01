@@ -13,3 +13,7 @@ F1 > Developer & Stage Select > Capture current area. During gameplay (mode 4) t
 Pending: human-readable area/room mapping, verified original teleporter sequence, arrival/collision/camera checks, local fixture generation and real-ROM tests. Direct teleport preserving current progression is not implemented. Switch-specific Vulkan/DLSS/HDR and shader caching are not applicable to this SDL2 GBA runtime.
 
 Location diagnostics can be enabled in F1 > Developer & Stage Select even without checkpoint mode. It shows observed numeric mode, area, room and frame. It does not expose writable guest memory.
+
+## Checkpoint browser and state integrity
+
+The native menu now enumerates only locally captured checkpoints whose GBAS header, ROM SHA-1, required section framing and embedded EWRAM area match the filename. Previous/Next cycles available entries; count, selected area and recorded room are read-only. Refresh scans the profile again. All disk state loads use a 16 MiB limit, reject symlinks and structural mismatches, and pass the same inspected bytes to the engine. All state writes use the sibling staging transaction. The engine does not validate every device payload before mutation; this is not a hostile-save sandbox. Only use your own trusted local states. Direct warp preserving inventory and campaign progression remains blocked on native transition evidence.

@@ -130,3 +130,5 @@ The historical upstream checklist below is preserved for context, not treated as
 - RecompLauncher local staging and manifest; workflow security, host sanitizers, issue forms; experimental developer area checkpoint bank. Next: actual SDK application test, named areas/native warp proof, runtime status tiles and persistent controls, device QA.
 
 - Dread-inspired native theme variants and read-only location overlay added; confirm physical display and controller behavior with ROM.
+
+- Add local compatible checkpoint navigation, room metadata, bounded state preflight and atomic state writes. Validate native room transitions separately; no claim of arbitrary-area teleport or hostile snapshot safety.

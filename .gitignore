@@ -100,3 +100,5 @@ recomp_out/
 *.hdbg
 
 /.local-launcher/
+
+/audio-evidence*.json

@@ -8,31 +8,19 @@
 
 namespace aria::graphics {
 
-HdBackgroundSystem::HdBackgroundSystem() {
-    LoadBackgroundAssets();
-}
+HdBackgroundSystem::HdBackgroundSystem() = default;
 
 bool HdBackgroundSystem::LoadBackgroundAssets(const std::string& basePath) {
     if (m_isLoaded) return true;
 
-    std::vector<std::string> searchPaths = {
-        (std::filesystem::path(basePath) / "assets/backgrounds/castle_eclipsed_moon_hd.bin").string(),
-        "assets/backgrounds/castle_eclipsed_moon_hd.bin",
-        "../assets/backgrounds/castle_eclipsed_moon_hd.bin"
-    };
-
-    std::string foundPath;
-    for (const auto& p : searchPaths) {
-        if (!p.empty() && std::filesystem::exists(p)) {
-            foundPath = p;
-            break;
-        }
-    }
-
-    if (foundPath.empty()) {
-        std::cerr << "[WARN] HD Background asset not found: castle_eclipsed_moon_hd.bin\n";
+    // Resolve only against the explicit executable/profile directory.
+    // Never discover a different profile's asset via a parent or cwd search.
+    if (basePath.empty()) return false;
+    const auto foundPath = std::filesystem::path(basePath) /
+        "assets/backgrounds/castle_eclipsed_moon_hd.bin";
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(foundPath, ec)) || ec)
         return false;
-    }
 
     std::ifstream file(foundPath, std::ios::binary);
     if (!file.is_open()) {
@@ -104,16 +92,18 @@ void HdBackgroundSystem::RenderBackground(
 
 void HdBackgroundSystem::CompositeToFramebuffer(uint8_t* rgb, int width, int height,
                                                 const uint8_t* ewram, size_t ewramSize,
-                                                uint64_t /*frameCount*/) {
-    if (!m_isLoaded || !rgb || width <= 0 || height <= 0 || m_bgRgb.empty()) {
+                                                uint64_t /*frameCount*/,
+                                                bool leftPillarbox, bool rightPillarbox) {
+    if (!m_isLoaded || !rgb || width <= 240 || width > 4096 || height <= 0 || height > 4096 || m_bgRgb.empty()) {
         return;
     }
 
     int camX = 0;
     int camY = 0;
     if (ewram && ewramSize >= 0x0A094 + 12) {
-        camX = *reinterpret_cast<const uint16_t*>(ewram + 0x0A094 + 0x06);
-        camY = *reinterpret_cast<const uint16_t*>(ewram + 0x0A094 + 0x0A);
+        const auto read16 = [](const uint8_t* p) { return uint16_t(p[0]) | (uint16_t(p[1]) << 8); };
+        camX = read16(ewram + 0x0A094 + 0x06);
+        camY = read16(ewram + 0x0A094 + 0x0A);
     }
 
     // Parallax scrolling
@@ -126,18 +116,12 @@ void HdBackgroundSystem::CompositeToFramebuffer(uint8_t* rgb, int width, int hei
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
             int pxIndex = (y * width + x) * 3;
-            uint8_t r = rgb[pxIndex + 0];
-            uint8_t g = rgb[pxIndex + 1];
-            uint8_t b = rgb[pxIndex + 2];
-
-            // 1. Widescreen side margins: fill with authentic HD background
-            bool inMargin = (marginW > 0 && (x < marginW || x >= width - marginW));
-
-            // 2. Open sky backdrop (exact GBA backdrop palette and atmospheric sky gradient):
-            bool isSkyBackdrop = (y < 42) && ((r == 99 && g == 107 && b == 132) ||
-                                             (r >= 95 && r <= 130 && g >= 100 && g <= 135 && b >= 125 && b <= 175));
-
-            if (inMargin || isSkyBackdrop) {
+            // Only explicit PPU pillarbox regions are eligible. Never
+            // recolor native pixels or guess which palette color is sky.
+            const bool inMargin = marginW > 0 &&
+                ((leftPillarbox && x < marginW) ||
+                 (rightPillarbox && x >= marginW + 240));
+            if (inMargin) {
                 int srcX = ((x * m_bgWidth) / width + scrollX) % m_bgWidth;
                 if (srcX < 0) srcX += m_bgWidth;
 
@@ -149,16 +133,9 @@ void HdBackgroundSystem::CompositeToFramebuffer(uint8_t* rgb, int width, int hei
                 uint8_t bgG = m_bgRgb[bgIndex + 1];
                 uint8_t bgB = m_bgRgb[bgIndex + 2];
 
-                if (inMargin) {
-                    rgb[pxIndex + 0] = bgR;
-                    rgb[pxIndex + 1] = bgG;
-                    rgb[pxIndex + 2] = bgB;
-                } else {
-                    // Smooth celestial blend of authentic upscaled sky and moon
-                    rgb[pxIndex + 0] = static_cast<uint8_t>((bgR * 92 + r * 8) / 100);
-                    rgb[pxIndex + 1] = static_cast<uint8_t>((bgG * 92 + g * 8) / 100);
-                    rgb[pxIndex + 2] = static_cast<uint8_t>((bgB * 92 + b * 8) / 100);
-                }
+                rgb[pxIndex + 0] = bgR;
+                rgb[pxIndex + 1] = bgG;
+                rgb[pxIndex + 2] = bgB;
             }
         }
     }

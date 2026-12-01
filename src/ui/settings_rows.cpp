@@ -85,34 +85,34 @@ const char* const kDisplayFilterChoices[] = {
 
 const RecompRuntimeUiItem kItems[] = {
     {
-        kKeyCheatsEnable, "Cheats", "Enable cheats",
+        kKeyCheatsEnable, "Assist & Cheats", "Enable cheats",
         "Master switch for the cheats below.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyCheatsInfiniteHp, "Cheats", "Infinite HP",
+        kKeyCheatsInfiniteHp, "Assist & Cheats", "Infinite HP",
         "Keeps HP pinned to its current maximum every frame.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyCheatsInfiniteMp, "Cheats", "Infinite MP",
+        kKeyCheatsInfiniteMp, "Assist & Cheats", "Infinite MP",
         "Keeps MP pinned to its current maximum every frame.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyCheatsLevelUpOne, "Cheats", "Level up (+1)",
+        kKeyCheatsLevelUpOne, "Assist & Cheats", "Level up (+1)",
         "Gains exactly one level, applying the same stat growth the game "
         "itself would.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyCheatsTargetLevel, "Cheats", "Target level",
+        kKeyCheatsTargetLevel, "Assist & Cheats", "Target level",
         "Destination level for \"Set level to target\" below.",
         RECOMP_RUNTIME_UI_INT, 1, aria::gameplay::grant_offsets::kMaxLevel, 1,
         nullptr, 0, nullptr,
     },
     {
-        kKeyCheatsSetLevel, "Cheats", "Set level to target",
+        kKeyCheatsSetLevel, "Assist & Cheats", "Set level to target",
         "Levels up to the target level above in one step. Never lowers the "
         "current level.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
@@ -121,88 +121,88 @@ const RecompRuntimeUiItem kItems[] = {
     // own -- no in-game item, soul or enemy names appear anywhere in this
     // repository.
     {
-        kKeyGrantBulletSouls, "Cheats", "Grant all bullet souls",
+        kKeyGrantBulletSouls, "Assist & Cheats", "Grant all bullet souls",
         "Adds one of every red (bullet) soul to the current save.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGrantGuardianSouls, "Cheats", "Grant all guardian souls",
+        kKeyGrantGuardianSouls, "Assist & Cheats", "Grant all guardian souls",
         "Adds one of every blue (guardian) soul to the current save.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGrantEnchantSouls, "Cheats", "Grant all enchant souls",
+        kKeyGrantEnchantSouls, "Assist & Cheats", "Grant all enchant souls",
         "Adds one of every yellow (enchant) soul to the current save.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGrantAbilitySouls, "Cheats", "Grant all ability souls",
+        kKeyGrantAbilitySouls, "Assist & Cheats", "Grant all ability souls",
         "Adds every traversal ability soul to the current save.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGrantWeapons, "Cheats", "Grant all weapons",
+        kKeyGrantWeapons, "Assist & Cheats", "Grant all weapons",
         "Puts one of every weapon in the inventory.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGrantArmor, "Cheats", "Grant all armor and accessories",
+        kKeyGrantArmor, "Assist & Cheats", "Grant all armor and accessories",
         "Puts one of every body armor and accessory in the inventory.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGrantConsumables, "Cheats", "Grant all consumables",
+        kKeyGrantConsumables, "Assist & Cheats", "Grant all consumables",
         "Puts one of every consumable item in the inventory.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyRevealMap, "Cheats", "Reveal full map",
+        kKeyRevealMap, "Assist & Cheats", "Reveal full map",
         "Marks every room in the castle as visited on the map screen.",
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr,
     },
     // Modern Gameplay & Controls
     {
-        kKeyQolQuickLoadouts, "Gameplay", "Quick loadout presets",
+        kKeyQolQuickLoadouts, "Gameplay & QoL", "Quick loadout presets",
         "Cycle active Soul and Weapon loadout presets on L2/LT or Q without opening pause menu.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyQolFixLuck, "Gameplay", "Fix Luck stat bug",
-        "Corrects the retail GBA formula where Luck reduced drop rates, ensuring Luck properly boosts drop chances.",
+        kKeyQolFixLuck, "Gameplay & QoL", "Fix Luck stat bug",
+        "Experimental Luck adjustment; disabled by default. Requires ROM-backed parity testing.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyQolSoulPity, "Gameplay", "Soul drop pity system",
-        "Guarantees a soul drop after consecutive dry kills of an enemy.",
+        kKeyQolSoulPity, "Gameplay & QoL", "Soul drop pity system",
+        "Experimental soul-drop pity counter; disabled by default.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyQolPityThreshold, "Gameplay", "Pity kill threshold",
+        kKeyQolPityThreshold, "Gameplay & QoL", "Pity kill threshold",
         "Number of consecutive kills without a soul drop before guaranteed drop occurs.",
         RECOMP_RUNTIME_UI_INT, 5, 100, 5, nullptr, 0, nullptr,
     },
     {
-        kKeyQolMiniMap, "Gameplay", "Transparent mini-map",
+        kKeyQolMiniMap, "Gameplay & QoL", "Transparent mini-map",
         "Displays a live transparent castle map overlay in HUD during gameplay.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyQolSoulIndicators, "Gameplay", "Enemy soul ownership indicators",
+        kKeyQolSoulIndicators, "Gameplay & QoL", "Enemy soul ownership indicators",
         "Displays owned soul count (e.g. 1/9) next to enemy health bars.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyQolFastDoors, "Gameplay", "Fast room transitions",
+        kKeyQolFastDoors, "Gameplay & QoL", "Fast room transitions",
         "Bypasses the fade-and-load wait when moving through castle doors for fluid traversal.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyQolFastText, "Gameplay", "Fast text display",
+        kKeyQolFastText, "Gameplay & QoL", "Fast text display",
         "Instantly prints dialogue text without typewriter delays.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyQolCutsceneFf, "Gameplay", "Cutscene fast-forward",
+        kKeyQolCutsceneFf, "Gameplay & QoL", "Cutscene fast-forward",
         "Hold FastForward action or Start to speed through cutscene dialogues.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
@@ -217,23 +217,23 @@ const RecompRuntimeUiItem kItems[] = {
         RECOMP_RUNTIME_UI_CHOICE, 0, 4, 1, kDisplayFilterChoices, 5, nullptr,
     },
     {
-        kKeyGraphicsAdaptiveWidescreen, "Graphics", "Adaptive widescreen camera",
+        kKeyGraphicsAdaptiveWidescreen, "HD Graphics", "Adaptive widescreen camera",
         "Dynamically extends camera view horizontally to reveal room geometry without stretching.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGraphicsHdBackground, "Graphics", "HD atmospheric background",
+        kKeyGraphicsHdBackground, "HD Graphics", "HD atmospheric background",
         "Replaces flat outdoor backdrops and fills widescreen borders with high-definition painted Gothic scenery.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGraphicsHdFonts, "Graphics", "HD vectorized typography",
+        kKeyGraphicsHdFonts, "HD Graphics", "HD vectorized typography",
         "Replaces low-resolution 8x8 font tiles with crisp anti-aliased vectorized text.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
     {
-        kKeyGraphicsHdDialogue, "Graphics", "HD dialogue styling",
-        "Renders sleek high-resolution dialogue box frames and backdrop styling.",
+        kKeyGraphicsHdDialogue, "HD Graphics", "HD dialogue styling",
+        "Experimental dialogue presentation; visual verification is pending.",
         RECOMP_RUNTIME_UI_BOOL, 0, 0, 0, nullptr, 0, nullptr,
     },
 };

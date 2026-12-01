@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "19dd4673a1b1531d3a3128c99225d39d226aead5",
+  "project": "Castlevania: Aria of Sorrow — Recompiled",
+  "features": [
+    {
+      "id": "native",
+      "group": "Native execution",
+      "title": "AOT generation and runtime linkage",
+      "status": "verified_build",
+      "evidence": "Windows/Linux synthetic CI; real ROM not tested",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46759242037"
+    },
+    {
+      "id": "host",
+      "group": "Engineering",
+      "title": "Host unit tests",
+      "status": "verified_build",
+      "evidence": "Windows/Linux Debug and Release",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46759242086"
+    },
+    {
+      "id": "local",
+      "group": "Engineering",
+      "title": "Private local ROM build",
+      "status": "implemented",
+      "evidence": "Build driver and unit tests; full ROM run pending",
+      "link": "scripts/build_local.py"
+    },
+    {
+      "id": "campaign",
+      "group": "Native execution",
+      "title": "All campaign modes and endings",
+      "status": "blocked",
+      "evidence": "Requires legal ROM and recorded routes",
+      "link": "docs/LOCAL_SCENARIOS.md"
+    },
+    {
+      "id": "oracle",
+      "group": "Native execution",
+      "title": "Static coverage and state oracle",
+      "status": "implemented",
+      "evidence": "Mock transport tests; runtime acceptance pending",
+      "link": "scripts/run_scenario.py"
+    },
+    {
+      "id": "f1",
+      "group": "Interface",
+      "title": "F1 settings and native theme",
+      "status": "implemented",
+      "evidence": "Pinned host adapter; runtime visual/input verification pending",
+      "link": "docs/UI_DESIGN_SYSTEM.md"
+    },
+    {
+      "id": "hud",
+      "group": "Graphics",
+      "title": "Adaptive widescreen and map",
+      "status": "beta",
+      "evidence": "Host bounds/map tests; real visual parity pending",
+      "link": "src/graphics/adaptive_widescreen.cpp"
+    },
+    {
+      "id": "hd",
+      "group": "Graphics",
+      "title": "Local HD backgrounds and text",
+      "status": "beta",
+      "evidence": "Asset and capture safety tests; visual validation pending",
+      "link": "src/graphics/hd_background_system.cpp"
+    },
+    {
+      "id": "saves",
+      "group": "Storage",
+      "title": "Save path protection and backups",
+      "status": "verified_build",
+      "evidence": "Host regression tests; real SRAM roundtrip pending",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/pull/3"
+    },
+    {
+      "id": "states",
+      "group": "Storage",
+      "title": "Save states and rewind",
+      "status": "beta",
+      "evidence": "Acceptance probe exists; real state/rewind pending",
+      "link": "docs/LOCAL_SCENARIOS.md"
+    },
+    {
+      "id": "qol",
+      "group": "Gameplay",
+      "title": "Optional loadouts and assist tools",
+      "status": "beta",
+      "evidence": "Host tests; in-game behavior not certified",
+      "link": "src/gameplay/qol_system.cpp"
+    },
+    {
+      "id": "input",
+      "group": "Interface",
+      "title": "Controller and keyboard input",
+      "status": "beta",
+      "evidence": "Host action tests; real device tests pending",
+      "link": "src/input/action_system.cpp"
+    },
+    {
+      "id": "audio",
+      "group": "Audio",
+      "title": "Native audio and replacement packs",
+      "status": "planned",
+      "evidence": "Replacement soundtrack and audio parity not verified",
+      "link": "ROADMAP.md"
+    },
+    {
+      "id": "mods",
+      "group": "Content",
+      "title": "Modding and authorized translations",
+      "status": "planned",
+      "evidence": "Local content pipeline planned; no distributed game assets",
+      "link": "ROADMAP.md"
+    },
+    {
+      "id": "platforms",
+      "group": "Distribution",
+      "title": "Steam Deck and Android",
+      "status": "planned",
+      "evidence": "No verified devices or packages",
+      "link": "ROADMAP.md"
+    },
+    {
+      "id": "launcher",
+      "group": "Distribution",
+      "title": "RecompLauncher package",
+      "status": "planned",
+      "evidence": "Local build only; distribution gate not closed",
+      "link": "docs/DEFINITIVE_RELEASE.md"
+    },
+    {
+      "id": "license",
+      "group": "Distribution",
+      "title": "License and asset provenance",
+      "status": "blocked",
+      "evidence": "Upstream root license absent; remaining dependency audit",
+      "link": "docs/DEFINITIVE_RELEASE.md"
+    }
+  ]
+}

@@ -87,7 +87,7 @@ def main():
         run(*configure, "-DARIA_REQUIRE_GAME=ON")
         run("cmake", "--build", build, "--config", args.config, "--parallel", args.jobs)
         run("ctest", "--test-dir", build, "-C", args.config, "--output-on-failure", "--no-tests=error",
-            "-R", "^(RomValidatorTest|ConfigSystemTest|ActionSystemTest|CheatsQolTest|QolSuiteTest|GraphicsSuiteTest|HdBackgroundTest|GuestMemoryTest)$")
+            "-R", "^(RomValidatorTest|ConfigSystemTest|ActionSystemTest|CheatsQolTest|QolSuiteTest|GraphicsSuiteTest|HdBackgroundTest|GuestMemoryTest|MenuHotkeyTest|NativeMenuTest)$")
         for test in ("test_build_local.py", "test_scenario.py"):
             run(sys.executable, ROOT / "tests" / test)
         game = executable(build, "aria_recomp", args.config)

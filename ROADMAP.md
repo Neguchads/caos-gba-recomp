@@ -120,3 +120,5 @@ The historical upstream checklist below is preserved for context, not treated as
 - PR #3 integrated: Windows/Linux full synthetic AOT/link and host CI passed. PR #4: correct coverage semantics, optional state roundtrip/rejection and safer local build/launch. Real ROM and licensing gates remain open.
 
 - Presentation safety: corrected minimap coordinates and both halves, bounded HD text, controller lifecycle, gameplay mode guard, and input/count edge cases. Require fresh CI and ROM-backed parity evidence.
+
+- Shared CDOS presentation and F1: dashboard/catalog, local interactive portal, native theme and hotkey adapter. Validate visual/device input and settings persistence with a real ROM before release.

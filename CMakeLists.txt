@@ -23,6 +23,8 @@ if(NOT ARIA_HOST_TESTS_ONLY)
         message(FATAL_ERROR "Initialize submodules with git submodule update --init --recursive, or use -DARIA_HOST_TESTS_ONLY=ON.")
     endif()
     add_subdirectory(third_party/gbarecomp EXCLUDE_FROM_ALL)
+    include(cmake/AriaRuntimeMenu.cmake)
+    aria_adapt_runtime_menu()
 endif()
 
 set(ARIA_RECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/recomp_out" CACHE PATH "Local generated AOT sources")
@@ -110,6 +112,23 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     set(RECOMP_UI_ROOT "${GBARECOMP_RUNTIME_UI_ROOT}")
     include("${GBARECOMP_RUNTIME_UI_ROOT}/recomp_ui.cmake")
     recomp_target_launcher_ui(aria_recomp CONSOLE gba)
+    aria_adapt_ui_renderer(aria_recomp "${GBARECOMP_RUNTIME_UI_ROOT}")
+    # ROM-free test of the actual adapted Dear ImGui renderer and model.
+    add_executable(test_native_menu
+        tests/test_native_menu.cpp
+        "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp"
+        "${RUI_SRC}/common/recomp_runtime_ui.c"
+        "${RUI_IMGUI}/imgui.cpp"
+        "${RUI_IMGUI}/imgui_draw.cpp"
+        "${RUI_IMGUI}/imgui_widgets.cpp"
+        "${RUI_IMGUI}/imgui_tables.cpp")
+    target_include_directories(test_native_menu PRIVATE
+        "${RUI_SRC}" "${RUI_SRC}/common" "${RUI_IMGUI}")
+    if(MSVC)
+        target_compile_options(test_native_menu PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(test_native_menu PRIVATE -UNDEBUG)
+    endif()
     # Aria's own Cheats/Quality-of-Life overlay rows. Needs recomp-ui's own
     # headers (RecompRuntimeUiItem), which recomp_target_launcher_ui just
     # added to this target -- kept out of aria_core so that library stays
@@ -199,6 +218,9 @@ endif()
 
 # Enable testing
 enable_testing()
+if(TARGET test_native_menu)
+    add_test(NAME NativeMenuTest COMMAND test_native_menu)
+endif()
 
 # Unit Tests
 add_executable(test_rom_validator tests/test_rom_validator.cpp)
@@ -236,8 +258,11 @@ add_test(NAME HdBackgroundTest COMMAND test_hd_background)
 add_executable(test_guest_memory tests/test_guest_memory.cpp)
 add_test(NAME GuestMemoryTest COMMAND test_guest_memory)
 
+add_executable(test_menu_hotkey tests/test_menu_hotkey.cpp)
+add_test(NAME MenuHotkeyTest COMMAND test_menu_hotkey)
+
 # Legacy tests use assert(); keep checks active even in Release builds.
-foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory)
+foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey)
     if(TARGET ${test_target})
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)

@@ -95,6 +95,8 @@ int main() {
         bool highLuckDrop = qol.CheckSoulDrop(enemyId, baseRate, 300, fixedRng);
         (void)lowLuckDrop;
         (void)highLuckDrop;
+        CHECK(!qol.CheckSoulDrop(enemyId, baseRate, 10, 40));
+        CHECK(qol.CheckSoulDrop(enemyId, baseRate, 300, 40));
 
         config.fixLuckStat = false;
         qol.SetConfig(config);
@@ -159,8 +161,12 @@ int main() {
     // =========================================================================
     std::cout << "[TEST] Mini-Map Query...\n";
     {
-        *reinterpret_cast<int32_t*>(ewram.data() + qol_offsets::kCameraFracX) = (10 * 256) << 16;
-        *reinterpret_cast<int32_t*>(ewram.data() + qol_offsets::kCameraFracY) = (5 * 160) << 16;
+        auto setMap = [&](int x, int y) {
+            uint16_t pos = uint16_t(x | (y << 7));
+            ewram[qol_offsets::kRoomMapPosition] = uint8_t(pos);
+            ewram[qol_offsets::kRoomMapPosition + 1] = uint8_t(pos >> 8);
+        };
+        setMap(10, 5);
 
         uint8_t* gridRow5 = ewram.data() + qol_offsets::kMapGrid + (5 * 8);
         *reinterpret_cast<uint32_t*>(gridRow5) = (1u << 10);
@@ -183,6 +189,22 @@ int main() {
             }
         }
         CHECK(foundPlayerRoom);
+
+        setMap(33, 5);
+        auto* right = ewram.data() + qol_offsets::kMapGrid + ((40 + 5) * 8);
+        right[0] = 2;
+        right[4] = 4;
+        qol.QueryLocalMiniMap(ewram.data(), ewram.size(), playerRoomX, playerRoomY, cells);
+        CHECK(playerRoomX == 33 && playerRoomY == 5);
+        bool rightVisited = false, rightRevealed = false;
+        for (const auto& c : cells) {
+            if (c.x == 33 && c.y == 5) rightVisited = c.visited && !c.revealed;
+            if (c.x == 34 && c.y == 5) rightRevealed = c.revealed && !c.visited;
+        }
+        CHECK(rightVisited && rightRevealed);
+        setMap(64, 35);
+        qol.QueryLocalMiniMap(ewram.data(), ewram.size(), playerRoomX, playerRoomY, cells);
+        CHECK(cells.empty());
     }
 
     // =========================================================================

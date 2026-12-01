@@ -30,6 +30,7 @@ namespace qol_offsets {
 
     constexpr uint32_t kRoomTransitionObj  = 0x00060;
     constexpr uint32_t kMapGrid            = 0x000B4;
+    constexpr uint32_t kRoomMapPosition    = 0x0008C;
     constexpr uint32_t kCameraFracX        = 0x0A078 + 0x04;
     constexpr uint32_t kCameraFracY        = 0x0A078 + 0x08;
 
@@ -71,7 +72,7 @@ public:
     // =========================================================================
     void CycleLoadout(uint8_t* ewram, size_t ewramSize, int direction = 1);
     int GetActiveLoadoutIndex() const { return m_activeLoadoutIndex; }
-    const LoadoutPreset& GetLoadout(int index) const { return m_loadouts[index % 3]; }
+    const LoadoutPreset& GetLoadout(int index) const { return m_loadouts[((index % 3) + 3) % 3]; }
     std::string GetActiveLoadoutNotification() const;
     bool HasRecentLoadoutChange() const { return m_notificationFramesRemaining > 0; }
 

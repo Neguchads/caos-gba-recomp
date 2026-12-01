@@ -118,3 +118,5 @@ The historical upstream checklist below is preserved for context, not treated as
 - PR #2 integrated after host and Linux synthetic AOT/link tests passed. Save-integrity and Windows full-engine build validation next; real ROM scenarios remain mandatory.
 
 - PR #3 integrated: Windows/Linux full synthetic AOT/link and host CI passed. PR #4: correct coverage semantics, optional state roundtrip/rejection and safer local build/launch. Real ROM and licensing gates remain open.
+
+- Presentation safety: corrected minimap coordinates and both halves, bounded HD text, controller lifecycle, gameplay mode guard, and input/count edge cases. Require fresh CI and ROM-backed parity evidence.

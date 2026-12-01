@@ -33,3 +33,5 @@ The fork pins GBARecomp to 19ecf46aca5f306620e56f942e8e49a958320a14; README repo
 
 ## Verified development integration, 2026-12-01
 PR #1 host matrix, PR #2 host matrix and Linux synthetic AOT/link, PR #3 host matrix and Windows/Linux synthetic desktop builds all passed. This closes the ROM-free build/link subgate only. Local real-ROM generation, mode checkpoints, campaign, state/rewind, display/audio parity, packaging and legal clearance remain open. PR #4 corrects the self-heal oracle semantics and adds optional CPU/memory state restore checks; verify with local ROM before claiming save-state parity.
+
+Presentation follow-up uses the pinned cvaos map renderer (`code_080109F4.c`) and `EwramData_unk60` to correct the map grid and position. Host fixture tests both halves; it does not certify the full HUD or wide-screen gameplay.

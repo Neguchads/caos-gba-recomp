@@ -5,6 +5,7 @@
 <p align="center">
 <a href="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/host-ci.yml"><img src="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/host-ci.yml/badge.svg?branch=development" alt="Host CI"></a>
 <a href="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/runtime-ci.yml"><img src="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/runtime-ci.yml/badge.svg?branch=development" alt="Runtime CI"></a>
+<a href="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/security-audit.yml"><img src="https://github.com/Neguchads/caos-gba-recomp/actions/workflows/security-audit.yml/badge.svg?branch=development" alt="Security audit"></a>
 <a href="https://github.com/Neguchads/caos-gba-recomp/pulls"><img src="https://img.shields.io/badge/Development-Review-8b2c43?style=for-the-badge" alt="Development review"></a>
 </p>
 
@@ -18,12 +19,14 @@ Independent, unofficial native PC recompilation of **Castlevania: Aria of Sorrow
 
 | Area | Scope |
 | --- | --- |
-| Native execution | Private AOT generation, exact USA ROM verification, static coverage oracle |
+| Native execution | Private AOT generation/cache, exact USA ROM verification, static coverage oracle |
 | Graphics | Native 240×160, experimental adaptive widescreen and optional HD presentation |
-| Interface | Dear ImGui / recomp-ui native settings; F1 menu adapter and game-owned controls |
-| Storage | Explicit save paths, backups, transactional settings, state acceptance probes |
+| Interface | Native F1 settings, search, Gothic/Tech/High Contrast themes and read-only developer diagnostics |
+| Storage | Isolated profiles, explicit save paths, atomic writes and experimental local area checkpoints |
 | Gameplay | Optional loadouts, assist tools and cheats; real gameplay parity pending |
-| Content | Modding, authorized translations, replacement audio and local assets planned |
+| Content | Experimental profile-local HD background import; full mod manager, translations and music replacement remain pending |
+| Audio | Host audio evidence and native mixer/clock tests; device and soundtrack parity pending |
+| Launcher | Local RecompLauncher manifest and staging; application acceptance pending |
 | Platforms | Windows and Linux synthetic builds verified; Steam Deck and Android unverified |
 
 ## How to play
@@ -58,6 +61,16 @@ The native overlay uses the same Dear ImGui / component-based approach as the Da
 
 The dashboard is generated from the feature catalog. Build/host verification does not imply completed gameplay or release readiness.
 
+## Help us expand the Castlevania recompilation ecosystem
+
+| Advance Collection — GBA research | Dominus Collection — DS research |
+| --- | --- |
+| Circle of the Moon | [Dawn of Sorrow](https://github.com/Neguchads/cdos-nintendods-recomp) |
+| Harmony of Dissonance | Portrait of Ruin |
+| Aria of Sorrow | Order of Ecclesia |
+
+The other titles are research interests, not announced releases. No expansion is in scope for this consolidation.
+
 ## Community contributions
 
 Contributions to testing, documentation, reverse engineering, performance, accessible UI, translations and local mod support are welcome. Use [pull requests](https://github.com/Neguchads/caos-gba-recomp/pulls); issues are currently disabled on this fork. Follow [governance](GOVERNANCE.md) and use `development` for integration.
@@ -82,3 +95,7 @@ Developer tools: [local RecompLauncher integration](docs/RECOMPLAUNCHER.md), [ex
 ### Branch management
 
 [Branch lifecycle and safe cleanup](docs/BRANCH_STRATEGY.md) · [Audio evidence](docs/AUDIO_EVIDENCE.md). Use development for contributions; master remains publication-only until release gates close.
+
+## Consolidation status
+
+The publication and development histories are joined in the consolidation candidate, keeping the latest generated evidence cards. See [consolidation audit](docs/CONSOLIDATION_AUDIT.md). Development remains the only source integration target. Master is the existing default branch (there is no main ref), not a playable release. Release gates remain open.

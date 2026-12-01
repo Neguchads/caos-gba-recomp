@@ -25,7 +25,7 @@ jobs:
       - name: Build
         run: cmake --build build-host --config ${{ matrix.build-type }} --parallel 2
       - name: Test
-        run: ctest --test-dir build-host -C ${{ matrix.build-type }} --output-on-failure
+        run: ctest --test-dir build-host -C ${{ matrix.build-type }} --output-on-failure --no-tests=error
       - name: Local build driver tests
         run: python tests/test_build_local.py
       - name: Scenario oracle unit tests

@@ -136,3 +136,7 @@ The historical upstream checklist below is preserved for context, not treated as
 - Reconcile audio evidence and margin-only HD backgrounds; verify pinned audio test targets. Refresh feature catalog separately.
 
 - Branch lifecycle, safe cleanup and current evidence cards; apply GitHub administrative settings separately. Preserve release gates.
+
+## Consolidation freeze — 2026-12-01
+
+PRs #11–#13 integrated after all required checks passed. PR #15 updates the public homepage only. Reconcile the master and development histories via a reviewed integration PR; preserve exact pins, generated cards and all historical commits. The historical checklist above is not a current completion assertion. The current source of truth is quality/features.json and docs/CONSOLIDATION_AUDIT.md. Remaining work: validate the reconciliation CI, apply administrative rulesets and exact-ancestry branch cleanup, complete existing real-ROM/device/launcher acceptance, resolve licensing and obtain independent release review. No feature expansion is in scope.

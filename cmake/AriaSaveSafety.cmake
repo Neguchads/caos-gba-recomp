@@ -117,9 +117,9 @@ function(aria_adapt_runtime_save)
                 runtime_ui_context.area_bank.Refresh(args.save_path, rom_sha1);
                 runtime_ui_context.checkpoint_area = runtime_ui_context.area_bank.Has(location.area)
                     ? location.area : runtime_ui_context.area_bank.Next(-1, 1);
-                std::printf("area_checkpoint_saved area=%d room=%d\\n", location.area, location.room);
+                std::printf("area_checkpoint_saved area=%d room=%d\n", location.area, location.room);
             } else {
-                std::fprintf(stderr, "area checkpoint capture refused: %s\\n", e.c_str());
+                std::fprintf(stderr, "area checkpoint capture refused: %s\n", e.c_str());
             }
         }
         if (runtime_ui_context.dev_checkpoints && runtime_ui_context.restore_area) {
@@ -132,12 +132,12 @@ function(aria_adapt_runtime_save)
                 rewind_history.clear();
                 next_rewind_capture_frame = ppu.frame_count();
                 const auto location = aria::core::ObserveArea(bus.ewram_ptr(), 256u * 1024u);
-                std::printf("area_checkpoint_loaded area=%d room=%d\\n", location.area, location.room);
+                std::printf("area_checkpoint_loaded area=%d room=%d\n", location.area, location.room);
             } else {
                 runtime_ui_context.area_bank.Refresh(args.save_path, rom_sha1);
                 if (!runtime_ui_context.area_bank.Has(runtime_ui_context.checkpoint_area))
                     runtime_ui_context.checkpoint_area = runtime_ui_context.area_bank.Next(-1, 1);
-                std::fprintf(stderr, "area checkpoint load refused: %s\\n", e.c_str());
+                std::fprintf(stderr, "area checkpoint load refused: %s\n", e.c_str());
             }
         }
         if (runtime_ui_context.pending_save_slot) {]=])

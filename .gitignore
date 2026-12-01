@@ -89,3 +89,7 @@ recomp_out/
 /.local-build/
 
 *.write-lock/
+
+/private-aot/
+**/private-aot/
+**/aot-*/

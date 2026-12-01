@@ -35,3 +35,5 @@ PR #5 merged at 19dd4673a1b1531d3a3128c99225d39d226aead5, six CI jobs passed. Pr
 Presentation follow-up: Windows dashboard mismatch was CRLF checkout; generated text now explicitly LF. Actual pinned recomp-ui renderer pushes its own tokens, so adapt that renderer directly: card backgrounds, visible focus, wrapped descriptions and compact header. MIT verified at renamed recomp-ui pin and nested arm-recomp-core pin; root rights remain unresolved.
 
 Added ROM-free native menu renderer smoke target covering four desktop sizes, actual adapted renderer draw data and theme token checks. Windows and Linux synthetic workflows now require this target and CTest.
+
+PR #6 merged at 91458800c40230547af11068e75810433f4b62e1 after all six jobs passed, including native ImGui renderer smoke on Windows/Linux. Ecosystem reuse slice: private hash-verified AOT cache (CDOS build-cache concept), menu settings search (CCOD concept), serialized state/replay oracle (MinishCap concept). No external code copied. See docs/ECOSYSTEM_RESEARCH.md. Fresh CI and ROM-backed evidence required.

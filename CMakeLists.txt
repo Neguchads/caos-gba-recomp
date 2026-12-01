@@ -261,8 +261,11 @@ add_test(NAME GuestMemoryTest COMMAND test_guest_memory)
 add_executable(test_menu_hotkey tests/test_menu_hotkey.cpp)
 add_test(NAME MenuHotkeyTest COMMAND test_menu_hotkey)
 
+add_executable(test_menu_search tests/test_menu_search.cpp)
+add_test(NAME MenuSearchTest COMMAND test_menu_search)
+
 # Legacy tests use assert(); keep checks active even in Release builds.
-foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey)
+foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey test_menu_search)
     if(TARGET ${test_target})
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)

@@ -122,3 +122,5 @@ The historical upstream checklist below is preserved for context, not treated as
 - Presentation safety: corrected minimap coordinates and both halves, bounded HD text, controller lifecycle, gameplay mode guard, and input/count edge cases. Require fresh CI and ROM-backed parity evidence.
 
 - Shared CDOS presentation and F1: dashboard/catalog, local interactive portal, native theme and hotkey adapter. Validate visual/device input and settings persistence with a real ROM before release.
+
+- Ecosystem reuse: private incremental AOT generation, F1 global setting search, serialized save-state/replay verification. Local profile/mod/audio/launcher candidates prioritized in docs/ECOSYSTEM_RESEARCH.md; engine and license boundaries apply.

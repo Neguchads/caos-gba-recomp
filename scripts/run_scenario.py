@@ -14,7 +14,7 @@ import tempfile
 import time
 import os
 
-from build_local import ROOT, SHA1, verify_rom
+from build_local import ROOT, SHA1, verify_rom, file_digest
 
 # cvaos bc23d849d578c35ae12a5cec4e66549c3021a5be
 # include/structs/ewram.h: EwramData, EwramData_unk60, EwramData_unk1325C.
@@ -130,12 +130,25 @@ def verify_state_roundtrip(client, work):
     state = work / "checkpoint.state"
     if not state.is_file() or state.stat().st_size < 16:
         raise RuntimeError("Save state was not created")
-    moved = client.call("run_frames", n=5, keyinput=1023)
-    if moved.get("frame") != before["frame"] + 5 or moved.get("frames") != 5:
-        raise RuntimeError("State probe did not advance")
+    original_hash = file_digest(state)
+    def advance():
+        moved = client.call("run_frames", n=5, keyinput=1023)
+        if moved.get("frame") != before["frame"] + 5 or moved.get("frames") != 5:
+            raise RuntimeError("State probe did not advance")
+        return snapshot(client)
+    after = advance()
     client.call("savestate_load", path="checkpoint.state")
     if snapshot(client) != before:
         raise RuntimeError("State restoration changed observed CPU or memory")
+    client.call("savestate_save", path="roundtrip.state")
+    roundtrip = work / "roundtrip.state"
+    if not roundtrip.is_file() or file_digest(roundtrip) != original_hash:
+        raise RuntimeError("Serialized save-state roundtrip differs")
+    if advance() != after:
+        raise RuntimeError("Restored state replay differs")
+    client.call("savestate_load", path="checkpoint.state")
+    if snapshot(client) != before:
+        raise RuntimeError("Second state restoration differs")
     (work / "invalid.state").write_bytes(b"INVALID STATE")
     reply = client.call("savestate_load", path="invalid.state", allow_error=True)
     if reply.get("ok") is not False:
@@ -144,6 +157,7 @@ def verify_state_roundtrip(client, work):
         raise RuntimeError("Rejected state mutated observed CPU or memory")
     counters(client)
     return {"roundtrip": "passed", "invalid_rejection": "passed",
+            "serialized_roundtrip": "passed", "deterministic_replay": "passed",
             "scope": "CPU registers and observed memory regions; not complete hardware state"}
 
 

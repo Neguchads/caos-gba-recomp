@@ -1,0 +1,25 @@
+name: Quality audit
+description: Review a feature or release gate
+title: "[Quality audit] "
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach ROMs, generated game code, BIOS, personal saves, credentials or private logs. Report sensitive vulnerabilities privately.
+  - type: textarea
+    id: field_0
+    attributes:
+      label: Revision and scope
+    validations:
+      required: true
+  - type: textarea
+    id: field_1
+    attributes:
+      label: Evidence and findings
+    validations:
+      required: true
+  - type: textarea
+    id: field_2
+    attributes:
+      label: Acceptance gates
+    validations:
+      required: true

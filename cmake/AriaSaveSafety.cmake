@@ -5,7 +5,9 @@ function(aria_adapt_runtime_save)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${upstream}")
     file(READ "${upstream}" source)
     replace_once(source [=[#include "runtime.h"]=] [=[#include "runtime.h"
-#include "core/save_transaction.hpp"]=])
+#include "core/save_transaction.hpp"
+#include "core/area_checkpoint.hpp"
+#include <cstdlib>]=])
     replace_once(source [=[        const std::string tmp = args.save_path + ".tmp";
         if (!write_file(tmp, save_bytes, &err)) {
             std::fprintf(stderr, "[gbarecomp:runtime] %s\n", err.c_str());
@@ -37,6 +39,72 @@ function(aria_adapt_runtime_save)
     replace_once(source [=[        std::filesystem::path p(args.rom);
         p.replace_extension(".state" + std::to_string(slot));
         return p.string();]=] [=[        return aria::core::BatterySlotPath(args.save_path, args.rom, slot).string();]=])
+    replace_once(source [=[    int pending_save_slot = 0;]=] [=[    bool dev_checkpoints = false;
+    int checkpoint_area = 0;
+    bool capture_area = false;
+    bool restore_area = false;
+    int pending_save_slot = 0;]=])
+    replace_once(source [=[    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_STATE_SLOT) == 0) *out = c->state_slot;]=] [=[    else if (std::strcmp(item->key, "dev.area") == 0) *out = c->checkpoint_area;
+    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_STATE_SLOT) == 0) *out = c->state_slot;]=])
+    replace_once(source [=[    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_STATE_SLOT) == 0)
+        c->state_slot = std::clamp(value, 1, c->state_slot_count);]=] [=[    else if (std::strcmp(item->key, "dev.area") == 0 && c->dev_checkpoints)
+        c->checkpoint_area = std::clamp(value, 0, 255);
+    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_STATE_SLOT) == 0)
+        c->state_slot = std::clamp(value, 1, c->state_slot_count);]=])
+    replace_once(source [=[    if (c->opts && c->opts->ui_action) return c->opts->ui_action(item->key);]=] [=[    if (c->dev_checkpoints && std::strcmp(item->key, "dev.capture_area") == 0) {
+        c->capture_area = true;
+        recomp_runtime_ui_close(c->ui);
+        return 1;
+    }
+    if (c->dev_checkpoints && std::strcmp(item->key, "dev.restore_area") == 0) {
+        c->restore_area = true;
+        recomp_runtime_ui_close(c->ui);
+        return 1;
+    }
+    if (c->opts && c->opts->ui_action) return c->opts->ui_action(item->key);]=])
+    replace_once(source [=[        if (opts.ui_extra_items && opts.ui_extra_item_count) {]=] [=[        const char* dev_checkpoints_env = std::getenv("ARIA_DEV_CHECKPOINTS");
+        runtime_ui_context.dev_checkpoints = dev_checkpoints_env &&
+            std::strcmp(dev_checkpoints_env, "1") == 0 && !args.save_path.empty();
+        if (runtime_ui_context.dev_checkpoints) {
+            const RecompRuntimeUiItem checkpoint_items[] = {
+                {"dev.area", "Developer & Stage Select", "Area ID", "Select a previously captured area (numeric guest ID).", RECOMP_RUNTIME_UI_INT, 0, 255, 1, nullptr, 0, nullptr},
+                {"dev.capture_area", "Developer & Stage Select", "Capture current area", "Capture a local full state during gameplay; replaces this area's prior checkpoint.", RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+                {"dev.restore_area", "Developer & Stage Select", "Load area checkpoint", "Restore the entire recorded state, including progress. Testing profile only.", RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr}
+            };
+            runtime_ui_extras.insert(runtime_ui_extras.end(), std::begin(checkpoint_items), std::end(checkpoint_items));
+        }
+        if (opts.ui_extra_items && opts.ui_extra_item_count) {]=])
+    replace_once(source [=[        if (runtime_ui_context.pending_save_slot) {]=] [=[        if (runtime_ui_context.dev_checkpoints && runtime_ui_context.capture_area) {
+            runtime_ui_context.capture_area = false;
+            const auto location = aria::core::ObserveArea(bus.ewram_ptr(), 256u * 1024u);
+            const auto path = aria::core::AreaCheckpointPath(args.save_path, location.area);
+            std::string e;
+            if (!path.empty() && aria::core::CommitBatterySave(path,
+                [&](const std::string& tmp, std::string& error) { return do_savestate_save(tmp, error); }, e)) {
+                runtime_ui_context.checkpoint_area = location.area;
+                std::printf("area_checkpoint_saved area=%d room=%d\\n", location.area, location.room);
+            } else {
+                std::fprintf(stderr, "area checkpoint capture refused: %s\\n", e.c_str());
+            }
+        }
+        if (runtime_ui_context.dev_checkpoints && runtime_ui_context.restore_area) {
+            runtime_ui_context.restore_area = false;
+            const auto path = aria::core::AreaCheckpointPath(args.save_path, runtime_ui_context.checkpoint_area);
+            std::string e;
+            std::error_code file_error;
+            if (!path.empty() && std::filesystem::is_regular_file(path, file_error) &&
+                !std::filesystem::is_symlink(path, file_error) && do_savestate_load(path.string(), e)) {
+                last_presented_frame = ppu.frame_count() - 1;
+                pacer_resync();
+                rewind_history.clear();
+                next_rewind_capture_frame = ppu.frame_count();
+                const auto location = aria::core::ObserveArea(bus.ewram_ptr(), 256u * 1024u);
+                std::printf("area_checkpoint_loaded area=%d room=%d\\n", location.area, location.room);
+            } else {
+                std::fprintf(stderr, "area checkpoint load refused: %s\\n", e.c_str());
+            }
+        }
+        if (runtime_ui_context.pending_save_slot) {]=])
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_save.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY gbarecomp_runtime

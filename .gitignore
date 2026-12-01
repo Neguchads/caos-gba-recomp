@@ -98,3 +98,5 @@ recomp_out/
 *.battery-write-lock/
 *.session-lock/
 *.hdbg
+
+/.local-launcher/

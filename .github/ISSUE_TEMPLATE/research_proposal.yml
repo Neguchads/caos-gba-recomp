@@ -1,0 +1,25 @@
+name: Research proposal
+description: Investigate a technical question
+title: "[Research proposal] "
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach ROMs, generated game code, BIOS, personal saves, credentials or private logs. Report sensitive vulnerabilities privately.
+  - type: textarea
+    id: field_0
+    attributes:
+      label: Question and hypotheses
+    validations:
+      required: true
+  - type: textarea
+    id: field_1
+    attributes:
+      label: References and license
+    validations:
+      required: true
+  - type: textarea
+    id: field_2
+    attributes:
+      label: Reproducible procedure
+    validations:
+      required: true

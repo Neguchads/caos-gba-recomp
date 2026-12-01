@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a reproducible defect
+title: "[Bug report] "
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach ROMs, generated game code, BIOS, personal saves, credentials or private logs. Report sensitive vulnerabilities privately.
+  - type: textarea
+    id: field_0
+    attributes:
+      label: Environment and exact commit
+    validations:
+      required: true
+  - type: textarea
+    id: field_1
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: field_2
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: field_3
+    attributes:
+      label: Sanitized evidence
+    validations:
+      required: true

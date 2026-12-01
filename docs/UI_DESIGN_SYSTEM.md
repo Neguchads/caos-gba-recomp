@@ -4,15 +4,15 @@ Reference: Dawn of Sorrow main at 0162a160caaca1f5082f5b5409c056822339df35, docs
 
 ## Implemented slice
 
-- Native Dear ImGui / SDL2 / recomp-ui, retaining the engine's own menu and action bindings. Scoped gothic theme tokens for frames, spacing and semantic highlights. No extra render stack.
+- Native Dear ImGui / SDL2 / recomp-ui, retaining the engine's own menu and action bindings. Gothic theme tokens applied before upstream scoped ImGui styling, setting-card backgrounds and focus borders, adaptive wrapped descriptions and compact header. No extra render stack.
 - F1 edge-triggered toggle; Esc and Guide preserved. Ctrl+F1 loads slot 1, Shift+F1 saves; F2–F9 unchanged. Modified shortcuts are suppressed while the menu is open.
-- CMake source adapter for the pinned GBARecomp host window, fails on missing/ambiguous anchors, outputs build-tree source, does not edit dependency or game shards. Host unit tests cover key policy; synthetic linkage tests compile actual adapter. UI is available only when the pinned UI dependency and SDL2 are enabled.
+- CMake source adapters for the pinned GBARecomp host window and recomp-ui ImGui renderer, fails on missing/ambiguous anchors, outputs build-tree source, does not edit dependency or game shards. Host unit tests cover key policy; synthetic linkage tests compile actual adapter. UI is available only when the pinned UI dependency and SDL2 are enabled.
 - Game-owned setting groups: HD Graphics, Gameplay & QoL, Assist & Cheats; stable keys retained. Engine built-in sections remain authoritative. Experimental features remain experimental.
 - Public-facing SVG cards (light/dark) and responsive local HTML portal generated from quality/features.json. No screenshot fabricated.
 
 ## Follow-up acceptance
 
-Test 480×320, 640×480, 960×640 and fullscreen; keyboard, mouse, controller Guide/navigation and focus, F1 hold/repeat, save/load shortcuts, no guest input while open, setting reload and save compatibility. Verify whether upstream style overrides theme tokens visually. Native Home cards, independent language selector, expanded remapping, additional platform adapters, audio replacement and mod manager are future work. Do not claim DS-only dual-screen layouts, Direct3D 12 or Vulkan for this SDL2 GBA runtime.
+Test 480×320, 640×480, 960×640 and fullscreen; keyboard, mouse, controller Guide/navigation and focus, F1 hold/repeat, save/load shortcuts, no guest input while open, setting reload and save compatibility. Verify card readability, focus and appearance visually; the renderer applies the tokens before its own style stack. Native Home cards, independent language selector, expanded remapping, additional platform adapters, audio replacement and mod manager are future work. Do not claim DS-only dual-screen layouts, Direct3D 12 or Vulkan for this SDL2 GBA runtime.
 
 ## Portal maintenance
 

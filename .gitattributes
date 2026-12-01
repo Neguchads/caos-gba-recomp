@@ -1,0 +1,6 @@
+# Generated evidence files must compare byte-for-byte across platforms.
+assets/dashboard/*.svg text eol=lf
+assets/readme/*.svg text eol=lf
+quality/*.json text eol=lf
+docs/project-portal.html text eol=lf
+tools/quality/*.mjs text eol=lf

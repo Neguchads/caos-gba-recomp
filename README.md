@@ -65,7 +65,7 @@ Contributions to testing, documentation, reverse engineering, performance, acces
 ## Credits and legal
 
 - [GBARecomp](https://github.com/sergiomanzur/gbarecomp) — pinned static recompilation and GBA runtime; PolyForm Noncommercial 1.0.0, not OSI open source.
-- [recomp-ui](https://github.com/mstan/recomp-ui) — native UI; license review pending at the pinned revision.
+- [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui) — native UI; pinned revision MIT (see release gates).
 - [cvaos](https://github.com/testyourmine/cvaos) — MIT reverse-engineering reference.
 - [Dawn of Sorrow Recomp](https://github.com/Neguchads/cdos-nintendods-recomp) — visual and feature-assurance reference.
 

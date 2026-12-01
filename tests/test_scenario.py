@@ -7,7 +7,7 @@ import run_scenario as runner
 
 
 class FakeClient:
-    def __init__(self, mode=4, native=12):
+    def __init__(self, mode=4, native=0):
         self.frame = 0
         self.mode = mode
         self.native = native
@@ -22,7 +22,9 @@ class FakeClient:
             value = self.mode if args["addr"] == runner.FIELDS["mode"] else 0
             return {"ok": True, "base": args["addr"], "len": 1, "data": f"{value:02x}"}
         if cmd == "misses":
-            return {"distinct_misses": 0, "interpreted_insns": 0, "native_calls": self.native}
+            return {"ok": True, "sha1": runner.SHA1, "coverage": "FULLY_STATIC",
+                    "distinct_misses": 0, "interpreted_insns": 0, "healed_native": 0,
+                    "native_calls": self.native, "inflight": 0, "failed": 0}
         raise AssertionError(cmd)
 
 
@@ -37,9 +39,26 @@ class ScenarioTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "mode expected"):
             runner.run_steps(FakeClient(mode=1), self.scenario())
 
-    def test_zero_native_calls_fails(self):
-        with self.assertRaisesRegex(RuntimeError, "No positive"):
-            runner.run_steps(FakeClient(native=0), self.scenario())
+    def test_overlay_calls_fail(self):
+        with self.assertRaisesRegex(RuntimeError, "Static execution"):
+            runner.run_steps(FakeClient(native=1), self.scenario())
+
+    def test_warm_cache_verdict_fails(self):
+        class Warm(FakeClient):
+            def call(self, cmd, **args):
+                result = super().call(cmd, **args)
+                if cmd == "misses":
+                    result["coverage"] = "NOT_STATIC"
+                return result
+        with self.assertRaisesRegex(RuntimeError, "non-static"):
+            runner.run_steps(Warm(), self.scenario())
+
+    def test_memory_hash_checks_size(self):
+        class Bad(FakeClient):
+            def call(self, cmd, **args):
+                return {"ok": True, "base": args["addr"], "len": args["len"], "data": "00"}
+        with self.assertRaisesRegex(RuntimeError, "region length"):
+            runner.memory_hash(Bad(), "read_ewram", 0x02000000, 2)
 
     def test_missing_mode_fails(self):
         scenario = self.scenario()

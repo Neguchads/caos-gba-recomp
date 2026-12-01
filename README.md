@@ -219,3 +219,7 @@ docs/                   Design specs written during development
 - [gbarecomp](https://github.com/mstan/gbarecomp) by Matthew Stan — the static-recompilation engine and runtime this project is built on.
 - [recomp-ui](https://github.com/mstan/recomp-ui) by Matthew Stan(ley) — the in-game settings overlay.
 - [cvaos](https://github.com/testyourmine/cvaos) by testyourmine — reverse-engineering data for *Aria of Sorrow*'s memory layout.
+
+### Local build and launch
+
+Use a MinGW64 shell on Windows (GCC, CMake, Ninja, SDL2 and Python on PATH) or GCC/Clang and SDL2 development headers on Linux. `python scripts/build_local.py --generator Ninja --rom /path/to/game.gba --launch` builds privately and starts the game only after host tests pass. Add `--save-path /path/to/private/game.sav` to explicitly separate battery saves. On Windows keep the MinGW runtime DLLs on PATH. This is a development build; no packaged game executable is supplied.

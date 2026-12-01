@@ -34,6 +34,8 @@ jobs:
           if build-runtime/aria_recomp --no-window --rom "$PWD/build-runtime/missing.gba"; then
             echo "Unexpected success"; exit 1
           fi
+          test ! -e build-runtime/bios/cleanroom_bios.bin
+          test ! -e build-runtime/bios.cfg
   windows-synthetic-link:
     runs-on: windows-latest
     timeout-minutes: 40
@@ -74,3 +76,5 @@ jobs:
           if build-runtime/aria_recomp.exe --no-window --rom "$(cygpath -m "$PWD/build-runtime/missing.gba")"; then
             echo "Unexpected success"; exit 1
           fi
+          test ! -e build-runtime/bios/cleanroom_bios.bin
+          test ! -e build-runtime/bios.cfg

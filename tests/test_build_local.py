@@ -29,6 +29,8 @@ class LocalBuildTests(unittest.TestCase):
                     module.require_corpus(p)
                 (p / name).write_text("synthetic")
             module.require_corpus(p)
+            with self.assertRaises(ValueError):
+                module.require_corpus(p, expected_shards=16)
             (p / "recompiled.h").write_text("")
             with self.assertRaises(ValueError):
                 module.require_corpus(p)

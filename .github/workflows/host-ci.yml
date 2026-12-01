@@ -27,3 +27,5 @@ jobs:
         run: ctest --test-dir build-host -C ${{ matrix.build-type }} --output-on-failure
       - name: Local build driver tests
         run: python tests/test_build_local.py
+      - name: Scenario oracle unit tests
+        run: python tests/test_scenario.py

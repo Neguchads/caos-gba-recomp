@@ -21,3 +21,5 @@ Follow-up CI [46734318327](https://github.com/Neguchads/caos-gba-recomp/actions/
 PR #1 merged into development at 0e04e83e722d9d06841f85ec4caa9920432cd797; [CI 46734580034](https://github.com/Neguchads/caos-gba-recomp/actions/runs/46734580034) passed all 24 host executions across Windows/Linux Debug/Release. Solo-maintainer integration; no independent approval or game parity claimed.
 
 Local runtime slice: private build driver with ROM identity gate, required AOT output checks and generated directory isolation; synthetic toolchain/desktop linkage CI; safe widescreen guest-memory reads with host-only graphics tests; explicit ROM/save CLI behavior. This slice requires fresh CI and real local ROM execution. Master unchanged.
+
+Mode-aware runner added after cross-checking pinned cvaos structs: corrected game mode, character, area, room and RNG addresses. Deterministic input batches, actual checkpoint predicates, positive native calls, zero misses, local SRAM copy and replay observations; unit tests mock the transport only. No verified real gameplay route yet. See docs/LOCAL_SCENARIOS.md.

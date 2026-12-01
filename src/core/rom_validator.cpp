@@ -64,10 +64,10 @@ private:
     void process_block(const uint8_t* block) {
         uint32_t w[80];
         for (size_t i = 0; i < 16; ++i) {
-            w[i] = (block[i * 4 + 0] << 24) |
-                   (block[i * 4 + 1] << 16) |
-                   (block[i * 4 + 2] << 8)  |
-                   (block[i * 4 + 3]);
+            w[i] = (static_cast<uint32_t>(block[i * 4 + 0]) << 24) |
+                   (static_cast<uint32_t>(block[i * 4 + 1]) << 16) |
+                   (static_cast<uint32_t>(block[i * 4 + 2]) << 8)  |
+                   (static_cast<uint32_t>(block[i * 4 + 3]));
         }
         for (size_t i = 16; i < 80; ++i) {
             w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
@@ -190,10 +190,10 @@ private:
 
         uint32_t m[16];
         for (size_t i = 0; i < 16; ++i) {
-            m[i] = (block[i * 4 + 0]) |
-                   (block[i * 4 + 1] << 8) |
-                   (block[i * 4 + 2] << 16) |
-                   (block[i * 4 + 3] << 24);
+            m[i] = (static_cast<uint32_t>(block[i * 4 + 0])) |
+                   (static_cast<uint32_t>(block[i * 4 + 1]) << 8) |
+                   (static_cast<uint32_t>(block[i * 4 + 2]) << 16) |
+                   (static_cast<uint32_t>(block[i * 4 + 3]) << 24);
         }
 
         uint32_t a = state[0];

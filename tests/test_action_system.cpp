@@ -44,14 +44,23 @@ int main() {
     assert((actionSys.GetGbaKeyinput() & GBA_KEY_B) == 0); // Attack still held
 
     // 6. Test Hotkey Trigger Callback
-    bool hotkeyFired = false;
+    int hotkeyCount = 0;
     actionSys.RegisterHotkeyCallback(Action::QuickSave, [&]() {
-        hotkeyFired = true;
+        ++hotkeyCount;
     });
 
     actionSys.SetActionState(Action::QuickSave, true);
     actionSys.Update();
-    assert(hotkeyFired == true);
+    assert(hotkeyCount == 1);
+    actionSys.Update();
+    assert(hotkeyCount == 1);
+    actionSys.SetActionState(Action::QuickSave, false);
+    actionSys.Update();
+    assert(actionSys.IsActionJustReleased(Action::QuickSave));
+    actionSys.SetActionState(Action::QuickSave, true);
+    actionSys.Update();
+    assert(hotkeyCount == 2);
+    actionSys.RegisterHotkeyCallback(Action::QuickSave, {});
 
     actionSys.ClearAllActions();
     std::cout << "[SUCCESS] ActionSystem Unit Tests Passed!\n";

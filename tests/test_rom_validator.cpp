@@ -26,9 +26,10 @@ void TestHashKnownVectors() {
     assert(aria::core::RomValidator::ComputeMD5(bytes, 3) ==
         "900150983cd24fb0d6963f7d28e17f72");
     const uint8_t highBytes[] = {0xff, 0x80, 0x01};
-    // Independent vectors are checked for high-bit inputs below.
-    assert(aria::core::RomValidator::ComputeSHA1(highBytes, 3).size() == 40);
-    assert(aria::core::RomValidator::ComputeMD5(highBytes, 3).size() == 32);
+    assert(aria::core::RomValidator::ComputeSHA1(highBytes, 3) ==
+        "3b57804f51e448c4c320e4d31216e1cc1a46a10c");
+    assert(aria::core::RomValidator::ComputeMD5(highBytes, 3) ==
+        "984df5f691901764666f4ed5d1e4fab1");
 }
 
 void TestWrongSizeFile() {

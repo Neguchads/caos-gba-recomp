@@ -11,6 +11,6 @@ Implemented in this candidate:
 - Smoke sweep no longer defaults missing counters to zero or accepts failed parking.
 - Remove two background blobs described by baseline commit as extracted from the GBA from the candidate tree; history and master remain unchanged.
 
-Validation: source review only at authoring; CI results must be attached to the PR. No ROM, generated shards, or game save fixtures are available in this session. Do not claim game completion, platform parity, or license clearance.
+Validation: [initial CI run 46734030512](https://github.com/Neguchads/caos-gba-recomp/actions/runs/46734030512) built Linux Debug/Release, but ActionSystemTest failed (current mask copied before edge detection). Linux Release passed the other four tests. The follow-up stages pending input separately and tests hotkey re-press; new CI is required. Hash known vectors now include high-bit bytes. HD background parser validates bounded dimensions and exact payload size; synthetic tests added. No ROM, generated shards, or game save fixtures are available in this session. Do not claim game completion, platform parity, or license clearance.
 
 Next: resolve first CI failures; verify pinned dependency terms and project license scope; add mode-aware deterministic oracles, local-only ROM preparation, save/rewind regression tests, and graphics/audio parity. See docs/DEFINITIVE_RELEASE.md.

@@ -4,6 +4,7 @@
 #include <iostream>
 #include <cmath>
 #include <algorithm>
+#include <utility>
 
 namespace aria::graphics {
 
@@ -15,7 +16,7 @@ bool HdBackgroundSystem::LoadBackgroundAssets(const std::string& basePath) {
     if (m_isLoaded) return true;
 
     std::vector<std::string> searchPaths = {
-        basePath + "assets/backgrounds/castle_eclipsed_moon_hd.bin",
+        (std::filesystem::path(basePath) / "assets/backgrounds/castle_eclipsed_moon_hd.bin").string(),
         "assets/backgrounds/castle_eclipsed_moon_hd.bin",
         "../assets/backgrounds/castle_eclipsed_moon_hd.bin"
     };
@@ -39,44 +40,42 @@ bool HdBackgroundSystem::LoadBackgroundAssets(const std::string& basePath) {
     }
 
     file.seekg(0, std::ios::end);
-    size_t fileSize = static_cast<size_t>(file.tellg());
+    const auto fileSize = file.tellg();
+    if (fileSize < 0) return false;
     file.seekg(0, std::ios::beg);
 
-    char magic[4] = {0};
-    file.read(magic, 4);
-    if (magic[0] == 'H' && magic[1] == 'D' && magic[2] == 'B' && magic[3] == 'G') {
-        uint32_t w = 0, h = 0, c = 0;
-        file.read(reinterpret_cast<char*>(&w), sizeof(w));
-        file.read(reinterpret_cast<char*>(&h), sizeof(h));
-        file.read(reinterpret_cast<char*>(&c), sizeof(c));
-        if (w > 0 && h > 0 && c == 3) {
-            m_bgWidth = static_cast<int>(w);
-            m_bgHeight = static_cast<int>(h);
-        }
+    uint8_t header[16]{};
+    if (!file.read(reinterpret_cast<char*>(header), 4)) return false;
+    uint32_t w = 0, h = 0;
+    size_t offset = 0;
+    if (header[0] == 'H' && header[1] == 'D' && header[2] == 'B' && header[3] == 'G') {
+        if (!file.read(reinterpret_cast<char*>(header + 4), 12)) return false;
+        auto read32 = [](const uint8_t* bytes) {
+            return uint32_t(bytes[0]) | (uint32_t(bytes[1]) << 8) |
+                   (uint32_t(bytes[2]) << 16) | (uint32_t(bytes[3]) << 24);
+        };
+        w = read32(header + 4);
+        h = read32(header + 8);
+        if (read32(header + 12) != 3) return false;
+        offset = 16;
     } else {
+        if (fileSize == 1024 * 640 * 3) { w = 1024; h = 640; }
+        else if (fileSize == 480 * 270 * 3) { w = 480; h = 270; }
+        else return false;
         file.seekg(0, std::ios::beg);
-        if (fileSize == 1024 * 640 * 3) {
-            m_bgWidth = 1024;
-            m_bgHeight = 640;
-        } else if (fileSize == 480 * 270 * 3) {
-            m_bgWidth = 480;
-            m_bgHeight = 270;
-        }
     }
+    if (w == 0 || h == 0 || w > 4096 || h > 4096) return false;
+    const size_t expectedBytes = size_t(w) * size_t(h) * 3;
+    if (fileSize != static_cast<std::streamoff>(offset + expectedBytes)) return false;
 
-    size_t expectedBytes = static_cast<size_t>(m_bgWidth * m_bgHeight * 3);
-    m_bgRgb.resize(expectedBytes);
-    file.read(reinterpret_cast<char*>(m_bgRgb.data()), expectedBytes);
-
-    if (file.gcount() == static_cast<std::streamsize>(expectedBytes)) {
-        m_isLoaded = true;
-        std::cout << "[INFO] Loaded authentic HD Background asset: " << foundPath << " (" 
-                  << m_bgWidth << "x" << m_bgHeight << ")\n";
-        return true;
-    }
-
-    m_bgRgb.clear();
-    return false;
+    std::vector<uint8_t> candidate(expectedBytes);
+    if (!file.read(reinterpret_cast<char*>(candidate.data()),
+                   static_cast<std::streamsize>(expectedBytes))) return false;
+    m_bgRgb = std::move(candidate);
+    m_bgWidth = static_cast<int>(w);
+    m_bgHeight = static_cast<int>(h);
+    m_isLoaded = true;
+    return true;
 }
 
 void HdBackgroundSystem::RenderBackground(
@@ -89,7 +88,7 @@ void HdBackgroundSystem::RenderBackground(
     int baseW, int baseH,
     const uint8_t* ewram, size_t ewramSize) {
 #if defined(GBARECOMP_RUNTIME_UI)
-    if (!bgDrawList) return;
+    if (!bgDrawList || !m_isLoaded) return;
 
     // Outer margin fill or subtle ambient vignette
     ImVec2 minPos(vpX, vpY);

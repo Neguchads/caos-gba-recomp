@@ -205,8 +205,11 @@ if(NOT ARIA_HOST_TESTS_ONLY)
     add_test(NAME GraphicsSuiteTest COMMAND test_graphics_suite)
 endif()
 
+add_executable(test_hd_background tests/test_hd_background.cpp src/graphics/hd_background_system.cpp)
+add_test(NAME HdBackgroundTest COMMAND test_hd_background)
+
 # Legacy tests use assert(); keep checks active even in Release builds.
-foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite)
+foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background)
     if(TARGET ${test_target})
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)

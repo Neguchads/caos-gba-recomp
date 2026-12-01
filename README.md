@@ -19,12 +19,14 @@ Independent, unofficial native PC recompilation of **Castlevania: Aria of Sorrow
 
 | Area | Development scope |
 | --- | --- |
-| Native execution | Local AOT generation, exact USA ROM identity and static coverage oracle |
+| Native execution | Private AOT generation/cache, exact USA ROM identity and static coverage oracle |
 | Graphics | Native 240×160, experimental adaptive widescreen and HD presentation |
-| Interface | Dear ImGui / recomp-ui; CDOS-inspired F1 redesign tracked in [PR #6](https://github.com/Neguchads/caos-gba-recomp/pull/6) |
-| Storage | Explicit save paths, backups, transactional settings and state acceptance probes |
+| Interface | Native F1 settings, search, Gothic/Tech/High Contrast themes and read-only developer diagnostics |
+| Storage | Isolated profiles, explicit save paths, atomic writes and experimental local area checkpoints |
 | Gameplay | Optional loadouts and assist tools; ROM-backed gameplay parity pending |
-| Content | Local mod support, authorized translations and replacement audio planned |
+| Content | Experimental profile-local HD background import; full mod manager, translations and music replacement remain pending |
+| Audio | Host audio evidence and native mixer/clock tests; device and soundtrack parity pending |
+| Launcher | Local RecompLauncher manifest and staging; application acceptance pending |
 | Platforms | Windows and Linux synthetic builds verified; Steam Deck and Android unverified |
 
 ## How to build
@@ -80,3 +82,7 @@ Testing, code reviews, documentation, accessible UI, translations, research and 
 [GBARecomp](https://github.com/sergiomanzur/gbarecomp) (PolyForm Noncommercial 1.0.0) · [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui) (MIT at the pinned revision) · [cvaos](https://github.com/testyourmine/cvaos) (MIT) · [Dawn of Sorrow Recomp](https://github.com/Neguchads/cdos-nintendods-recomp) (presentation reference).
 
 The game belongs to its rights holders. This is an independent fan project. Use only your own legal game dump. Historical upstream assets and root project rights still require review; no redistribution permission or commercial use is implied. The banner is original geometric artwork, not a game screenshot.
+
+## Consolidation status
+
+PRs #11–#13 consolidated checkpoint safeguards, the orphan audio branch and branch governance after nine successful jobs each. The development evidence catalog tracks 25 requirements across nine subsystems. Source and synthetic CI are not real-ROM gameplay or release certification. See [branch strategy](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/BRANCH_STRATEGY.md), [roadmap](https://github.com/Neguchads/caos-gba-recomp/blob/development/ROADMAP.md) and [handoff](https://github.com/Neguchads/caos-gba-recomp/blob/development/HANDOFF.md). This publication changes documentation only; the historical runtime is not promoted.

@@ -89,3 +89,8 @@ recomp_out/
 /.local-build/
 
 *.write-lock/
+
+/.local-profiles/
+*.battery-write-lock/
+*.session-lock/
+*.hdbg

@@ -35,3 +35,5 @@ PR #5 merged at 19dd4673a1b1531d3a3128c99225d39d226aead5, six CI jobs passed. Pr
 Presentation follow-up: Windows dashboard mismatch was CRLF checkout; generated text now explicitly LF. Actual pinned recomp-ui renderer pushes its own tokens, so adapt that renderer directly: card backgrounds, visible focus, wrapped descriptions and compact header. MIT verified at renamed recomp-ui pin and nested arm-recomp-core pin; root rights remain unresolved.
 
 Added ROM-free native menu renderer smoke target covering four desktop sizes, actual adapted renderer draw data and theme token checks. Windows and Linux synthetic workflows now require this target and CTest.
+
+Local playtest profile slice: isolated named/disposable launch, user-provided SRAM copy, validated data-only HD background pack, save state slots adjacent to battery save rather than ROM, and fail-closed battery replacement (no upstream remove-then-rename fallback). Runtime adapter and host tests require fresh CI; real SRAM/asset display tests pending. See docs/LOCAL_PROFILES.md.

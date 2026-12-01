@@ -1,8 +1,10 @@
 # AriaRecomp
 
+> Definitive edition is a development target, not a certified release. Historical measurements below are upstream-reported; the current sweep does not prove complete mode entry or end-to-end progression. See [release gates](docs/DEFINITIVE_RELEASE.md) and [handoff](HANDOFF.md).
+
 A native PC port of **Castlevania: Aria of Sorrow (USA)** built by **static recompilation**: instead of emulating a Game Boy Advance at runtime, a tool translates the game's own ARM7TDMI machine code, function by function, into native C++ once, ahead of time. The result links into an ordinary executable that runs the game directly on your CPU — no BIOS to dump, no ROM bytes embedded anywhere in this repository.
 
-**Recompilation Status**: Full static ahead-of-time (AOT) recompilation has been completed and verified across all gameplay modes (Soma Campaign, Julius Belmont Mode, Boss Rush Mode, and Endings/Staff Roll). Runtime misses and interpreted instructions have been driven to **zero** (0). See [Recompilation coverage](#recompilation-coverage) for the full measurements and phase breakdown.
+**Recompilation status:** upstream reports zero runtime misses and interpreted instructions in its smoke sweeps. Complete mode-specific gameplay, endings and hardware parity remain unverified for the definitive edition.
 
 **This project is almost entirely AI-driven.** The recompilation pipeline, the runtime engine, the in-game overlay, and every fix and feature described below were built and debugged by an AI coding agent working from the original ROM's reverse-engineered symbol map, with a human reviewing and directing the work.
 
@@ -35,12 +37,12 @@ Recompilation is a different engineering approach from emulation, not a strictly
 
 ## Current feature status
 
-**Working today, verified during development:**
+**Upstream-reported implementations (not a new release validation):**
 - **Full Static Recompilation**: 12,736 emitted C++ functions, 47 formalized jump tables, 92,268 static interior resume points, **0 distinct runtime misses**, and **0 interpreted instructions**.
 - **Display & Aspect Ratio**: Authentic Game Boy Advance **3:2 (240×160)** resolution rendered by default at **960×640** (4× integer scale), plus selectable 16:9 widescreen view (284×160 logical) with live switching via the in-game overlay (`Esc`).
 - **True Adaptive Widescreen**: Dynamic horizontal camera expansion on multi-screen rooms (`+22px` each side) without pillarboxes or pixel stretching, backed by `cvaos` room boundary decoding and metatile lookups, with clean automatic fallback for single-screen rooms, boss fights, cutscenes, and door transitions.
 - **Authentic Display Filters**: Whole-integer scaling (1×–5×), GBA LCD subpixel grid, AGS-001 Frontlit, AGS-101 Backlit, and CRT Aperture Grille scanline filters.
-- **HD Atmospheric Background Pipeline**: High-definition painted Gothic Castlevania scenery (the iconic eclipsed moon with glowing celestial corona, Dracula's Castle spires, and dark storm clouds) with real-time parallax scrolling based on EWRAM camera position, seamless 16:9 widescreen border integration, and an instant on/off toggle via in-game settings (`Graphics -> HD Atmospheric Background`), `B` hotkey, or config (`hd_backgrounds = true/false`), strictly preserving faithful native GBA backgrounds by default (Prime Directive 1).
+- **HD Atmospheric Background Pipeline**: High-definition painted Gothic Castlevania scenery (the iconic eclipsed moon with glowing celestial corona, Dracula's Castle spires, and dark storm clouds) with real-time parallax scrolling based on EWRAM camera position, seamless 16:9 widescreen border integration, and an instant on/off toggle via in-game settings (`Graphics -> HD Atmospheric Background`), `B` hotkey, or config (`hd_backgrounds = true/false`), preserving native backgrounds by default. The previously tracked background files were removed from this development candidate because the originating commit describes ROM extraction; replacement assets must be local and appropriately licensed.
 - **HD UI & Vectorized Typography**: Crisp anti-aliased vector fonts for dialogue and menus via ImGui, paired with elegant translucent text boxes while preserving original sprite portraits.
 - **Quick Soul / Weapon Loadout Presets ("Dawn of Sorrow" Fix)**: Instant 3-slot loadout switching via `L2/LT`, `Q` hotkey, or `L + Select` without pausing.
 - **Luck Stat Bug Fix**: Mathematically corrected drop rate formula resolving retail GBA division-underflow bug where Luck penalized drops.
@@ -141,6 +143,8 @@ cmake --build build --target aria_recomp
 ```
 
 ### Running the test suite
+
+ROM-free host tests can be built without submodules: `cmake -S . -B build-host -DARIA_HOST_TESTS_ONLY=ON -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build-host --config Release` and `ctest --test-dir build-host -C Release --output-on-failure`. This is not a gameplay or engine-linkage test.
 
 ```sh
 # 1. C++ Host Unit Tests (ROM validator, Config, Actions, Cheats/QoL)

@@ -3,6 +3,9 @@
 #include <sstream>
 #include <iostream>
 #include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <utility>
 
 namespace aria::config {
 
@@ -40,6 +43,27 @@ std::string Trim(const std::string& s) {
     auto end = s.find_last_not_of(" \t\r\n");
     return s.substr(start, end - start + 1);
 }
+int ParseInt(const std::string& value, int minValue, int maxValue) {
+    size_t used = 0;
+    const int parsed = std::stoi(value, &used);
+    if (used != value.size() || parsed < minValue || parsed > maxValue)
+        throw std::invalid_argument("integer outside supported range");
+    return parsed;
+}
+
+float ParseFloat(const std::string& value, float minValue, float maxValue) {
+    size_t used = 0;
+    const float parsed = std::stof(value, &used);
+    if (used != value.size() || !std::isfinite(parsed) || parsed < minValue || parsed > maxValue)
+        throw std::invalid_argument("number outside supported range");
+    return parsed;
+}
+
+bool ParseBool(const std::string& value) {
+    if (value == "true" || value == "1") return true;
+    if (value == "false" || value == "0") return false;
+    throw std::invalid_argument("invalid boolean");
+}
 } // namespace
 
 bool ConfigSystem::LoadFromFile(const std::string& configPath) {
@@ -48,10 +72,14 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
         return false;
     }
 
+    AriaConfig candidate = m_config;
     std::string line;
+    size_t lineNumber = 0;
+    try {
     std::string currentSection;
 
     while (std::getline(file, line)) {
+        ++lineNumber;
         std::string trimmed = Trim(line);
         if (trimmed.empty() || trimmed[0] == '#' || trimmed[0] == ';') continue;
 
@@ -66,63 +94,72 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
             std::string val = Trim(trimmed.substr(eqPos + 1));
 
             if (currentSection == "Paths") {
-                if (key == "romPath") m_config.paths.romPath = val;
-                else if (key == "biosPath") m_config.paths.biosPath = val;
-                else if (key == "saveDirectory") m_config.paths.saveDirectory = val;
+                if (key == "romPath") candidate.paths.romPath = val;
+                else if (key == "biosPath") candidate.paths.biosPath = val;
+                else if (key == "saveDirectory") candidate.paths.saveDirectory = val;
             } else if (currentSection == "Display") {
-                if (key == "windowWidth") m_config.display.windowWidth = std::stoi(val);
-                else if (key == "windowHeight") m_config.display.windowHeight = std::stoi(val);
-                else if (key == "fullscreen") m_config.display.fullscreen = (val == "true" || val == "1");
-                else if (key == "borderless") m_config.display.borderless = (val == "true" || val == "1");
-                else if (key == "vsync") m_config.display.vsync = (val == "true" || val == "1");
-                else if (key == "targetRefreshRate") m_config.display.targetRefreshRate = std::stoi(val);
-                else if (key == "frameInterpolation") m_config.display.frameInterpolation = (val == "true" || val == "1");
-                else if (key == "integerScaling") m_config.display.integerScaling = (val == "true" || val == "1");
-                else if (key == "aspectRatio") m_config.display.aspectRatio = static_cast<AspectRatioMode>(std::stoi(val));
-                else if (key == "colorMode") m_config.display.colorMode = static_cast<ColorCorrectionMode>(std::stoi(val));
-                else if (key == "displayFilter") m_config.display.displayFilter = static_cast<DisplayFilter>(std::stoi(val));
+                if (key == "windowWidth") candidate.display.windowWidth = ParseInt(val, 240, 16384);
+                else if (key == "windowHeight") candidate.display.windowHeight = ParseInt(val, 160, 16384);
+                else if (key == "fullscreen") candidate.display.fullscreen = ParseBool(val);
+                else if (key == "borderless") candidate.display.borderless = ParseBool(val);
+                else if (key == "vsync") candidate.display.vsync = ParseBool(val);
+                else if (key == "targetRefreshRate") candidate.display.targetRefreshRate = ParseInt(val, 30, 1000);
+                else if (key == "frameInterpolation") candidate.display.frameInterpolation = ParseBool(val);
+                else if (key == "integerScaling") candidate.display.integerScaling = ParseBool(val);
+                else if (key == "aspectRatio") candidate.display.aspectRatio = static_cast<AspectRatioMode>(ParseInt(val, 0, 4));
+                else if (key == "colorMode") candidate.display.colorMode = static_cast<ColorCorrectionMode>(ParseInt(val, 0, 2));
+                else if (key == "displayFilter") candidate.display.displayFilter = static_cast<DisplayFilter>(ParseInt(val, 0, 4));
             } else if (currentSection == "Graphics") {
-                if (key == "adaptiveWidescreen") m_config.graphics.adaptiveWidescreen = (val == "true" || val == "1");
-                else if (key == "hdBackgrounds") m_config.graphics.hdBackgrounds = (val == "true" || val == "1");
-                else if (key == "hdFonts") m_config.graphics.hdFonts = (val == "true" || val == "1");
-                else if (key == "hdDialogueBox") m_config.graphics.hdDialogueBox = (val == "true" || val == "1");
-                else if (key == "hdUI") m_config.graphics.hdUI = (val == "true" || val == "1");
-                else if (key == "enableHdPack") m_config.graphics.enableHdPack = (val == "true" || val == "1");
+                if (key == "adaptiveWidescreen") candidate.graphics.adaptiveWidescreen = ParseBool(val);
+                else if (key == "hdBackgrounds") candidate.graphics.hdBackgrounds = ParseBool(val);
+                else if (key == "hdFonts") candidate.graphics.hdFonts = ParseBool(val);
+                else if (key == "hdDialogueBox") candidate.graphics.hdDialogueBox = ParseBool(val);
+                else if (key == "hdUI") candidate.graphics.hdUI = ParseBool(val);
+                else if (key == "enableHdPack") candidate.graphics.enableHdPack = ParseBool(val);
             } else if (currentSection == "Audio") {
-                if (key == "mode") m_config.audio.mode = static_cast<AudioMode>(std::stoi(val));
-                else if (key == "masterVolume") m_config.audio.masterVolume = std::stof(val);
-                else if (key == "musicVolume") m_config.audio.musicVolume = std::stof(val);
-                else if (key == "sfxVolume") m_config.audio.sfxVolume = std::stof(val);
-                else if (key == "muteOnUnfocused") m_config.audio.muteOnUnfocused = (val == "true" || val == "1");
+                if (key == "mode") candidate.audio.mode = static_cast<AudioMode>(ParseInt(val, 0, 2));
+                else if (key == "masterVolume") candidate.audio.masterVolume = ParseFloat(val, 0.0f, 1.0f);
+                else if (key == "musicVolume") candidate.audio.musicVolume = ParseFloat(val, 0.0f, 1.0f);
+                else if (key == "sfxVolume") candidate.audio.sfxVolume = ParseFloat(val, 0.0f, 1.0f);
+                else if (key == "muteOnUnfocused") candidate.audio.muteOnUnfocused = ParseBool(val);
             } else if (currentSection == "Gameplay") {
-                if (key == "enableQuickLoadouts") m_config.gameplay.enableQuickLoadouts = (val == "true" || val == "1");
-                else if (key == "quickLoadoutSlots") m_config.gameplay.quickLoadoutSlots = std::stoi(val);
-                else if (key == "fixLuckStat") m_config.gameplay.fixLuckStat = (val == "true" || val == "1");
-                else if (key == "farmPitySystem") m_config.gameplay.farmPitySystem = (val == "true" || val == "1");
-                else if (key == "soulPityThreshold") m_config.gameplay.soulPityThreshold = std::stoi(val);
-                else if (key == "soulDropMultiplier") m_config.gameplay.soulDropMultiplier = std::stof(val);
-                else if (key == "itemDropMultiplier") m_config.gameplay.itemDropMultiplier = std::stof(val);
-                else if (key == "transparentMiniMap") m_config.gameplay.transparentMiniMap = (val == "true" || val == "1");
-                else if (key == "miniMapOpacity") m_config.gameplay.miniMapOpacity = std::stof(val);
-                else if (key == "enemySoulIndicators") m_config.gameplay.enemySoulIndicators = (val == "true" || val == "1");
-                else if (key == "fastDoorTransitions") m_config.gameplay.fastDoorTransitions = (val == "true" || val == "1");
-                else if (key == "fastText") m_config.gameplay.fastText = (val == "true" || val == "1");
-                else if (key == "cutsceneFastForward") m_config.gameplay.cutsceneFastForward = (val == "true" || val == "1");
-                else if (key == "skipIntro") m_config.gameplay.skipIntro = (val == "true" || val == "1");
-                else if (key == "skipSeenCutscenes") m_config.gameplay.skipSeenCutscenes = (val == "true" || val == "1");
+                if (key == "enableQuickLoadouts") candidate.gameplay.enableQuickLoadouts = ParseBool(val);
+                else if (key == "quickLoadoutSlots") candidate.gameplay.quickLoadoutSlots = ParseInt(val, 2, 3);
+                else if (key == "fixLuckStat") candidate.gameplay.fixLuckStat = ParseBool(val);
+                else if (key == "farmPitySystem") candidate.gameplay.farmPitySystem = ParseBool(val);
+                else if (key == "soulPityThreshold") candidate.gameplay.soulPityThreshold = ParseInt(val, 5, 100);
+                else if (key == "soulDropMultiplier") candidate.gameplay.soulDropMultiplier = ParseFloat(val, 0.0f, 16.0f);
+                else if (key == "itemDropMultiplier") candidate.gameplay.itemDropMultiplier = ParseFloat(val, 0.0f, 16.0f);
+                else if (key == "transparentMiniMap") candidate.gameplay.transparentMiniMap = ParseBool(val);
+                else if (key == "miniMapOpacity") candidate.gameplay.miniMapOpacity = ParseFloat(val, 0.0f, 1.0f);
+                else if (key == "enemySoulIndicators") candidate.gameplay.enemySoulIndicators = ParseBool(val);
+                else if (key == "fastDoorTransitions") candidate.gameplay.fastDoorTransitions = ParseBool(val);
+                else if (key == "fastText") candidate.gameplay.fastText = ParseBool(val);
+                else if (key == "cutsceneFastForward") candidate.gameplay.cutsceneFastForward = ParseBool(val);
+                else if (key == "skipIntro") candidate.gameplay.skipIntro = ParseBool(val);
+                else if (key == "skipSeenCutscenes") candidate.gameplay.skipSeenCutscenes = ParseBool(val);
             } else if (currentSection == "Cheats") {
-                if (key == "enableCheats") m_config.cheats.enableCheats = (val == "true" || val == "1");
-                else if (key == "infiniteHP") m_config.cheats.infiniteHP = (val == "true" || val == "1");
-                else if (key == "infiniteMP") m_config.cheats.infiniteMP = (val == "true" || val == "1");
-                else if (key == "expMultiplier") m_config.cheats.expMultiplier = std::stof(val);
-                else if (key == "targetLevel") m_config.cheats.targetLevel = std::stoi(val);
+                if (key == "enableCheats") candidate.cheats.enableCheats = ParseBool(val);
+                else if (key == "infiniteHP") candidate.cheats.infiniteHP = ParseBool(val);
+                else if (key == "infiniteMP") candidate.cheats.infiniteMP = ParseBool(val);
+                else if (key == "expMultiplier") candidate.cheats.expMultiplier = ParseFloat(val, 1.0f, 16.0f);
+                else if (key == "targetLevel") candidate.cheats.targetLevel = ParseInt(val, 1, 99);
             } else if (currentSection == "Rewind") {
-                if (key == "enableRewind") m_config.rewind.enableRewind = (val == "true" || val == "1");
-                else if (key == "bufferDurationSeconds") m_config.rewind.bufferDurationSeconds = std::stoi(val);
+                if (key == "enableRewind") candidate.rewind.enableRewind = ParseBool(val);
+                else if (key == "bufferDurationSeconds") candidate.rewind.bufferDurationSeconds = ParseInt(val, 1, 60);
             }
         }
     }
 
+    } catch (const std::invalid_argument&) {
+        std::cerr << "[ERROR] Invalid configuration value on line " << lineNumber << "\n";
+        return false;
+    } catch (const std::out_of_range&) {
+        std::cerr << "[ERROR] Configuration value out of range on line " << lineNumber << "\n";
+        return false;
+    }
+    if (file.bad()) return false;
+    m_config = std::move(candidate);
     return true;
 }
 
@@ -193,7 +230,8 @@ bool ConfigSystem::SaveToFile(const std::string& configPath) const {
     file << "enableRewind = " << (m_config.rewind.enableRewind ? "true" : "false") << "\n";
     file << "bufferDurationSeconds = " << m_config.rewind.bufferDurationSeconds << "\n";
 
-    return true;
+    file.flush();
+    return static_cast<bool>(file);
 }
 
 } // namespace aria::config

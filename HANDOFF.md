@@ -1,0 +1,16 @@
+# CAOS definitive edition handoff — 2026-12-01
+
+Baseline: `f00abd91ee8338b4378e279e1aa4a5a3a8ab8525` (master). Integration: development; topic: hardening/definitive-foundation.
+No prior Actions runs or open PRs/issues were returned at intake.
+
+Implemented in this candidate:
+- ROM-free host-only CMake path; Release test assertions retained.
+- Correct stale 960x640 test expectations; config parsing rejects malformed/out-of-range/non-finite values transactionally.
+- New installations opt out of gameplay-changing QoL and HD text; existing valid settings remain honored.
+- Reject wrong-size ROM files before allocating; synthetic hash and invalid-size tests.
+- Smoke sweep no longer defaults missing counters to zero or accepts failed parking.
+- Remove two background blobs described by baseline commit as extracted from the GBA from the candidate tree; history and master remain unchanged.
+
+Validation: source review only at authoring; CI results must be attached to the PR. No ROM, generated shards, or game save fixtures are available in this session. Do not claim game completion, platform parity, or license clearance.
+
+Next: resolve first CI failures; verify pinned dependency terms and project license scope; add mode-aware deterministic oracles, local-only ROM preparation, save/rewind regression tests, and graphics/audio parity. See docs/DEFINITIVE_RELEASE.md.

@@ -666,7 +666,12 @@ int main(int argc, char* argv[]) {
     const std::filesystem::path exeDir = ExecutableDir(argv[0]);
     const std::string configPath = (exeDir / "aria_config.ini").string();
     if (std::filesystem::exists(configPath)) {
-        configSystem.LoadFromFile(configPath);
+        if (!configSystem.LoadFromFile(configPath)) {
+            std::cerr << "[ERROR] Invalid configuration; repair or rename aria_config.ini to restore defaults.\n";
+            ShowErrorMessageBox("AriaRecomp - Invalid Configuration",
+                "Repair or rename aria_config.ini to restore defaults. The existing file was not changed.");
+            return 1;
+        }
         std::cout << "[INFO] Loaded configuration from " << configPath << "\n";
     } else {
         std::cout << "[INFO] Configuration file not found, creating default config.\n";

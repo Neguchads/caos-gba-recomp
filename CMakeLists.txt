@@ -16,8 +16,14 @@ if(NOT GBARECOMP_RUNTIME_UI_ROOT AND
         CACHE PATH "recomp-ui checkout providing the in-game settings overlay")
 endif()
 
-# Add GBARecomp Core Runtime
-add_subdirectory(third_party/gbarecomp EXCLUDE_FROM_ALL)
+# ROM-free host tests are intentionally independent of external submodules.
+option(ARIA_HOST_TESTS_ONLY "Build only ROM-free host tests" OFF)
+if(NOT ARIA_HOST_TESTS_ONLY)
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/gbarecomp/CMakeLists.txt")
+        message(FATAL_ERROR "Initialize submodules with git submodule update --init --recursive, or use -DARIA_HOST_TESTS_ONLY=ON.")
+    endif()
+    add_subdirectory(third_party/gbarecomp EXCLUDE_FROM_ALL)
+endif()
 
 # Include directories
 include_directories(
@@ -65,7 +71,7 @@ file(GLOB ARIA_SHARDS
 # legally-dumped ROM -- see README.md's "Building" section for the exact
 # command. aria_core and its unit tests need no ROM and stay buildable either
 # way; only the game executable itself needs the recompiled shards.
-if(ARIA_SHARDS)
+if(ARIA_SHARDS AND NOT ARIA_HOST_TESTS_ONLY)
 add_library(aria_shards STATIC ${ARIA_SHARDS})
 
 # Main Executable
@@ -162,7 +168,7 @@ else()
     )
 endif()
 endif() # ARIA_SHARDS
-if(NOT ARIA_SHARDS)
+if(NOT ARIA_SHARDS AND NOT ARIA_HOST_TESTS_ONLY)
     message(STATUS
         "AriaRecomp: recomp_out/ is empty -- aria_recomp will not be built. "
         "Run gba_recompile against your own ROM first (README.md, 'Building'). "
@@ -193,6 +199,19 @@ add_executable(test_qol_suite tests/test_qol_suite.cpp)
 target_link_libraries(test_qol_suite PRIVATE aria_core)
 add_test(NAME QolSuiteTest COMMAND test_qol_suite)
 
-add_executable(test_graphics_suite tests/test_graphics_suite.cpp)
-target_link_libraries(test_graphics_suite PRIVATE aria_core gbarecomp_gba)
-add_test(NAME GraphicsSuiteTest COMMAND test_graphics_suite)
+if(NOT ARIA_HOST_TESTS_ONLY)
+    add_executable(test_graphics_suite tests/test_graphics_suite.cpp)
+    target_link_libraries(test_graphics_suite PRIVATE aria_core gbarecomp_gba)
+    add_test(NAME GraphicsSuiteTest COMMAND test_graphics_suite)
+endif()
+
+# Legacy tests use assert(); keep checks active even in Release builds.
+foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite)
+    if(TARGET ${test_target})
+        if(MSVC)
+            target_compile_options(${test_target} PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${test_target} PRIVATE -UNDEBUG)
+        endif()
+    endif()
+endforeach()

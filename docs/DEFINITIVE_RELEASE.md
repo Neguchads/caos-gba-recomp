@@ -1,0 +1,32 @@
+# Definitive edition acceptance contract
+
+## Evidence and scope
+Use the original game as the behavioral oracle. Record commit, platform, ROM revision/hash (never the ROM), toolchain, commands, fixture provenance, observed mode/room, frame ranges, failures and raw non-sensitive logs. Unknown, implemented, smoke-tested and verified are distinct. Historical zero misses describe exercised paths only.
+
+| Gate | Required proof | State at intake |
+|---|---|---|
+| Build | Clean Linux/Windows host and full pinned runtime build; local ROM AOT build | Pending |
+| Legal | Project code license scope, dependency notices, asset provenance, no ROM/BIOS/shards/saves in distribution | Blocked |
+| Native | Assert actual modes and zero misses/interpreted instructions; boot and deterministic traces | Pending |
+| Campaign | Soma normal/hard, all bosses/endings, NG+, Julius, Boss Rush; no softlocks | Pending |
+| Save | SRAM roundtrip, corrupted state rejection without mutation, rewind determinism, backups | Pending |
+| Display | Native 240x160, VBlank 59.7275 Hz, widescreen HUD, culling, transitions and fallback; no stretch | Pending |
+| Input/audio | Keyboard/controller remapping, glyphs, focus, hotplug, MP2K timing and volume | Pending |
+| UX | Faithful defaults, opt-in enhancements, portable/local data paths, accessibility | Pending |
+| Distribution | Local recompilation workflow, checksums, launcher schema validation, no game payload, clean install | Pending |
+
+## Shared engineering references
+- [CDOS](https://github.com/Neguchads/cdos-nintendods-recomp): explicit local input and save paths, schema-based launcher manifest, runtime feature evidence, widescreen regression categories.
+- [CCOD](https://github.com/Neguchads/ccod-xbox-recomp): license scope, modding, packaging; no copying of placeholder release URLs or hashes.
+- [CSOTN](https://github.com/Neguchads/csotn-saturn-recomp): pinned provenance and separate source/asset distribution.
+- [CHAD Recomp](https://github.com/Neguchads/chad-recomp): requirement IDs, evidence and governance. Adopt concepts, not unrelated platform-specific source.
+
+## Sequencing
+1. Fix and validate existing host/runtime behavior before expansion.
+2. Add deterministic local scenarios with real mode assertions and reference trace comparisons; no distributed saves.
+3. Isolate host storage, settings, diagnostics and safe mod manifests. Use a data-only local override model first; no arbitrary native plugins by default.
+4. Validate optional HD assets, soundtrack loop metadata, accessibility, Steam Deck, translations and Android separately. Do not advertise scaffolded options as working.
+5. Promote only reviewed evidence to a release. Until licensing and local-generation packaging are settled, no public game executable or automatic release. Master is the existing release branch; do not rename it without an explicit migration.
+
+## Known risks
+The fork pins GBARecomp to 19ecf46aca5f306620e56f942e8e49a958320a14; README reports PolyForm Noncommercial 1.0.0. It is source-available, not OSI open source. No root license was found. Confirm upstream rights and actual pinned terms before redistribution or license changes. Baseline commit describes tracked background PNG/BIN as extracted from the original game; candidate removes them, but historical objects remain. Do not rewrite public history without owner coordination. A rights review and approved local asset generation procedure are still necessary.

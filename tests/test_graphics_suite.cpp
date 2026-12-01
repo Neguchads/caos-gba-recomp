@@ -38,8 +38,8 @@ int main() {
         // Check defaults
         CHECK(config.display.displayFilter == DisplayFilter::None);
         CHECK(config.graphics.adaptiveWidescreen == true);
-        CHECK(config.graphics.hdFonts == true);
-        CHECK(config.graphics.hdDialogueBox == true);
+        CHECK(config.graphics.hdFonts == false);
+        CHECK(config.graphics.hdDialogueBox == false);
 
         // Modify and test all filter enums
         config.display.displayFilter = DisplayFilter::GbaLcdGrid;
@@ -57,8 +57,8 @@ int main() {
         CHECK(loaded.display.displayFilter == DisplayFilter::GbaLcdGrid);
         CHECK(loaded.display.integerScaling == true);
         CHECK(loaded.graphics.adaptiveWidescreen == true);
-        CHECK(loaded.graphics.hdFonts == true);
-        CHECK(loaded.graphics.hdDialogueBox == true);
+        CHECK(loaded.graphics.hdFonts == false);
+        CHECK(loaded.graphics.hdDialogueBox == false);
 
         // Test CRT filter selection
         configSys.GetConfig().display.displayFilter = DisplayFilter::CrtApertureGrille;

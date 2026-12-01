@@ -273,7 +273,7 @@ RomValidationResult RomValidator::ValidateBuffer(const uint8_t* data, size_t siz
     result.md5 = ComputeMD5(data, size);
 
     // Verify USA v1.0 Release
-    if (result.sha1 == USA_SHA1 && result.md5 == USA_MD5) {
+    if (size == EXPECTED_ROM_SIZE && result.sha1 == USA_SHA1 && result.md5 == USA_MD5) {
         result.isValid = true;
         result.revision = RomRevision::USA_v1_0;
         return result;
@@ -306,6 +306,11 @@ RomValidationResult RomValidator::ValidateFile(const std::string& romPath) {
         return result;
     }
 
+    result.sizeBytes = static_cast<size_t>(fileSize);
+    if (fileSize != static_cast<std::streamsize>(EXPECTED_ROM_SIZE)) {
+        result.errorMessage = "Unsupported ROM size; expected 8 MiB USA v1.0 ROM.";
+        return result;
+    }
     file.seekg(0, std::ios::beg);
     std::vector<uint8_t> buffer(static_cast<size_t>(fileSize));
     if (!file.read(reinterpret_cast<char*>(buffer.data()), fileSize)) {

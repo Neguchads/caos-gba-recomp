@@ -17,3 +17,5 @@ Test 480×320, 640×480, 960×640 and fullscreen; keyboard, mouse, controller Gu
 ## Portal maintenance
 
 Edit quality/features.json and run `node tools/quality/generate-dashboard.mjs`. The generator validates unique feature IDs, statuses and evidence and emits both theme variants, progress.json and the HTML portal. The host workflow checks generated files exactly. Do not assign percentages based on guesses. GitHub README displays SVG; download/open the HTML locally for reactive search and filters. It uses no network or framework for rendering.
+
+The synthetic runtime CI also compiles the actual adapted renderer into an isolated ImGui context and exercises 480×320, 640×480, 960×640 and 1920×1080 layout smoke cases. This checks draw-data creation and bounds; it is not a human visual review or device-input proof.

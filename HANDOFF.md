@@ -33,3 +33,5 @@ Presentation safety follow-up: use cvaos packed room-map coordinates and both 40
 PR #5 merged at 19dd4673a1b1531d3a3128c99225d39d226aead5, six CI jobs passed. Presentation slice adopts CDOS reference main 0162a160: feature registry, deterministic dashboards, interactive portal, original SVG hero, README navigation and native Dear ImGui scoped theme/F1 adapter. F1 previously loaded slot 1; Ctrl+F1 now loads it and Shift+F1 saves it when UI is available. No default-branch runtime promotion; real visual/input validation and upstream licensing remain pending.
 
 Presentation follow-up: Windows dashboard mismatch was CRLF checkout; generated text now explicitly LF. Actual pinned recomp-ui renderer pushes its own tokens, so adapt that renderer directly: card backgrounds, visible focus, wrapped descriptions and compact header. MIT verified at renamed recomp-ui pin and nested arm-recomp-core pin; root rights remain unresolved.
+
+Added ROM-free native menu renderer smoke target covering four desktop sizes, actual adapted renderer draw data and theme token checks. Windows and Linux synthetic workflows now require this target and CTest.

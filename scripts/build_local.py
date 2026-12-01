@@ -1,6 +1,7 @@
 """Build AriaRecomp locally; never download or upload game data."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -31,6 +32,77 @@ def require_corpus(path, expected_shards=None):
         raise ValueError("Recompiler did not emit a complete AOT corpus")
 
 
+def file_digest(path):
+    with path.open("rb") as fh:
+        return hashlib.file_digest(fh, "sha256").hexdigest()
+
+
+def generation_key(rom, recompiler, config):
+    # Local-only identity: any change to the ROM, tool binary, config or
+    # generation arguments invalidates reuse. No remote cache is consulted.
+    identity = {"schema": 1, "rom": file_digest(rom), "tool": file_digest(recompiler),
+                "config": file_digest(config), "entry": "0x080000C0", "shards": 16}
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+
+
+def corpus_inventory(path):
+    require_corpus(path, expected_shards=16)
+    files = {}
+    for entry in sorted(path.iterdir()):
+        if entry.name == ".aot-manifest.json":
+            continue
+        if entry.is_symlink() or not entry.is_file():
+            raise ValueError("Unexpected entry in private AOT cache")
+        files[entry.name] = file_digest(entry)
+    return files
+
+
+def cached_corpus(path, key):
+    if not path.is_dir() or path.is_symlink():
+        return False
+    try:
+        manifest = path / ".aot-manifest.json"
+        if manifest.is_symlink() or not manifest.is_file():
+            return False
+        if manifest.stat().st_size > 1024 * 1024:
+            return False
+        return json.loads(manifest.read_text(encoding="utf-8")) == {
+            "key": key, "files": corpus_inventory(path)}
+    except (OSError, ValueError):
+        return False
+
+
+def generate_corpus(build, rom, recompiler, reuse, config=None):
+    config = config or ROOT / "game.toml"
+    key = generation_key(rom, recompiler, config)
+    cache = build / "private-aot"
+    if reuse:
+        cache.mkdir(exist_ok=True)
+        if cache.is_symlink():
+            raise ValueError("Private AOT directory cannot be a symlink")
+        target = cache / key
+        if cached_corpus(target, key):
+            print("Reusing hash-verified local AOT corpus")
+            return target
+    # Always generate into an empty directory; a failed build never becomes
+    # a reusable cache entry. Never delete a user's existing cache.
+    corpus = Path(tempfile.mkdtemp(prefix="aot-", dir=build))
+    run(recompiler, "--rom", rom, "--config", config,
+        "--entry", "0x080000C0", "--codegen-shards", "16", "--out", corpus)
+    inventory = corpus_inventory(corpus)
+    if reuse:
+        (corpus / ".aot-manifest.json").write_text(
+            json.dumps({"key": key, "files": inventory}, sort_keys=True) + "\n", encoding="utf-8")
+        # A corrupt or competing entry is left untouched for diagnosis.
+        if not target.exists() and not target.is_symlink():
+            try:
+                corpus.rename(target)
+                return target
+            except OSError:
+                pass
+    return corpus
+
+
 def run(*args):
     subprocess.run([str(a) for a in args], cwd=ROOT, check=True)
 
@@ -53,6 +125,7 @@ def main():
     parser.add_argument("--generator", default=None)
     parser.add_argument("--config", choices=["Debug", "Release", "RelWithDebInfo"], default="Release")
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--reuse-aot", action="store_true", help="Reuse hash-verified AOT sources in the private build directory")
     parser.add_argument("--launch", action="store_true", help="Launch after successful local build")
     parser.add_argument("--save-path", type=Path, help="Optional explicit battery save for --launch")
     args = parser.parse_args()
@@ -70,10 +143,14 @@ def main():
             raise ValueError("Git and CMake must be on PATH")
         run("git", "submodule", "update", "--init", "--recursive")
         build.mkdir(parents=True, exist_ok=True)
-        # Use a fresh output directory for each generation; never mix stale shards.
-        corpus = Path(tempfile.mkdtemp(prefix="aot-", dir=build))
+        # Configure the compiler against an empty placeholder, then select
+        # a fresh or independently hash-verified corpus after tool build.
+        placeholder = build / "no-aot"
+        if placeholder.exists() and (not placeholder.is_dir() or placeholder.is_symlink() or any(placeholder.iterdir())):
+            raise ValueError("Expected an empty no-aot directory")
+        placeholder.mkdir(exist_ok=True)
         configure = ["cmake", "-S", ROOT, "-B", build, "-DARIA_HOST_TESTS_ONLY=OFF",
-                     f"-DCMAKE_BUILD_TYPE={args.config}", f"-DARIA_RECOMP_DIR={corpus}",
+                     f"-DCMAKE_BUILD_TYPE={args.config}", f"-DARIA_RECOMP_DIR={placeholder}",
                      "-DGBARECOMP_ENABLE_MODS=OFF", "-DGBARECOMP_SELFHEAL_RECOMPILE_DEFAULT=OFF"]
         if args.generator:
             configure += ["-G", args.generator]
@@ -81,13 +158,13 @@ def main():
         run("cmake", "--build", build, "--config", args.config, "--target",
             "gba_recompile", "--parallel", args.jobs)
         recompiler = executable(build, "gba_recompile", args.config)
-        run(recompiler, "--rom", rom, "--config", ROOT / "game.toml",
-            "--entry", "0x080000C0", "--codegen-shards", "16", "--out", corpus)
-        require_corpus(corpus, expected_shards=16)
+        corpus = generate_corpus(build, rom, recompiler, args.reuse_aot)
+        configure = [f"-DARIA_RECOMP_DIR={corpus}" if arg == f"-DARIA_RECOMP_DIR={placeholder}" else arg
+                     for arg in configure]
         run(*configure, "-DARIA_REQUIRE_GAME=ON")
         run("cmake", "--build", build, "--config", args.config, "--parallel", args.jobs)
         run("ctest", "--test-dir", build, "-C", args.config, "--output-on-failure", "--no-tests=error",
-            "-R", "^(RomValidatorTest|ConfigSystemTest|ActionSystemTest|CheatsQolTest|QolSuiteTest|GraphicsSuiteTest|HdBackgroundTest|GuestMemoryTest|MenuHotkeyTest|NativeMenuTest)$")
+            "-R", "^(RomValidatorTest|ConfigSystemTest|ActionSystemTest|CheatsQolTest|QolSuiteTest|GraphicsSuiteTest|HdBackgroundTest|GuestMemoryTest|MenuHotkeyTest|NativeMenuTest|MenuSearchTest)$")
         for test in ("test_build_local.py", "test_scenario.py"):
             run(sys.executable, ROOT / "tests" / test)
         game = executable(build, "aria_recomp", args.config)

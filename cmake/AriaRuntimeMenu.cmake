@@ -58,6 +58,11 @@ function(aria_adapt_runtime_menu)
                 }
             } else if (sym >= SDLK_F2 && sym <= SDLK_F9) {
                 int slot = static_cast<int>(sym - SDLK_F1) + 1;]=])
+    replace_once(source [=[    // A focused text field owns the keyboard.]=] [=[    // Search text owns keyboard events, not the game or menu navigation.
+    if (recomp_runtime_ui_is_open(ui) && ImGui::GetCurrentContext() &&
+        ImGui::GetIO().WantTextInput &&
+        (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP)) return true;
+    // A focused text field owns the keyboard.]=])
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_host_window.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY gbarecomp_runtime
@@ -75,7 +80,9 @@ function(aria_adapt_ui_renderer target root)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${upstream}")
     file(READ "${upstream}" source)
     replace_once(source [=[#include "launcher_theme.h"]=] [=[#include "launcher_theme.h"
-#include "ui/native_theme.hpp"]=])
+#include "ui/native_theme.hpp"
+#include "ui/menu_search.hpp"
+#include <string>]=])
     replace_once(source [=[    LauncherTheme theme = launcher_theme_by_name(ui->config.theme);]=]
         [=[    LauncherTheme theme = launcher_theme_by_name(ui->config.theme);
     aria::ui::ApplyNativeMenuTheme(theme);]=])
@@ -123,6 +130,69 @@ function(aria_adapt_ui_renderer target root)
             ImGui::TextDisabled("%s", ui->config.subtitle);]=])
     replace_once(source [=[        const float content_h = ImGui::GetContentRegionAvail().y - footer_h;]=]
         [=[        const float content_h = std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_h);]=])
+    replace_once(source [=[    if (ImGui::Begin("##recomp-runtime-ui", nullptr, flags)) {]=]
+        [=[    if (ImGui::Begin("##recomp-runtime-ui", nullptr, flags)) {
+        static char search[96] = {};
+        static bool jump_to_result = false;]=])
+    replace_once(source [=[        const float close_h = touch_friendly]=] [=[        ImGui::SetNextItemWidth(-1);
+        ImGui::InputTextWithHint("##aria-search", "Search settings...", search, sizeof(search));
+        if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape)) search[0] = 0;
+        const bool searching = aria::ui::MenuSearchMatch(search, search);
+        const float close_h = touch_friendly]=])
+    replace_once(source [=[        if (wide) {
+            const float sidebar_w]=] [=[        if (searching) {
+            ImGui::BeginChild("##aria-search-results", ImVec2(0, content_h), true);
+            size_t matches = 0;
+            bool chosen = false;
+            for (size_t section = 0; section < ui->section_count && !chosen; ++section) {
+                const size_t rows = recomp_runtime_ui_section_item_count(ui, section);
+                for (size_t row = 0; row < rows; ++row) {
+                    const auto* item = recomp_runtime_ui_section_item(ui, section, row);
+                    if (!item) continue;
+                    std::string label = std::string(ui->sections[section]) + " / " +
+                        (item->label ? item->label : "");
+                    const std::string hay = label + " " + (item->key ? item->key : "") +
+                        " " + (item->description ? item->description : "");
+                    if (!aria::ui::MenuSearchMatch(hay, search)) continue;
+                    ++matches;
+                    ImGui::PushID(static_cast<int>(section));
+                    ImGui::PushID(static_cast<int>(row));
+                    if (ImGui::Selectable(label.c_str())) {
+                        // Navigation only. Selecting a search result must not
+                        // toggle a setting or execute a one-shot grant.
+                        recomp_runtime_ui_enter_section(ui, section);
+                        ui->row_index = row;
+                        search[0] = 0;
+                        jump_to_result = true;
+                        chosen = true;
+                    }
+                    ImGui::PopID();
+                    ImGui::PopID();
+                    if (chosen) break;
+                }
+            }
+            if (!matches) ImGui::TextDisabled("No matching settings");
+            ImGui::EndChild();
+        } else if (wide) {
+            const float sidebar_w]=])
+    # The result selection is retained by the upstream model. Scroll the
+    # selected row into view on the next normal draw without activating it.
+    replace_once(source [=[void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
+                bool touch_friendly) {]=] [=[static bool aria_jump_to_result = false;
+void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
+                bool touch_friendly) {]=])
+    replace_once(source [=[        if (ImGui::IsItemHovered()) {
+            ui->row_index = index;
+            ui->in_section = 1;
+        }]=] [=[        if (aria_jump_to_result && selected) {
+            ImGui::SetScrollHereY(0.5f);
+            aria_jump_to_result = false;
+        } else if (!aria_jump_to_result && ImGui::IsItemHovered()) {
+            ui->row_index = index;
+            ui->in_section = 1;
+        }]=])
+    string(REPLACE "        static bool jump_to_result = false;\n" "" source "${source}")
+    string(REPLACE "jump_to_result = true;" "aria_jump_to_result = true;" source "${source}")
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY ${target}

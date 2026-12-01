@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 import unittest
+import tempfile
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import run_scenario as runner
@@ -74,6 +76,48 @@ class ScenarioTests(unittest.TestCase):
                 return super().call(cmd, **args)
         with self.assertRaisesRegex(RuntimeError, "counter"):
             runner.run_steps(Missing(), self.scenario())
+
+
+    def test_state_roundtrip_and_replay(self):
+        class StateClient(FakeClient):
+            def __init__(self, work, corrupt=False, drift=False):
+                super().__init__()
+                self.work, self.corrupt, self.drift = work, corrupt, drift
+                self.advances = 0
+
+            def call(self, cmd, **args):
+                if cmd == "savestate_save":
+                    payload = b"SYNTHETIC STATE!" + self.frame.to_bytes(4, "little")
+                    if self.corrupt and args["path"] == "roundtrip.state":
+                        payload += b"unexpected"
+                    (self.work / args["path"]).write_bytes(payload)
+                    return {"ok": True}
+                if cmd == "savestate_load":
+                    if args["path"] == "invalid.state":
+                        return {"ok": False}
+                    self.frame = int.from_bytes((self.work / args["path"]).read_bytes()[-4:], "little")
+                    return {"ok": True}
+                if cmd == "run_frames":
+                    self.advances += 1
+                    return super().call(cmd, **args)
+                return super().call(cmd, **args)
+
+        def snap(client):
+            return {"frame": client.frame,
+                    "memory": client.frame + (1 if client.drift and client.frame and client.advances > 1 else 0)}
+
+        for corrupt, drift, error in [(False, False, None), (True, False, "Serialized"),
+                                      (False, True, "replay differs")]:
+            with tempfile.TemporaryDirectory() as d, patch.object(runner, "snapshot", side_effect=snap):
+                work = Path(d)
+                client = StateClient(work, corrupt, drift)
+                if error:
+                    with self.assertRaisesRegex(RuntimeError, error):
+                        runner.verify_state_roundtrip(client, work)
+                else:
+                    result = runner.verify_state_roundtrip(client, work)
+                    self.assertEqual(result["serialized_roundtrip"], "passed")
+                    self.assertEqual(result["deterministic_replay"], "passed")
 
 
 if __name__ == "__main__":

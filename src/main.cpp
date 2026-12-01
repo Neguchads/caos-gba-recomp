@@ -673,7 +673,10 @@ int main(int argc, char* argv[]) {
         std::cout << "[INFO] Loaded configuration from " << configPath << "\n";
     } else {
         std::cout << "[INFO] Configuration file not found, creating default config.\n";
-        configSystem.SaveToFile(configPath);
+        if (!configSystem.SaveToFile(configPath)) {
+            std::cerr << "[ERROR] Could not create configuration.\n";
+            return 1;
+        }
     }
 
     // 2. Ensure Cleanroom Non-Copyrighted BIOS Exists Automatically
@@ -766,13 +769,35 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // Do not allow the battery save to alias the ROM, BIOS or host config.
+    std::filesystem::path resolvedSave(romPath);
+    resolvedSave.replace_extension(".sav");
+    if (!explicitSavePath.empty()) resolvedSave = explicitSavePath;
+    resolvedSave = ToAbsolute(resolvedSave.string());
+    const auto aliases = [&](const std::filesystem::path& protectedPath) {
+        if (resolvedSave == std::filesystem::path(ToAbsolute(protectedPath.string()))) return true;
+        std::error_code ec;
+        const bool same = std::filesystem::equivalent(resolvedSave, protectedPath, ec);
+        return !ec && same;
+    };
+    if (aliases(romPath) || aliases(biosPath) || aliases(configPath) ||
+        aliases(exeDir / "game.toml") || aliases(exeDir / "bios.cfg")) {
+        std::cerr << "[ERROR] Save path aliases a protected input/configuration file.\n";
+        return 1;
+    }
+    if (std::filesystem::exists(resolvedSave) && !std::filesystem::is_regular_file(resolvedSave)) {
+        std::cerr << "[ERROR] Save path must be a regular file or a new file.\n";
+        return 1;
+    }
+
     // Save verified ROM path to config for future double-click launches
     // Always store the absolute path: a bare filename resolves against the
     // working directory, so it would stop resolving the moment the game is
     // launched from anywhere else — the very case this anchoring exists for.
     if (!romSpecifiedViaCli) {
         configSystem.GetConfig().paths.romPath = ToAbsolute(romPath);
-        configSystem.SaveToFile(configPath);
+        if (!configSystem.SaveToFile(configPath))
+            std::cerr << "[WARN] ROM path could not be persisted; continuing this session.\n";
     }
 
     std::cout << "[SUCCESS] ROM verified successfully!\n";
@@ -877,10 +902,7 @@ int main(int argc, char* argv[]) {
     // runtime.cpp:1620-1623). The grant system copies it once before the
     // first grant lands, since a grant permanently edits a real save.
     {
-        std::filesystem::path savePath(romPath);
-        savePath.replace_extension(".sav");
-        if (!explicitSavePath.empty()) savePath = ToAbsolute(explicitSavePath);
-        aria::gameplay::GrantSystem::Get().SetSavePath(savePath.string());
+        aria::gameplay::GrantSystem::Get().SetSavePath(resolvedSave.string());
     }
 
     // The QoL enemy table for soul indicators and pity counter:
@@ -931,10 +953,8 @@ int main(int argc, char* argv[]) {
     args.push_back(argv[0]);
     args.push_back("--rom");
     args.push_back(romPath);
-    if (!explicitSavePath.empty()) {
-        args.push_back("--save-path");
-        args.push_back(ToAbsolute(explicitSavePath));
-    }
+    args.push_back("--save-path");
+    args.push_back(resolvedSave.string());
 
     const std::filesystem::path gameToml = exeDir / "game.toml";
     if (std::filesystem::exists(gameToml)) {

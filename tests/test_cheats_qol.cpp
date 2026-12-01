@@ -469,6 +469,34 @@ int main() {
                            mpTable.data(), kGrowthTableSize);
     };
 
+    // Save backup failure must leave all guest bytes unchanged.
+    {
+        namespace fs = std::filesystem;
+        const fs::path dir = fs::temp_directory_path() / "aria_grant_backup_failure_test";
+        std::error_code ec;
+        fs::remove_all(dir, ec);
+        fs::create_directories(dir / "bad.sav");
+        GrantSystem g;
+        g.SetSavePath((dir / "bad.sav").string());
+        auto mem = FreshEwram();
+        const auto before = mem;
+        ApplyOne(g, mem, GrantKind::Consumables);
+        CHECK(mem == before);
+        CHECK(!g.HasPending());
+        fs::remove_all(dir / "bad.sav");
+        { std::ofstream out(dir / "bad.sav", std::ios::binary); out << "synthetic"; }
+        ApplyOne(g, mem, GrantKind::Consumables);
+        CHECK(mem[kItemInventory] == 1);
+        CHECK(CountBackups(dir) == 1);
+        // A different save gets its own backup, even in the same process.
+        { std::ofstream out(dir / "other.sav", std::ios::binary); out << "other"; }
+        g.SetSavePath((dir / "other.sav").string());
+        ApplyOne(g, mem, GrantKind::Weapons);
+        CHECK(mem[kWeaponInventory] == 1);
+        CHECK(CountBackups(dir) == 2);
+        fs::remove_all(dir, ec);
+    }
+
     // 4.1 +1 from level 1 adds exactly +12 maxHP, +table[0] to maxMP/STR/CON,
     //     +1 LCK, and leaves level 2. (INT is deliberately not asserted here
     //     -- level 1 & 3 == 1 is the *nonzero* branch, covered in 4.2 --

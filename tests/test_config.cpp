@@ -2,6 +2,8 @@
 #include <cassert>
 #include <cstdio>
 #include <fstream>
+#include <filesystem>
+#include <iterator>
 #include "../src/config/config_system.hpp"
 
 void TestDefaultConfig() {
@@ -73,11 +75,37 @@ void TestMalformedConfigIsTransactional() {
     std::remove(path.c_str());
 }
 
+void TestConfigAtomicReplacement() {
+    namespace fs = std::filesystem;
+    auto& cfg = aria::config::ConfigSystem::Get();
+    cfg.ResetToDefaults();
+    const std::string path = "test_config_replace.ini";
+    fs::remove_all(path + ".write-lock");
+    assert(cfg.SaveToFile(path));
+    cfg.GetConfig().display.windowWidth = 1280;
+    assert(cfg.SaveToFile(path));
+    cfg.ResetToDefaults();
+    assert(cfg.LoadFromFile(path));
+    assert(cfg.GetConfig().display.windowWidth == 1280);
+    auto read = [&] {
+        std::ifstream in(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    const auto before = read();
+    assert(fs::create_directory(path + ".write-lock"));
+    cfg.GetConfig().display.windowWidth = 1920;
+    assert(!cfg.SaveToFile(path));
+    assert(read() == before);
+    fs::remove_all(path + ".write-lock");
+    fs::remove(path);
+}
+
 int main() {
     std::cout << "--- Running ConfigSystem Unit Tests ---\n";
     TestDefaultConfig();
     TestConfigSaveLoadRoundtrip();
     TestMalformedConfigIsTransactional();
+    TestConfigAtomicReplacement();
     std::cout << "--- All ConfigSystem Tests Passed! ---\n";
     return 0;
 }

@@ -269,8 +269,11 @@ add_test(NAME MenuSearchTest COMMAND test_menu_search)
 add_executable(test_save_transaction tests/test_save_transaction.cpp)
 add_test(NAME SaveTransactionTest COMMAND test_save_transaction)
 
+add_executable(test_area_checkpoint tests/test_area_checkpoint.cpp)
+add_test(NAME AreaCheckpointTest COMMAND test_area_checkpoint)
+
 # Legacy tests use assert(); keep checks active even in Release builds.
-foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey test_menu_search test_save_transaction)
+foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey test_menu_search test_save_transaction test_area_checkpoint)
     if(TARGET ${test_target})
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)

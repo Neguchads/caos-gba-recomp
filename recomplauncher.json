@@ -1,0 +1,58 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Castlevania: Aria of Sorrow Recomp (local developer build)",
+  "repo": "Neguchads/caos-gba-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your legally dumped USA v1.0 GBA ROM (8 MiB, A2CE; exact SHA-1 and MD5 checked by game)",
+      "role": "game",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "gba"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "A2CE"
+        ]
+      },
+      "dumps": [
+        {
+          "name": "USA v1.0",
+          "size": 8388608,
+          "crc32": "35536183"
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "aria_recomp.exe",
+      "aria_recomp"
+    ],
+    "args": [
+      "--rom",
+      "{input:game}",
+      "--save-path",
+      "{data}/saves/player.sav"
+    ]
+  },
+  "saves": [
+    "{data}/saves",
+    "{install}/aria_config.ini",
+    "{install}/keybinds.ini",
+    "{install}/config.ini"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}/saves"
+      }
+    ]
+  }
+}

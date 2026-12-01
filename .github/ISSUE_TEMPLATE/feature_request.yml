@@ -1,0 +1,25 @@
+name: Feature request
+description: Propose a player-facing improvement
+title: "[Feature request] "
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach ROMs, generated game code, BIOS, personal saves, credentials or private logs. Report sensitive vulnerabilities privately.
+  - type: textarea
+    id: field_0
+    attributes:
+      label: Problem and expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: field_1
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: field_2
+    attributes:
+      label: Compatibility and risks
+    validations:
+      required: true

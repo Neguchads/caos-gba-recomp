@@ -76,3 +76,5 @@ The game belongs to its rights holders. No commercial ROM, BIOS, generated game 
 Opt into local incremental AOT generation with `--reuse-aot`; the private cache is verified by content hashes and must never be uploaded. The F1 search field navigates directly to existing setting rows. See [ecosystem research and adoption plan](docs/ECOSYSTEM_RESEARCH.md), [build guide](docs/BUILD.md) and [state acceptance](docs/LOCAL_SCENARIOS.md).
 
 For isolated playtests, see [local profiles and data-only HD packs](docs/LOCAL_PROFILES.md). Named profiles keep their own saves and settings; disposable sessions remove their private working directory on normal exit. Use only authorized assets.
+
+Developer tools: [local RecompLauncher integration](docs/RECOMPLAUNCHER.md), [experimental area checkpoint bank](docs/DEV_TOOLS.md), [security policy](SECURITY.md). Local build only; no downloadable game package.

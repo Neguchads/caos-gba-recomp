@@ -83,7 +83,14 @@ const char* const kDisplayFilterChoices[] = {
     "CRT Aperture Grille",
 };
 
+const char* const kMenuThemes[] = {"Gothic", "Tech / Cyan", "High contrast"};
 const RecompRuntimeUiItem kItems[] = {
+    {"display.menu_theme", "Display", "Menu theme",
+     "Live appearance of F1 settings; saved per profile.",
+     RECOMP_RUNTIME_UI_CHOICE, 0, 2, 1, kMenuThemes, 3, nullptr},
+    {"dev.location_overlay", "Developer & Stage Select", "Location diagnostics",
+     "Read-only display of mode, area, room and current frame; no guest writes.",
+     RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
     {
         kKeyCheatsEnable, "Assist & Cheats", "Enable cheats",
         "Master switch for the cheats below.",
@@ -247,6 +254,15 @@ std::size_t AriaSettingsItemCount() { return sizeof(kItems) / sizeof(kItems[0]);
 
 int AriaUiGet(const char* key, int* valueOut) {
     if (!key || !valueOut) return 0;
+    const auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, "display.menu_theme") == 0) {
+        *valueOut = cfg.display.menuTheme;
+        return 1;
+    }
+    if (std::strcmp(key, "dev.location_overlay") == 0) {
+        *valueOut = cfg.developer.showRoomId;
+        return 1;
+    }
     const auto& cheats = aria::config::ConfigSystem::Get().GetConfig().cheats;
     if (std::strcmp(key, kKeyCheatsEnable) == 0) {
         *valueOut = cheats.enableCheats ? 1 : 0;
@@ -340,6 +356,17 @@ int AriaUiGet(const char* key, int* valueOut) {
 
 int AriaUiSet(const char* key, int value) {
     if (!key) return 0;
+    auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, "display.menu_theme") == 0) {
+        cfg.display.menuTheme = std::clamp(value, 0, 2);
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, "dev.location_overlay") == 0) {
+        cfg.developer.showRoomId = value != 0;
+        SaveConfig();
+        return 1;
+    }
     auto& cheats = aria::config::ConfigSystem::Get().GetConfig().cheats;
     auto& gp = aria::config::ConfigSystem::Get().GetConfig().gameplay;
     if (std::strcmp(key, kKeyCheatsEnable) == 0) {

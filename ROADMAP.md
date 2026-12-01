@@ -126,3 +126,7 @@ The historical upstream checklist below is preserved for context, not treated as
 - Ecosystem reuse: private incremental AOT generation, F1 global setting search, serialized save-state/replay verification. Local profile/mod/audio/launcher candidates prioritized in docs/ECOSYSTEM_RESEARCH.md; engine and license boundaries apply.
 
 - Ecosystem reuse PR #8 merged. Local playtest profiles and data-only HD background packs: independent settings/saves/states, safe imports, explicit opt-in. Full native mod manager and audio pack support remain future work.
+
+- RecompLauncher local staging and manifest; workflow security, host sanitizers, issue forms; experimental developer area checkpoint bank. Next: actual SDK application test, named areas/native warp proof, runtime status tiles and persistent controls, device QA.
+
+- Dread-inspired native theme variants and read-only location overlay added; confirm physical display and controller behavior with ROM.

@@ -90,6 +90,10 @@ recomp_out/
 
 *.write-lock/
 
+/private-aot/
+**/private-aot/
+**/aot-*/
+
 /.local-profiles/
 *.battery-write-lock/
 *.session-lock/

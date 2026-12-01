@@ -70,3 +70,9 @@ Contributions to testing, documentation, reverse engineering, performance, acces
 - [Dawn of Sorrow Recomp](https://github.com/Neguchads/cdos-nintendods-recomp) — visual and feature-assurance reference.
 
 The game belongs to its rights holders. No commercial ROM, BIOS, generated game code or extracted game assets are included in this development tree. Historical git objects and root project licensing require separate review; no permission to redistribute is implied. Original geometric banner artwork created for this project.
+
+### Shared ecosystem enhancements
+
+Opt into local incremental AOT generation with `--reuse-aot`; the private cache is verified by content hashes and must never be uploaded. The F1 search field navigates directly to existing setting rows. See [ecosystem research and adoption plan](docs/ECOSYSTEM_RESEARCH.md), [build guide](docs/BUILD.md) and [state acceptance](docs/LOCAL_SCENARIOS.md).
+
+For isolated playtests, see [local profiles and data-only HD packs](docs/LOCAL_PROFILES.md). Named profiles keep their own saves and settings; disposable sessions remove their private working directory on normal exit. Use only authorized assets.

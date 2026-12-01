@@ -89,12 +89,14 @@ def stage_profile(work, exe, fixture, pack):
             raise ValueError("Refusing to overwrite an existing profile save")
         if fixture.is_symlink() or not fixture.is_file() or fixture.stat().st_size != 32768:
             raise ValueError("Expected a private 32 KiB SRAM fixture")
-        with save.open("xb") as dst, fixture.open("rb") as src:
-            shutil.copyfileobj(src, dst)
+        # The cooperating session lock excludes other wrapper writers.
+        # Stage and atomically replace only the absent destination.
+        atomic_copy(fixture, save)
     if pack:
         asset = work / "assets/backgrounds/castle_eclipsed_moon_hd.bin"
         asset.parent.mkdir(parents=True, exist_ok=True)
-        if asset.exists() and digest(asset.read_bytes()) != pack[1]:
+        if asset.exists() and (not asset.is_file() or asset.stat().st_size != len(pack[2])
+                               or digest(asset.read_bytes()) != pack[1]):
             raise ValueError("Existing profile background differs from selected pack")
         if not asset.exists():
             with asset.open("xb") as out:

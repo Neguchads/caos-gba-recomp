@@ -99,7 +99,8 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
                 else if (key == "biosPath") candidate.paths.biosPath = val;
                 else if (key == "saveDirectory") candidate.paths.saveDirectory = val;
             } else if (currentSection == "Display") {
-                if (key == "windowWidth") candidate.display.windowWidth = ParseInt(val, 240, 16384);
+                if (key == "menuTheme") candidate.display.menuTheme = ParseInt(val, 0, 2);
+                else if (key == "windowWidth") candidate.display.windowWidth = ParseInt(val, 240, 16384);
                 else if (key == "windowHeight") candidate.display.windowHeight = ParseInt(val, 160, 16384);
                 else if (key == "fullscreen") candidate.display.fullscreen = ParseBool(val);
                 else if (key == "borderless") candidate.display.borderless = ParseBool(val);
@@ -145,6 +146,8 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
                 else if (key == "infiniteMP") candidate.cheats.infiniteMP = ParseBool(val);
                 else if (key == "expMultiplier") candidate.cheats.expMultiplier = ParseFloat(val, 1.0f, 16.0f);
                 else if (key == "targetLevel") candidate.cheats.targetLevel = ParseInt(val, 1, 99);
+            } else if (currentSection == "Developer") {
+                if (key == "showRoomId") candidate.developer.showRoomId = ParseBool(val);
             } else if (currentSection == "Rewind") {
                 if (key == "enableRewind") candidate.rewind.enableRewind = ParseBool(val);
                 else if (key == "bufferDurationSeconds") candidate.rewind.bufferDurationSeconds = ParseInt(val, 1, 60);
@@ -188,6 +191,7 @@ bool ConfigSystem::SaveToFile(const std::string& configPath) const {
     file << "saveDirectory = " << m_config.paths.saveDirectory << "\n\n";
 
     file << "[Display]\n";
+    file << "menuTheme = " << m_config.display.menuTheme << "\n";
     file << "windowWidth = " << m_config.display.windowWidth << "\n";
     file << "windowHeight = " << m_config.display.windowHeight << "\n";
     file << "fullscreen = " << (m_config.display.fullscreen ? "true" : "false") << "\n";
@@ -238,6 +242,9 @@ bool ConfigSystem::SaveToFile(const std::string& configPath) const {
     file << "infiniteMP = " << (m_config.cheats.infiniteMP ? "true" : "false") << "\n";
     file << "expMultiplier = " << m_config.cheats.expMultiplier << "\n";
     file << "targetLevel = " << m_config.cheats.targetLevel << "\n\n";
+
+    file << "[Developer]\n";
+    file << "showRoomId = " << (m_config.developer.showRoomId ? "true" : "false") << "\n\n";
 
     file << "[Rewind]\n";
     file << "enableRewind = " << (m_config.rewind.enableRewind ? "true" : "false") << "\n";

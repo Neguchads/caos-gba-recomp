@@ -40,4 +40,10 @@ PR #6 merged at 91458800c40230547af11068e75810433f4b62e1 after all six jobs pass
 
 PR #8 merged at fca0dd0b9f10ae8cf04155c7ec2ad9816c5b7e5d after all six CI jobs (46764221431, 46764221397) passed. Local playtest profile slice: isolated named/disposable launch, user-provided SRAM copy, validated data-only HD background pack, state slots adjacent to battery save rather than ROM, and fail-closed battery replacement. Runtime adapter and host tests require fresh CI; real SRAM/asset display tests pending. See docs/LOCAL_PROFILES.md.
 
-PR #9 merged at 380da21b3fbe0fb630d05d218cf734472a9e4b99; six checks passed (46765015300, 46765015298). Audio evidence slice adds parser for pinned runtime direct/bridge probes, local profile opt-in diagnostics and CI for upstream mod_audio_tests/audio_drc_tests; no real audio/device measurements yet. HD pack loads only from explicit exe/profile path, fills only pillarboxed margins and leaves native game pixels untouched. Fresh CI required. See docs/AUDIO_EVIDENCE.md.
+Launcher/governance/dev slice: local SDK manifest and packager, six issue forms, pinned workflow audit and sanitizer host CI, experimental native area checkpoint bank enabled in test profiles. See docs/RECOMPLAUNCHER.md and docs/DEV_TOOLS.md. Actual launcher, real gameplay, direct native warp and independent audit pending; issue feature may be disabled on fork.
+
+Added persistent menu themes and location diagnostics. First zizmor audit flagged missing Dependabot cooldown; configured seven days rather than suppressing the finding.
+
+PR #10 merged at 84d1b1e91c66f478a74ca1666a057cca40aa8008 after nine checks passed (host 46768346532, runtime 46768346515, security 46768346537). New session-console slice: compatible checkpoint browser, same-buffer area preflight, bounded local state reads and atomic writes. Synthetic structural fixtures only; real-ROM restore and direct warp still pending.
+
+PR #11 merged at 94411004610d44963ddc8db50a8a99aa0a9b6d25 after nine successful checks. Reconcile orphan audio commit e716d44285c5ae38b337ba7f047717107620ff6c with current development; retain checkpoint/launcher settings and explicit profile-local HD margins. Superseded dashboard snapshot will be regenerated in branch governance PR. Real ROM/device tests remain pending.

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "baseline_commit": "380da21b3fbe0fb630d05d218cf734472a9e4b99",
-  "total": 20,
+  "baseline_commit": "19dd4673a1b1531d3a3128c99225d39d226aead5",
+  "total": 17,
   "counts": {
-    "verified_build": 5,
-    "implemented": 4,
-    "beta": 6,
-    "planned": 3,
+    "verified_build": 3,
+    "implemented": 3,
+    "beta": 5,
+    "planned": 4,
     "blocked": 2
   },
   "groups": 9

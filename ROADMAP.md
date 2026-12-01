@@ -127,4 +127,10 @@ The historical upstream checklist below is preserved for context, not treated as
 
 - Ecosystem reuse PR #8 merged. Local playtest profiles and data-only HD background packs: independent settings/saves/states, safe imports, explicit opt-in. Full native mod manager and audio pack support remain future work.
 
-- Local profiles integrated after six checks. Audio evidence: reuse pinned audio mixer/clock bridge and host diagnostic counters; data-only HD backgrounds restricted to PPU pillarbox regions. Song-aware replacement, device fidelity and full mod manager remain pending.
+- RecompLauncher local staging and manifest; workflow security, host sanitizers, issue forms; experimental developer area checkpoint bank. Next: actual SDK application test, named areas/native warp proof, runtime status tiles and persistent controls, device QA.
+
+- Dread-inspired native theme variants and read-only location overlay added; confirm physical display and controller behavior with ROM.
+
+- Add local compatible checkpoint navigation, room metadata, bounded state preflight and atomic state writes. Validate native room transitions separately; no claim of arbitrary-area teleport or hostile snapshot safety.
+
+- Reconcile audio evidence and margin-only HD backgrounds; verify pinned audio test targets. Refresh feature catalog separately.

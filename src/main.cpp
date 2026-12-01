@@ -228,6 +228,20 @@ void AriaImGuiOverlayRender() {
     float displayH = io.DisplaySize.y;
     if (displayW <= 0.0f || displayH <= 0.0f) return;
 
+    if (aria::config::ConfigSystem::Get().GetConfig().developer.showRoomId &&
+        g_activeEwram && g_activeEwramSize > 0x9f) {
+        ImGui::SetNextWindowPos(ImVec2(10.0f, displayH - 10.0f), ImGuiCond_Always, ImVec2(0,1));
+        ImGui::SetNextWindowBgAlpha(0.85f);
+        if (ImGui::Begin("##AriaLocationDiagnostics", nullptr,
+                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings)) {
+            ImGui::Text("Mode %u | Area %u | Room %u", unsigned(g_activeEwram[0x10]),
+                unsigned(g_activeEwram[0x9e]), unsigned(g_activeEwram[0x9f]));
+            ImGui::Text("Frame %llu", static_cast<unsigned long long>(g_currentFrameCount));
+        }
+        ImGui::End();
+    }
+
     // 1. Quick Loadout Preset Banner Notification
     if (qol.HasRecentLoadoutChange()) {
         float ratio = qol.GetNotificationRemainingRatio();
@@ -856,8 +870,6 @@ int main(int argc, char* argv[]) {
     std::cout << "       Target Refresh:     " << configSystem.GetConfig().display.targetRefreshRate << " Hz\n";
     std::cout << "       Rewind Buffer:      " << configSystem.GetConfig().rewind.bufferDurationSeconds << " seconds\n";
 
-    // Load only from this executable's private assets directory. A missing
-    // pack leaves the original renderer untouched, even if HD is toggled.
     aria::graphics::HdBackgroundSystem::Get().LoadBackgroundAssets(exeDir.string());
 
     // 3. Configure GBARecomp Runtime

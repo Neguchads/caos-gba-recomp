@@ -119,14 +119,13 @@ def locked_profile(root, name):
         lock.rmdir()
 
 
-def play(work, exe, rom, fixture, pack, audio_probe=False):
+def play(work, exe, rom, fixture, pack, dev_checkpoints=False, audio_probe=False):
     game, save = stage_profile(work, exe, fixture, pack)
     print(f"Local profile: {work}")
     if pack:
         print("Background pack staged; enable HD atmospheric background in F1.")
     return subprocess.run([str(game), "--rom", str(rom), "--save-path", str(save)],
-                          cwd=work, check=False,
-                          env={**os.environ, **({"GBARECOMP_AUDIO_PROBE": "1"} if audio_probe else {})}).returncode
+                          cwd=work, check=False, env={**os.environ, "ARIA_DEV_CHECKPOINTS": "1" if dev_checkpoints else "0", "GBARECOMP_AUDIO_PROBE": "1" if audio_probe else "0"}).returncode
 
 
 def main():
@@ -139,7 +138,8 @@ def main():
     parser.add_argument("--root", type=Path, default=ROOT / ".local-profiles")
     parser.add_argument("--import-save", type=Path)
     parser.add_argument("--asset-pack", type=Path)
-    parser.add_argument("--audio-probe", action="store_true", help="Enable pinned runtime host audio diagnostics")
+    parser.add_argument("--audio-probe", action="store_true", help="Enable host audio evidence counters")
+    parser.add_argument("--dev-checkpoints", action="store_true", help="Enable experimental local area checkpoints in the isolated profile")
     args = parser.parse_args()
     try:
         exe = args.exe.resolve(strict=True)
@@ -151,9 +151,9 @@ def main():
         pack = load_pack(args.asset_pack) if args.asset_pack else None
         if args.disposable:
             with tempfile.TemporaryDirectory(prefix="caos-playtest-") as td:
-                return play(Path(td), exe, rom, fixture, pack, args.audio_probe)
+                return play(Path(td), exe, rom, fixture, pack, args.dev_checkpoints, args.audio_probe)
         with locked_profile(args.root.resolve(), profile_name(args.profile, pack)) as work:
-            return play(work, exe, rom, fixture, pack, args.audio_probe)
+            return play(work, exe, rom, fixture, pack, args.dev_checkpoints, args.audio_probe)
     except (OSError, ValueError) as error:
         print(f"Profile launch refused: {error}", file=sys.stderr)
         return 1

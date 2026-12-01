@@ -29,7 +29,3 @@ License boundary: GBARecomp is PolyForm Noncommercial at the current pin; root p
 ## Second adoption slice
 
 PR #9 implements the initial CSOTN/CDOS/Nocturne-inspired profile and data-only background path: validated single HDBG asset, namespace keyed by content hash, private save copy, no plugin loading, and safe save-state path/transaction adapters. Full asset layering, music, native mod management and real gameplay acceptance remain open.
-
-## Third adoption slice
-
-CCOD/Prime-inspired audio evidence now consumes the pinned engine's existing direct/bridge transport probe rather than replacing its APU/SDL audio stack. Tests cover parser failure paths and pinned audio mixer/clock regression targets. HD background pack scope is restricted to actual pillarbox margins. Real device and ROM audio evidence remains mandatory; music replacement requires verified song lifecycle and save-state synchronization.

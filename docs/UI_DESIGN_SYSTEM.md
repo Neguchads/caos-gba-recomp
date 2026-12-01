@@ -21,3 +21,9 @@ Edit quality/features.json and run `node tools/quality/generate-dashboard.mjs`. 
 The synthetic runtime CI also compiles the actual adapted renderer into an isolated ImGui context and exercises 480×320, 640×480, 960×640 and 1920×1080 layout smoke cases. This checks draw-data creation and bounds; it is not a human visual review or device-input proof.
 
 CCOD-inspired settings search: the actual F1 renderer searches section, label, stable key and description with case/accent folding and all-word matching. Selecting a result navigates to the existing setting and scrolls to it; it never executes a grant or toggles a value. Keyboard text entry is isolated from guest navigation. Result selection is mouse-based in this slice; controller text entry and physical-device QA remain pending.
+
+Metroid Dread Recomp reference (8567becc): keep one native menu stack, expose real runtime settings, separate session-only developer actions from player configuration. Developer & Stage Select is opt-in through an isolated profile; it stores local checkpoints rather than synthesizing game saves. Switch-specific graphics settings are intentionally not copied.
+
+Persistent themes: Gothic (default), Tech/Cyan (Dread-inspired original palette), High contrast. The existing renderer consumes the selected variant through its own setting model; no extra UI framework. Developer location overlay shows mode/area/room/frame read-only, with independent preference per profile.
+
+Developer checkpoint browser has read-only numeric area/room/count and explicit previous/next/refresh actions. The load action is disabled if no compatible local checkpoint is selected.

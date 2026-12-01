@@ -99,4 +99,6 @@ recomp_out/
 *.session-lock/
 *.hdbg
 
+/.local-launcher/
+
 /audio-evidence*.json

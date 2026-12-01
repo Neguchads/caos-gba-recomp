@@ -77,4 +77,4 @@ Opt into local incremental AOT generation with `--reuse-aot`; the private cache 
 
 For isolated playtests, see [local profiles and data-only HD packs](docs/LOCAL_PROFILES.md). Named profiles keep their own saves and settings; disposable sessions remove their private working directory on normal exit. Use only authorized assets.
 
-For host audio diagnosis, enable `--audio-probe` on a local profile and summarize the captured log with `scripts/audio_evidence.py`. See [audio evidence guide](docs/AUDIO_EVIDENCE.md). Diagnostics do not change the game mixer or claim soundtrack parity.
+Developer tools: [local RecompLauncher integration](docs/RECOMPLAUNCHER.md), [experimental area checkpoint bank](docs/DEV_TOOLS.md), [security policy](SECURITY.md). Local build only; no downloadable game package.

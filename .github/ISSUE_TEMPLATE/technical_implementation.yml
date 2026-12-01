@@ -1,0 +1,25 @@
+name: Technical implementation
+description: Propose a bounded engineering change
+title: "[Technical implementation] "
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach ROMs, generated game code, BIOS, personal saves, credentials or private logs. Report sensitive vulnerabilities privately.
+  - type: textarea
+    id: field_0
+    attributes:
+      label: Scope and architecture
+    validations:
+      required: true
+  - type: textarea
+    id: field_1
+    attributes:
+      label: Source evidence and dependencies
+    validations:
+      required: true
+  - type: textarea
+    id: field_2
+    attributes:
+      label: Tests and rollback
+    validations:
+      required: true

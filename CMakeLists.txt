@@ -23,6 +23,8 @@ if(NOT ARIA_HOST_TESTS_ONLY)
         message(FATAL_ERROR "Initialize submodules with git submodule update --init --recursive, or use -DARIA_HOST_TESTS_ONLY=ON.")
     endif()
     add_subdirectory(third_party/gbarecomp EXCLUDE_FROM_ALL)
+    include(cmake/AriaRuntimeMenu.cmake)
+    aria_adapt_runtime_menu()
 endif()
 
 set(ARIA_RECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/recomp_out" CACHE PATH "Local generated AOT sources")
@@ -236,8 +238,11 @@ add_test(NAME HdBackgroundTest COMMAND test_hd_background)
 add_executable(test_guest_memory tests/test_guest_memory.cpp)
 add_test(NAME GuestMemoryTest COMMAND test_guest_memory)
 
+add_executable(test_menu_hotkey tests/test_menu_hotkey.cpp)
+add_test(NAME MenuHotkeyTest COMMAND test_menu_hotkey)
+
 # Legacy tests use assert(); keep checks active even in Release builds.
-foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory)
+foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey)
     if(TARGET ${test_target})
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)

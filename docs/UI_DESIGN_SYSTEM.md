@@ -1,0 +1,19 @@
+# Native UI design system
+
+Reference: Dawn of Sorrow main at 0162a160caaca1f5082f5b5409c056822339df35, docs/UI_DESIGN_SYSTEM.md and tools/quality/generate-dashboard.mjs. That document proposes shared native cards and responsive controls; it is not proof that all components were shipped.
+
+## Implemented slice
+
+- Native Dear ImGui / SDL2 / recomp-ui, retaining the engine's own menu and action bindings. Scoped gothic theme tokens for frames, spacing and semantic highlights. No extra render stack.
+- F1 edge-triggered toggle; Esc and Guide preserved. Ctrl+F1 loads slot 1, Shift+F1 saves; F2–F9 unchanged. Modified shortcuts are suppressed while the menu is open.
+- CMake source adapter for the pinned GBARecomp host window, fails on missing/ambiguous anchors, outputs build-tree source, does not edit dependency or game shards. Host unit tests cover key policy; synthetic linkage tests compile actual adapter. UI is available only when the pinned UI dependency and SDL2 are enabled.
+- Game-owned setting groups: HD Graphics, Gameplay & QoL, Assist & Cheats; stable keys retained. Engine built-in sections remain authoritative. Experimental features remain experimental.
+- Public-facing SVG cards (light/dark) and responsive local HTML portal generated from quality/features.json. No screenshot fabricated.
+
+## Follow-up acceptance
+
+Test 480×320, 640×480, 960×640 and fullscreen; keyboard, mouse, controller Guide/navigation and focus, F1 hold/repeat, save/load shortcuts, no guest input while open, setting reload and save compatibility. Verify whether upstream style overrides theme tokens visually. Native Home cards, independent language selector, expanded remapping, additional platform adapters, audio replacement and mod manager are future work. Do not claim DS-only dual-screen layouts, Direct3D 12 or Vulkan for this SDL2 GBA runtime.
+
+## Portal maintenance
+
+Edit quality/features.json and run `node tools/quality/generate-dashboard.mjs`. The generator validates unique feature IDs, statuses and evidence and emits both theme variants, progress.json and the HTML portal. The host workflow checks generated files exactly. Do not assign percentages based on guesses. GitHub README displays SVG; download/open the HTML locally for reactive search and filters. It uses no network or framework for rendering.

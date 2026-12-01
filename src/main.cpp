@@ -344,8 +344,10 @@ void AriaImGuiOverlayRender() {
 } // namespace
 
 namespace {
-void EnsureCleanroomBiosExists(const std::string& path) {
-    std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+bool EnsureCleanroomBiosExists(const std::string& path) {
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+    if (ec) return false;
     std::vector<uint8_t> data(16384, 0);
     *reinterpret_cast<uint32_t*>(&data[0x00]) = 0xEA000006; // b 0x20
     *reinterpret_cast<uint32_t*>(&data[0x04]) = 0xEAFFFFFE; // b .
@@ -374,8 +376,22 @@ void EnsureCleanroomBiosExists(const std::string& path) {
     *reinterpret_cast<uint32_t*>(&data[0x48]) = 0xE25EF004; // subs pc, lr, #4
     *reinterpret_cast<uint32_t*>(&data[0x4C]) = 0x03007FFC; // pointer literal 0x03007FFC
 
+    // Do not truncate an existing BIOS (including symlinks or user files).
+    const auto status = std::filesystem::symlink_status(path, ec);
+    if (status.type() != std::filesystem::file_type::not_found) {
+        if (ec || !std::filesystem::is_regular_file(status)) return false;
+        std::ifstream in(path, std::ios::binary | std::ios::ate);
+        if (!in || in.tellg() != static_cast<std::streamoff>(data.size())) return false;
+        in.seekg(0);
+        std::vector<uint8_t> existing(data.size());
+        return static_cast<bool>(in.read(reinterpret_cast<char*>(existing.data()), existing.size()))
+            && existing == data;
+    }
+    if (ec && ec != std::errc::no_such_file_or_directory) return false;
     std::ofstream out(path, std::ios::binary);
     out.write(reinterpret_cast<const char*>(data.data()), data.size());
+    out.close();
+    return static_cast<bool>(out);
 }
 } // namespace
 
@@ -659,6 +675,11 @@ int main(int argc, char* argv[]) {
     std::cout << "  AriaRecomp - Modernized PC Port of Aria of Sorrow \n";
     std::cout << "====================================================\n";
 
+    bool headless = false;
+    for (int i = 1; i < argc; ++i) {
+        if (std::string_view(argv[i]) == "--no-window") headless = true;
+    }
+
     // 1. Load Centralized Configuration
     auto& configSystem = aria::config::ConfigSystem::Get();
     const std::filesystem::path exeDir = ExecutableDir(argv[0]);
@@ -666,7 +687,7 @@ int main(int argc, char* argv[]) {
     if (std::filesystem::exists(configPath)) {
         if (!configSystem.LoadFromFile(configPath)) {
             std::cerr << "[ERROR] Invalid configuration; repair or rename aria_config.ini to restore defaults.\n";
-            ShowErrorMessageBox("AriaRecomp - Invalid Configuration",
+            if (!headless) ShowErrorMessageBox("AriaRecomp - Invalid Configuration",
                 "Repair or rename aria_config.ini to restore defaults. The existing file was not changed.");
             return 1;
         }
@@ -682,15 +703,8 @@ int main(int argc, char* argv[]) {
     // 2. Ensure Cleanroom Non-Copyrighted BIOS Exists Automatically
     const std::string cleanroomBiosPath =
         (exeDir / "bios" / "cleanroom_bios.bin").string();
-    EnsureCleanroomBiosExists(cleanroomBiosPath);
-
-    // Write sidecar bios.cfg so GBARecomp never prompts the user for BIOS
-    {
-        std::ofstream bcfg((exeDir / "bios.cfg").string());
-        if (bcfg.is_open()) {
-            bcfg << cleanroomBiosPath << "\n";
-        }
-    }
+    // The runtime gets an explicit BIOS path below; no sidecar rewrite is needed.
+    // Defer creation until after the explicit CLI paths have been parsed.
 
     std::string romPath = configSystem.GetConfig().paths.romPath;
     // A config written by an older build may hold a bare filename, which only
@@ -705,11 +719,9 @@ int main(int argc, char* argv[]) {
     std::string biosPath = cleanroomBiosPath;
 
     bool romSpecifiedViaCli = false;
-    bool headless = false;
     std::string explicitSavePath;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        if (arg == "--no-window") headless = true;
         if ((arg == "--rom" || arg == "--bios" || arg == "--save" || arg == "--save-path") &&
             (i + 1 >= argc || std::string_view(argv[i + 1]).starts_with("--"))) {
             std::cerr << "[ERROR] Missing value for " << arg << "\n";
@@ -769,10 +781,20 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    if (biosPath == cleanroomBiosPath && !EnsureCleanroomBiosExists(cleanroomBiosPath)) {
+        std::cerr << "[ERROR] Cannot safely create or verify the cleanroom BIOS.\n";
+        return 1;
+    }
+
     // Do not allow the battery save to alias the ROM, BIOS or host config.
     std::filesystem::path resolvedSave(romPath);
     resolvedSave.replace_extension(".sav");
     if (!explicitSavePath.empty()) resolvedSave = explicitSavePath;
+    else if (!configSystem.GetConfig().paths.saveDirectory.empty()) {
+        std::filesystem::path dir(configSystem.GetConfig().paths.saveDirectory);
+        if (dir.is_relative()) dir = exeDir / dir;
+        resolvedSave = dir / resolvedSave.filename();
+    }
     resolvedSave = ToAbsolute(resolvedSave.string());
     const auto aliases = [&](const std::filesystem::path& protectedPath) {
         if (resolvedSave == std::filesystem::path(ToAbsolute(protectedPath.string()))) return true;
@@ -788,6 +810,15 @@ int main(int argc, char* argv[]) {
     if (std::filesystem::exists(resolvedSave) && !std::filesystem::is_regular_file(resolvedSave)) {
         std::cerr << "[ERROR] Save path must be a regular file or a new file.\n";
         return 1;
+    }
+
+    {
+        std::error_code ec;
+        std::filesystem::create_directories(resolvedSave.parent_path(), ec);
+        if (ec) {
+            std::cerr << "[ERROR] Cannot create save directory.\n";
+            return 1;
+        }
     }
 
     // Save verified ROM path to config for future double-click launches

@@ -12,8 +12,9 @@ import socket
 import subprocess
 import tempfile
 import time
+import os
 
-from build_local import ROOT, verify_rom
+from build_local import ROOT, SHA1, verify_rom
 
 # cvaos bc23d849d578c35ae12a5cec4e66549c3021a5be
 # include/structs/ewram.h: EwramData, EwramData_unk60, EwramData_unk1325C.
@@ -51,13 +52,13 @@ class Client:
         self.conn = conn
         self.reader = conn.makefile("rb")
 
-    def call(self, cmd, **kwargs):
+    def call(self, cmd, *, allow_error=False, **kwargs):
         self.conn.sendall((json.dumps(dict(cmd=cmd, **kwargs)) + "\n").encode())
         line = self.reader.readline(4 * 1024 * 1024)
         if not line.endswith(b"\n"):
             raise RuntimeError(f"Incomplete reply: {cmd}")
         reply = json.loads(line)
-        if not isinstance(reply, dict) or reply.get("ok") is False:
+        if not isinstance(reply, dict) or type(reply.get("ok")) is not bool or (not allow_error and not reply["ok"]):
             raise RuntimeError(f"Runtime rejected {cmd}")
         return reply
 
@@ -77,13 +78,73 @@ def read_byte(client, address):
 
 
 def counters(client):
+    # At the pinned GBARecomp revision native_calls counts overlay/healed
+    # calls, NOT dispatch into the static AOT corpus. A cold fully-static
+    # run must have no overlay calls either.
     r = client.call("misses")
-    for k in ("distinct_misses", "interpreted_insns", "native_calls"):
+    fields = ("distinct_misses", "interpreted_insns", "healed_native",
+              "native_calls", "inflight", "failed")
+    for k in fields:
         if type(r.get(k)) is not int or r[k] < 0:
-            raise RuntimeError(f"Missing or invalid native counter: {k}")
-    if r["distinct_misses"] or r["interpreted_insns"]:
-        raise RuntimeError("Native execution gate failed")
-    return {k: r[k] for k in ("distinct_misses", "interpreted_insns", "native_calls")}
+            raise RuntimeError(f"Missing or invalid coverage counter: {k}")
+    if r.get("sha1") != SHA1 or r.get("coverage") != "FULLY_STATIC":
+        raise RuntimeError("Wrong ROM identity or non-static coverage verdict")
+    if any(r[k] for k in fields):
+        raise RuntimeError("Static execution gate failed")
+    return {k: r[k] for k in fields}
+
+
+def memory_hash(client, command, base, size):
+    digest = hashlib.sha256()
+    for offset in range(0, size, 16384):
+        count = min(16384, size - offset)
+        r = client.call(command, addr=base + offset, len=count)
+        if r.get("ok") is not True or r.get("base") != base + offset or r.get("len") != count:
+            raise RuntimeError("Invalid region reply")
+        raw = bytes.fromhex(r["data"])
+        if len(raw) != count:
+            raise RuntimeError("Invalid region length")
+        digest.update(raw)
+    return digest.hexdigest()
+
+
+def snapshot(client):
+    regs = client.call("registers")
+    register_names = [f"r{i}" for i in range(16)] + ["cpsr"]
+    if any(type(regs.get(k)) is not int for k in register_names):
+        raise RuntimeError("Missing CPU register")
+    return {"frame": client.call("frame")["frame"],
+            "registers": {k: regs[k] for k in register_names},
+            "ewram": memory_hash(client, "read_ewram", 0x02000000, 0x40000),
+            "iwram": memory_hash(client, "read_iwram", 0x03000000, 0x8000),
+            "vram": memory_hash(client, "read_vram", 0x06000000, 0x18000),
+            "palette": memory_hash(client, "read_pal", 0x05000000, 1024),
+            "oam": memory_hash(client, "read_oam", 0x07000000, 1024)}
+
+
+def verify_state_roundtrip(client, work):
+    # Relative names avoid platform-dependent JSON path escaping and keep
+    # every state inside the isolated working directory.
+    before = snapshot(client)
+    client.call("savestate_save", path="checkpoint.state")
+    state = work / "checkpoint.state"
+    if not state.is_file() or state.stat().st_size < 16:
+        raise RuntimeError("Save state was not created")
+    moved = client.call("run_frames", n=5, keyinput=1023)
+    if moved.get("frame") != before["frame"] + 5 or moved.get("frames") != 5:
+        raise RuntimeError("State probe did not advance")
+    client.call("savestate_load", path="checkpoint.state")
+    if snapshot(client) != before:
+        raise RuntimeError("State restoration changed observed CPU or memory")
+    (work / "invalid.state").write_bytes(b"INVALID STATE")
+    reply = client.call("savestate_load", path="invalid.state", allow_error=True)
+    if reply.get("ok") is not False:
+        raise RuntimeError("Corrupt state was accepted")
+    if snapshot(client) != before:
+        raise RuntimeError("Rejected state mutated observed CPU or memory")
+    counters(client)
+    return {"roundtrip": "passed", "invalid_rejection": "passed",
+            "scope": "CPU registers and observed memory regions; not complete hardware state"}
 
 
 def run_steps(client, data):
@@ -100,12 +161,10 @@ def run_steps(client, data):
                 raise RuntimeError(f"Step {i}: {name} expected {expected}, observed {actual[name]}")
         records.append({"step": i, "frame": reply["frame"], "observed": actual,
                         "native": counters(client)})
-    if records[-1]["native"]["native_calls"] <= 0:
-        raise RuntimeError("No positive native dispatch evidence")
     return records
 
 
-def run_once(exe, rom, data, fixture):
+def run_once(exe, rom, data, fixture, verify_state=False):
     with tempfile.TemporaryDirectory(prefix="caos-scenario-") as td:
         work = Path(td)
         local_exe = work / exe.name
@@ -123,7 +182,8 @@ def run_once(exe, rom, data, fixture):
         with (work / "runtime.log").open("wb") as log:
             proc = subprocess.Popen([str(local_exe), "--rom", str(rom), "--no-window",
                                      "--tcp", str(port), "--save-path", str(save)],
-                                    cwd=work, stdout=log, stderr=subprocess.STDOUT)
+                                    cwd=work, stdout=log, stderr=subprocess.STDOUT,
+                                    env={**os.environ, "GBARECOMP_SELFHEAL_RECOMPILE": "0"})
             client = None
             try:
                 for _ in range(200):
@@ -142,7 +202,9 @@ def run_once(exe, rom, data, fixture):
                     raise RuntimeError("Debugger ping failed")
                 if client.call("run_status").get("parked") is not True:
                     raise RuntimeError("Runtime was not parked")
-                return run_steps(client, data)
+                records = run_steps(client, data)
+                state = verify_state_roundtrip(client, work) if verify_state else None
+                return {"checkpoints": records, "state": state}
             finally:
                 if client:
                     try:
@@ -166,6 +228,7 @@ def main():
     parser.add_argument("--scenario", required=True, type=Path)
     parser.add_argument("--save-fixture", type=Path)
     parser.add_argument("--report", required=True, type=Path)
+    parser.add_argument("--verify-state", action="store_true")
     args = parser.parse_args()
     exe = args.exe.resolve(strict=True)
     rom = args.rom.resolve(strict=True)
@@ -176,17 +239,18 @@ def main():
         raise ValueError("Expected local 32 KiB SRAM fixture")
     if args.report.exists():
         raise ValueError("Refusing to overwrite existing evidence report")
-    first = run_once(exe, rom, scenario, fixture)
-    second = run_once(exe, rom, scenario, fixture)
+    first = run_once(exe, rom, scenario, fixture, args.verify_state)
+    second = run_once(exe, rom, scenario, fixture, args.verify_state)
     # Compare actual frame/mode/character/room observations, not wall time.
     def observations(records):
         return [(r["frame"], r["observed"]) for r in records]
-    if observations(first) != observations(second):
+    if observations(first["checkpoints"]) != observations(second["checkpoints"]) or first["state"] != second["state"]:
         raise RuntimeError("Scenario replay observations differ")
     result = {"scenario": scenario["name"], "scenario_sha256": hashlib.sha256(args.scenario.read_bytes()).hexdigest(),
               "executable_sha256": hashlib.sha256(exe.read_bytes()).hexdigest(),
               "fixture_sha256": hashlib.sha256(fixture.read_bytes()).hexdigest() if fixture else None,
-              "result": "passed", "replayed": True, "checkpoints": first,
+              "result": "passed", "replayed": True, "checkpoints": first["checkpoints"],
+              "state": first["state"], "rom_sha1": SHA1,
               "scope": "observed checkpoints only; not full-game or hardware parity"}
     with args.report.open("x", encoding="utf-8") as out:
         json.dump(result, out, indent=2)

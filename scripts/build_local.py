@@ -22,8 +22,10 @@ def verify_rom(path):
         raise ValueError("Unsupported ROM identity (requires USA v1.0)")
 
 
-def require_corpus(path):
+def require_corpus(path, expected_shards=None):
     shards = sorted(path.glob("recompiled_*.cpp"))
+    if expected_shards is not None and len(shards) != expected_shards:
+        raise ValueError(f"Expected {expected_shards} AOT shards, got {len(shards)}")
     if not shards or any(not p.is_file() or p.stat().st_size == 0 for p in
                          [*shards, path / "recompiled.h", path / "dispatch_table.cpp"]):
         raise ValueError("Recompiler did not emit a complete AOT corpus")
@@ -51,6 +53,8 @@ def main():
     parser.add_argument("--generator", default=None)
     parser.add_argument("--config", choices=["Debug", "Release", "RelWithDebInfo"], default="Release")
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--launch", action="store_true", help="Launch after successful local build")
+    parser.add_argument("--save-path", type=Path, help="Optional explicit battery save for --launch")
     args = parser.parse_args()
     try:
         rom = args.rom.resolve(strict=True)
@@ -60,6 +64,10 @@ def main():
             raise ValueError("--jobs must be positive")
         if build == ROOT or build in ROOT.parents:
             raise ValueError("Build directory cannot be the source root or an ancestor")
+        if args.save_path and not args.launch:
+            raise ValueError("--save-path requires --launch")
+        if not shutil.which("git") or not shutil.which("cmake"):
+            raise ValueError("Git and CMake must be on PATH")
         run("git", "submodule", "update", "--init", "--recursive")
         build.mkdir(parents=True, exist_ok=True)
         # Use a fresh output directory for each generation; never mix stale shards.
@@ -75,13 +83,21 @@ def main():
         recompiler = executable(build, "gba_recompile", args.config)
         run(recompiler, "--rom", rom, "--config", ROOT / "game.toml",
             "--entry", "0x080000C0", "--codegen-shards", "16", "--out", corpus)
-        require_corpus(corpus)
+        require_corpus(corpus, expected_shards=16)
         run(*configure, "-DARIA_REQUIRE_GAME=ON")
         run("cmake", "--build", build, "--config", args.config, "--parallel", args.jobs)
-        run("ctest", "--test-dir", build, "-C", args.config, "--output-on-failure")
+        run("ctest", "--test-dir", build, "-C", args.config, "--output-on-failure", "--no-tests=error",
+            "-R", "^(RomValidatorTest|ConfigSystemTest|ActionSystemTest|CheatsQolTest|QolSuiteTest|GraphicsSuiteTest|HdBackgroundTest)$")
+        for test in ("test_build_local.py", "test_scenario.py"):
+            run(sys.executable, ROOT / "tests" / test)
         game = executable(build, "aria_recomp", args.config)
         print(f"Local build ready: {game}")
         print("Run it with --rom and your original ROM path. Runtime parity is a separate gate.")
+        if args.launch:
+            command = [str(game), "--rom", str(rom)]
+            if args.save_path:
+                command += ["--save-path", str(args.save_path.resolve())]
+            subprocess.run(command, cwd=game.parent, check=True)
         return 0
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"Build failed: {exc}", file=sys.stderr)

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "baseline_commit": "19dd4673a1b1531d3a3128c99225d39d226aead5",
+  "baseline_commit": "380da21b3fbe0fb630d05d218cf734472a9e4b99",
   "project": "Castlevania: Aria of Sorrow — Recompiled",
   "features": [
     {
@@ -9,7 +9,7 @@
       "title": "AOT generation and runtime linkage",
       "status": "verified_build",
       "evidence": "Windows/Linux synthetic CI; real ROM not tested",
-      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46759242037"
+      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46765015298"
     },
     {
       "id": "host",
@@ -17,7 +17,7 @@
       "title": "Host unit tests",
       "status": "verified_build",
       "evidence": "Windows/Linux Debug and Release",
-      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46759242086"
+      "link": "https://github.com/Neguchads/caos-gba-recomp/actions/runs/46765015300"
     },
     {
       "id": "local",
@@ -48,8 +48,8 @@
       "group": "Interface",
       "title": "F1 settings and native theme",
       "status": "implemented",
-      "evidence": "Pinned host adapter; runtime visual/input verification pending",
-      "link": "docs/UI_DESIGN_SYSTEM.md"
+      "evidence": "Windows/Linux native renderer smoke and F1 search host tests; physical input pending",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/pull/8"
     },
     {
       "id": "hud",
@@ -111,9 +111,9 @@
       "id": "mods",
       "group": "Content",
       "title": "Modding and authorized translations",
-      "status": "planned",
-      "evidence": "Local content pipeline planned; no distributed game assets",
-      "link": "ROADMAP.md"
+      "status": "beta",
+      "evidence": "Data-only local background importer; full mod manager and translations pending",
+      "link": "docs/LOCAL_PROFILES.md"
     },
     {
       "id": "platforms",
@@ -138,6 +138,30 @@
       "status": "blocked",
       "evidence": "Upstream root license absent; remaining dependency audit",
       "link": "docs/DEFINITIVE_RELEASE.md"
+    },
+    {
+      "id": "aot-cache",
+      "group": "Engineering",
+      "title": "Private incremental AOT cache",
+      "status": "verified_build",
+      "evidence": "Hash and corruption regression tests; actual speedup unmeasured",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/pull/8"
+    },
+    {
+      "id": "profiles",
+      "group": "Storage",
+      "title": "Local isolated player profiles",
+      "status": "verified_build",
+      "evidence": "Host profile and transaction tests; real ROM isolation pending",
+      "link": "https://github.com/Neguchads/caos-gba-recomp/pull/9"
+    },
+    {
+      "id": "audio-evidence",
+      "group": "Audio",
+      "title": "Host audio evidence reports",
+      "status": "implemented",
+      "evidence": "Parser and pinned test targets; real device measurements pending",
+      "link": "docs/AUDIO_EVIDENCE.md"
     }
   ]
 }

@@ -18,7 +18,7 @@ public:
         return instance;
     }
 
-    bool LoadBackgroundAssets(const std::string& basePath = "");
+    bool LoadBackgroundAssets(const std::string& basePath);
 
     void RenderBackground(
 #if defined(GBARECOMP_RUNTIME_UI)
@@ -32,7 +32,7 @@ public:
 
     void CompositeToFramebuffer(uint8_t* rgb, int width, int height,
                                 const uint8_t* ewram, size_t ewramSize,
-                                uint64_t frameCount);
+                                uint64_t frameCount, bool leftPillarbox, bool rightPillarbox);
 
     bool IsLoaded() const { return m_isLoaded; }
 

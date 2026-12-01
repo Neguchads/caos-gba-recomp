@@ -33,3 +33,5 @@ jobs:
         run: node tools/quality/generate-dashboard.mjs --check
       - name: Isolated local profile tests
         run: python tests/test_launch_profile.py
+      - name: Audio evidence parser tests
+        run: python tests/test_audio_evidence.py

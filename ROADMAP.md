@@ -126,3 +126,5 @@ The historical upstream checklist below is preserved for context, not treated as
 - Ecosystem reuse: private incremental AOT generation, F1 global setting search, serialized save-state/replay verification. Local profile/mod/audio/launcher candidates prioritized in docs/ECOSYSTEM_RESEARCH.md; engine and license boundaries apply.
 
 - Ecosystem reuse PR #8 merged. Local playtest profiles and data-only HD background packs: independent settings/saves/states, safe imports, explicit opt-in. Full native mod manager and audio pack support remain future work.
+
+- Local profiles integrated after six checks. Audio evidence: reuse pinned audio mixer/clock bridge and host diagnostic counters; data-only HD backgrounds restricted to PPU pillarbox regions. Song-aware replacement, device fidelity and full mod manager remain pending.

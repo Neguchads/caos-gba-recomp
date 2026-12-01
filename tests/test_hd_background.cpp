@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <vector>
+#include <algorithm>
 #include <cstdint>
 
 int main() {
@@ -32,5 +33,16 @@ int main() {
     write(2, 2, 3, 12);
     assert(system.LoadBackgroundAssets(dir.string()));
     assert(system.IsLoaded());
+    std::vector<uint8_t> frame(284 * 160 * 3, 42);
+    system.CompositeToFramebuffer(frame.data(), 284, 160, nullptr, 0, 0, true, false);
+    for (int y = 0; y < 160; ++y) {
+        for (int x = 0; x < 284; ++x) {
+            for (int c = 0; c < 3; ++c)
+                assert(frame[(y * 284 + x) * 3 + c] == (x < 22 ? 100 : 42));
+        }
+    }
+    std::fill(frame.begin(), frame.end(), 42);
+    system.CompositeToFramebuffer(frame.data(), 284, 160, nullptr, 0, 0, false, false);
+    for (auto value : frame) assert(value == 42);
     fs::remove_all(dir);
 }

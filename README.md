@@ -76,3 +76,5 @@ The game belongs to its rights holders. No commercial ROM, BIOS, generated game 
 Opt into local incremental AOT generation with `--reuse-aot`; the private cache is verified by content hashes and must never be uploaded. The F1 search field navigates directly to existing setting rows. See [ecosystem research and adoption plan](docs/ECOSYSTEM_RESEARCH.md), [build guide](docs/BUILD.md) and [state acceptance](docs/LOCAL_SCENARIOS.md).
 
 For isolated playtests, see [local profiles and data-only HD packs](docs/LOCAL_PROFILES.md). Named profiles keep their own saves and settings; disposable sessions remove their private working directory on normal exit. Use only authorized assets.
+
+For host audio diagnosis, enable `--audio-probe` on a local profile and summarize the captured log with `scripts/audio_evidence.py`. See [audio evidence guide](docs/AUDIO_EVIDENCE.md). Diagnostics do not change the game mixer or claim soundtrack parity.

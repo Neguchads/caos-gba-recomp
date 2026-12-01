@@ -49,7 +49,8 @@ void AriaFramebufferPostProcess(std::uint8_t* rgb, int width, int height) {
     const auto& gfx = aria::config::ConfigSystem::Get().GetConfig().graphics;
     if (gfx.hdBackgrounds && g_activeEwram && g_activeEwramSize >= 0x20000) {
         aria::graphics::HdBackgroundSystem::Get().CompositeToFramebuffer(
-            rgb, width, height, g_activeEwram, g_activeEwramSize, g_currentFrameCount);
+            rgb, width, height, g_activeEwram, g_activeEwramSize, g_currentFrameCount,
+            g_ws_pillarbox || g_ws_pillarbox_left, g_ws_pillarbox || g_ws_pillarbox_right);
     }
 }
 
@@ -854,6 +855,10 @@ int main(int argc, char* argv[]) {
               << configSystem.GetConfig().display.windowHeight << "\n";
     std::cout << "       Target Refresh:     " << configSystem.GetConfig().display.targetRefreshRate << " Hz\n";
     std::cout << "       Rewind Buffer:      " << configSystem.GetConfig().rewind.bufferDurationSeconds << " seconds\n";
+
+    // Load only from this executable's private assets directory. A missing
+    // pack leaves the original renderer untouched, even if HD is toggled.
+    aria::graphics::HdBackgroundSystem::Get().LoadBackgroundAssets(exeDir.string());
 
     // 3. Configure GBARecomp Runtime
     gbarecomp::RunOptions opts;

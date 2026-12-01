@@ -1,5 +1,7 @@
 #include <iostream>
 #include <cassert>
+#include <fstream>
+#include <cstdio>
 #include "../src/core/rom_validator.hpp"
 
 void TestEmptyRom() {
@@ -15,6 +17,29 @@ void TestCorruptedRom() {
     assert(!res.isValid);
     assert(res.revision == aria::core::RomRevision::Unknown);
     std::cout << "[PASS] TestCorruptedRom\n";
+}
+
+void TestHashKnownVectors() {
+    const uint8_t bytes[] = {'a', 'b', 'c'};
+    assert(aria::core::RomValidator::ComputeSHA1(bytes, 3) ==
+        "a9993e364706816aba3e25717850c26c9cd0d89d");
+    assert(aria::core::RomValidator::ComputeMD5(bytes, 3) ==
+        "900150983cd24fb0d6963f7d28e17f72");
+    const uint8_t highBytes[] = {0xff, 0x80, 0x01};
+    assert(aria::core::RomValidator::ComputeSHA1(highBytes, 3) ==
+        "3b57804f51e448c4c320e4d31216e1cc1a46a10c");
+    assert(aria::core::RomValidator::ComputeMD5(highBytes, 3) ==
+        "984df5f691901764666f4ed5d1e4fab1");
+}
+
+void TestWrongSizeFile() {
+    const char* path = "test_wrong_size_rom.tmp";
+    { std::ofstream out(path, std::ios::binary); out << "not a ROM"; }
+    const auto res = aria::core::RomValidator::ValidateFile(path);
+    assert(!res.isValid);
+    assert(res.sizeBytes == 9);
+    assert(res.sha1.empty());
+    std::remove(path);
 }
 
 void TestRealRomFile() {
@@ -35,6 +60,8 @@ int main() {
     std::cout << "--- Running RomValidator Unit Tests ---\n";
     TestEmptyRom();
     TestCorruptedRom();
+    TestHashKnownVectors();
+    TestWrongSizeFile();
     TestRealRomFile();
     std::cout << "--- All RomValidator Tests Passed! ---\n";
     return 0;

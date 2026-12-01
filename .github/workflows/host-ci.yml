@@ -1,0 +1,27 @@
+name: Host CI
+on:
+  push:
+    branches: [development, master]
+  pull_request:
+    branches: [development, master]
+permissions:
+  contents: read
+jobs:
+  host-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        build-type: [Debug, Release]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Configure ROM-free host tests
+        run: cmake -S . -B build-host -DARIA_HOST_TESTS_ONLY=ON -DCMAKE_BUILD_TYPE=${{ matrix.build-type }}
+      - name: Build
+        run: cmake --build build-host --config ${{ matrix.build-type }} --parallel 2
+      - name: Test
+        run: ctest --test-dir build-host -C ${{ matrix.build-type }} --output-on-failure

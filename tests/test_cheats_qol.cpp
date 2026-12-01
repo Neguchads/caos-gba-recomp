@@ -331,7 +331,8 @@ int main() {
     //     touched for rows >= 35 (the game scans y < 0x23,
     //     third_party/cvaos/src/code_080109F4.c:398).
     {
-        std::vector<uint16_t> table(kRoomTableCells, kNoRoom);
+        // Deliberately oversized synthetic table to test rows outside the scan limit.
+        std::vector<uint16_t> table(static_cast<size_t>(kRoomTableWidth) * 40, kNoRoom);
         struct Cell { uint32_t x, y; };
         const Cell occupied[] = {{0, 0}, {5, 3}, {31, 3}, {33, 7}, {63, 34}};
         for (const auto& c : occupied) {

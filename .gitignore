@@ -73,8 +73,7 @@ recomp_master_misses_*.toml.frag
 # recomp-ui runtime assets staged next to the exe at build time
 /assets/*
 !/assets/backgrounds/
-!/assets/backgrounds/*
-!/assets/backgrounds/*.bin
+/assets/backgrounds/*
 
 # Temporary, scratch, and backup files
 *.bak

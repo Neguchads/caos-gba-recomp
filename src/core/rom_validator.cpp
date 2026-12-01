@@ -64,10 +64,10 @@ private:
     void process_block(const uint8_t* block) {
         uint32_t w[80];
         for (size_t i = 0; i < 16; ++i) {
-            w[i] = (block[i * 4 + 0] << 24) |
-                   (block[i * 4 + 1] << 16) |
-                   (block[i * 4 + 2] << 8)  |
-                   (block[i * 4 + 3]);
+            w[i] = (static_cast<uint32_t>(block[i * 4 + 0]) << 24) |
+                   (static_cast<uint32_t>(block[i * 4 + 1]) << 16) |
+                   (static_cast<uint32_t>(block[i * 4 + 2]) << 8)  |
+                   (static_cast<uint32_t>(block[i * 4 + 3]));
         }
         for (size_t i = 16; i < 80; ++i) {
             w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
@@ -190,10 +190,10 @@ private:
 
         uint32_t m[16];
         for (size_t i = 0; i < 16; ++i) {
-            m[i] = (block[i * 4 + 0]) |
-                   (block[i * 4 + 1] << 8) |
-                   (block[i * 4 + 2] << 16) |
-                   (block[i * 4 + 3] << 24);
+            m[i] = (static_cast<uint32_t>(block[i * 4 + 0])) |
+                   (static_cast<uint32_t>(block[i * 4 + 1]) << 8) |
+                   (static_cast<uint32_t>(block[i * 4 + 2]) << 16) |
+                   (static_cast<uint32_t>(block[i * 4 + 3]) << 24);
         }
 
         uint32_t a = state[0];
@@ -273,7 +273,7 @@ RomValidationResult RomValidator::ValidateBuffer(const uint8_t* data, size_t siz
     result.md5 = ComputeMD5(data, size);
 
     // Verify USA v1.0 Release
-    if (result.sha1 == USA_SHA1 && result.md5 == USA_MD5) {
+    if (size == EXPECTED_ROM_SIZE && result.sha1 == USA_SHA1 && result.md5 == USA_MD5) {
         result.isValid = true;
         result.revision = RomRevision::USA_v1_0;
         return result;
@@ -306,6 +306,11 @@ RomValidationResult RomValidator::ValidateFile(const std::string& romPath) {
         return result;
     }
 
+    result.sizeBytes = static_cast<size_t>(fileSize);
+    if (fileSize != static_cast<std::streamsize>(EXPECTED_ROM_SIZE)) {
+        result.errorMessage = "Unsupported ROM size; expected 8 MiB USA v1.0 ROM.";
+        return result;
+    }
     file.seekg(0, std::ios::beg);
     std::vector<uint8_t> buffer(static_cast<size_t>(fileSize));
     if (!file.read(reinterpret_cast<char*>(buffer.data()), fileSize)) {

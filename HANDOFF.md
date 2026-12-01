@@ -1,0 +1,18 @@
+# CAOS definitive edition handoff — 2026-12-01
+
+Baseline: `f00abd91ee8338b4378e279e1aa4a5a3a8ab8525` (master). Integration: development; topic: hardening/definitive-foundation.
+No prior Actions runs or open PRs/issues were returned at intake.
+
+Implemented in this candidate:
+- ROM-free host-only CMake path; Release test assertions retained.
+- Correct stale 960x640 test expectations; config parsing rejects malformed/out-of-range/non-finite values transactionally.
+- New installations opt out of gameplay-changing QoL and HD text; existing valid settings remain honored.
+- Reject wrong-size ROM files before allocating; synthetic hash and invalid-size tests.
+- Smoke sweep no longer defaults missing counters to zero or accepts failed parking.
+- Remove two background blobs described by baseline commit as extracted from the GBA from the candidate tree; history and master remain unchanged.
+
+Validation: [initial CI run 46734030512](https://github.com/Neguchads/caos-gba-recomp/actions/runs/46734030512) built Linux Debug/Release, but ActionSystemTest failed (current mask copied before edge detection). Linux Release passed the other four tests. The follow-up stages pending input separately and tests hotkey re-press; new CI is required. Hash known vectors now include high-bit bytes. HD background parser validates bounded dimensions and exact payload size; synthetic tests added. No ROM, generated shards, or game save fixtures are available in this session. Do not claim game completion, platform parity, or license clearance.
+
+Next: resolve first CI failures; verify pinned dependency terms and project license scope; add mode-aware deterministic oracles, local-only ROM preparation, save/rewind regression tests, and graphics/audio parity. See docs/DEFINITIVE_RELEASE.md.
+
+Follow-up CI [46734318327](https://github.com/Neguchads/caos-gba-recomp/actions/runs/46734318327): Linux Release passed six host tests; Linux Debug caught a pre-existing out-of-bounds write in the map-reveal test fixture (row 36 in a 35-row vector). The fixture is now deliberately sized to 40 rows so it can verify ignored rows without undefined access. Re-run required. Issue creation returned HTTP 410 because repository issues are disabled; track outstanding work in docs/DEFINITIVE_RELEASE.md until the owner enables issues.

@@ -1,19 +1,24 @@
 #include <iostream>
 #include <cassert>
 #include <cstdio>
+#include <fstream>
 #include "../src/config/config_system.hpp"
 
 void TestDefaultConfig() {
     auto& cfg = aria::config::ConfigSystem::Get();
     cfg.ResetToDefaults();
 
-    assert(cfg.GetConfig().display.windowWidth == 1280);
-    assert(cfg.GetConfig().display.windowHeight == 720);
+    assert(cfg.GetConfig().display.windowWidth == 960);
+    assert(cfg.GetConfig().display.windowHeight == 640);
     assert(cfg.GetConfig().display.vsync == true);
     assert(cfg.GetConfig().rewind.enableRewind == true);
     assert(cfg.GetConfig().rewind.bufferDurationSeconds == 10);
     assert(cfg.GetConfig().cheats.enableCheats == false);
 
+    assert(!cfg.GetConfig().gameplay.fixLuckStat);
+    assert(!cfg.GetConfig().gameplay.farmPitySystem);
+    assert(!cfg.GetConfig().gameplay.enableQuickLoadouts);
+    assert(!cfg.GetConfig().graphics.hdFonts);
     std::cout << "[PASS] TestDefaultConfig\n";
 }
 
@@ -35,7 +40,7 @@ void TestConfigSaveLoadRoundtrip() {
 
     // Reset and reload
     cfg.ResetToDefaults();
-    assert(cfg.GetConfig().display.windowWidth == 1280);
+    assert(cfg.GetConfig().display.windowWidth == 960);
 
     bool loaded = cfg.LoadFromFile(tempFile);
     assert(loaded);
@@ -51,10 +56,28 @@ void TestConfigSaveLoadRoundtrip() {
     std::cout << "[PASS] TestConfigSaveLoadRoundtrip\n";
 }
 
+void TestMalformedConfigIsTransactional() {
+    auto& cfg = aria::config::ConfigSystem::Get();
+    cfg.ResetToDefaults();
+    const std::string path = "test_config_invalid.ini";
+    for (const char* bad : {"windowWidth = 123junk", "aspectRatio = 999",
+                             "windowHeight = -1", "fullscreen = maybe",
+                             "targetRefreshRate = 999999999999999999"}) {
+        { std::ofstream out(path); out << "[Display]\nwindowWidth = 1920\n" << bad << "\n"; }
+        assert(!cfg.LoadFromFile(path));
+        assert(cfg.GetConfig().display.windowWidth == 960);
+    }
+    { std::ofstream out(path); out << "[Audio]\nmasterVolume = nan\n"; }
+    assert(!cfg.LoadFromFile(path));
+    assert(cfg.GetConfig().audio.masterVolume == 1.0f);
+    std::remove(path.c_str());
+}
+
 int main() {
     std::cout << "--- Running ConfigSystem Unit Tests ---\n";
     TestDefaultConfig();
     TestConfigSaveLoadRoundtrip();
+    TestMalformedConfigIsTransactional();
     std::cout << "--- All ConfigSystem Tests Passed! ---\n";
     return 0;
 }

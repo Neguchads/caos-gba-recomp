@@ -50,7 +50,7 @@ def main():
                 if st.get("parked"):
                     return st
                 time.sleep(0.05)
-            return send_cmd({"cmd": "run_status"})
+            raise RuntimeError("Runtime did not reach a parked state")
 
         def press_buttons(key_mask, duration_sec=0.2):
             send_cmd({"cmd": "set_keyinput", "value": key_mask})
@@ -64,11 +64,13 @@ def main():
 
         def assert_zero_misses(stage_name):
             misses = send_cmd({"cmd": "misses"})
-            distinct = misses.get("distinct_misses", 0)
-            interp = misses.get("interpreted_insns", 0)
+            distinct = misses["distinct_misses"]
+            interp = misses["interpreted_insns"]
+            if type(distinct) is not int or type(interp) is not int:
+                raise RuntimeError("Invalid miss counters")
             items = misses.get("misses", [])
             print(f"[SWEEP] Checkpoint '{stage_name}': distinct_misses={distinct}, interpreted_insns={interp}")
-            if distinct > 0 or interp > 0:
+            if distinct != 0 or interp != 0:
                 print(f"[SWEEP ERROR] Detected misses at '{stage_name}': {items}")
                 return False, items
             return True, []
@@ -127,9 +129,9 @@ def main():
         assert ok, f"Misses detected during Soma gameplay: {m}"
 
         # =========================================================================
-        # Stage 3: Julius Belmont Mode State Machine & Mechanics
+        # Stage 3: Player Actions (mode not verified)
         # =========================================================================
-        print("\n--- [Stage 3: Julius Belmont Mode Mechanics & Entity Dispatch] ---")
+        print("\n--- [Stage 3: Player Actions (mode not verified)] ---")
         # Read current player stat struct
         # We know from cvaos: currentCharacter is at EWRAM + 0x13266
         # Let's inspect current character
@@ -149,9 +151,9 @@ def main():
         assert ok, f"Misses detected during player actions: {m}"
 
         # =========================================================================
-        # Stage 4: Boss Rush Mode Dispatch & Timer Sequence
+        # Stage 4: Additional Runtime Frames (mode not verified)
         # =========================================================================
-        print("\n--- [Stage 4: Boss Rush Mode Dispatch & Arena Processing] ---")
+        print("\n--- [Stage 4: Additional Runtime Frames (mode not verified)] ---")
         # Read PPU & Game Mode
         ewram_mode = send_cmd({"cmd": "read_ewram", "addr": 0x02000018, "len": 4})
         print(f"[SWEEP] Area/Room/GameMode at 0x02000018: {ewram_mode.get('data')}")
@@ -161,7 +163,7 @@ def main():
         time.sleep(1.5)
         pause_and_wait()
 
-        ok, m = assert_zero_misses("Boss Rush & Arena Dispatch")
+        ok, m = assert_zero_misses("Additional Runtime Frames")
         assert ok, f"Misses detected during Boss Rush / Arena: {m}"
 
         # =========================================================================
@@ -177,7 +179,7 @@ def main():
         assert ok, f"Misses detected during Audio Engine: {m}"
 
         # =========================================================================
-        # Stage 6: Final Full-Playthrough Misses & Coverage Summary
+        # Stage 6: Final Smoke Sweep Misses & Coverage Summary
         # =========================================================================
         print("\n========================================================")
         final_misses = send_cmd({"cmd": "misses"})
@@ -193,7 +195,7 @@ def main():
         assert final_misses.get("distinct_misses") == 0
         assert final_misses.get("interpreted_insns") == 0
         assert final_misses.get("jump_table_candidate_regions") == 0
-        print("[SUCCESS] Phase 3 Full Playthrough Sweeps PASSED with 0 misses!")
+        print("[SUCCESS] Runtime smoke sweep passed; mode entry and full progression are NOT proven.")
 
     finally:
         try:

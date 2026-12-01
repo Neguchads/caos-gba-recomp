@@ -1,5 +1,7 @@
 # Static Recompilation: Phase 3 Documentation
 
+> Historical upstream report. Source audit on 2026-12-01: the sweep logs character/mode memory but does not assert mode entry or complete progression, and does not exercise endings explicitly. These measurements are not definitive-release proof.
+
 ## Full Playthrough Sweeps, Mode Verification & End-to-End AOT Static Resume
 
 **Status**: Verified & Operational  

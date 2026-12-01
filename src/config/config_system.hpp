@@ -64,10 +64,10 @@ struct GraphicsConfig {
     bool enableHdPack = false;
     std::string activeHdPackName = "default_hd";
     bool hdBackgrounds = false;
-    bool hdUI = true;
-    bool hdPortraits = true;
-    bool hdFonts = true;
-    bool hdDialogueBox = true;
+    bool hdUI = false;
+    bool hdPortraits = false;
+    bool hdFonts = false;
+    bool hdDialogueBox = false;
     bool adaptiveWidescreen = true;
     bool bilinearFiltering = false;
 };
@@ -94,12 +94,12 @@ struct ControlsConfig {
 
 struct GameplayConfig {
     // Quick Soul / Weapon Loadout Presets ("Dawn of Sorrow" Fix)
-    bool enableQuickLoadouts = true;
+    bool enableQuickLoadouts = false;
     int quickLoadoutSlots = 3;
 
     // Luck Stat Bug Fix & Soul Drop Pity
-    bool fixLuckStat = true;
-    bool farmPitySystem = true;
+    bool fixLuckStat = false;
+    bool farmPitySystem = false;
     int soulPityThreshold = 20;
     float soulDropMultiplier = 1.0f;
     float itemDropMultiplier = 1.0f;
@@ -107,12 +107,12 @@ struct GameplayConfig {
     // HUD & Indicators
     bool transparentMiniMap = false;
     float miniMapOpacity = 0.8f;
-    bool enemySoulIndicators = true;
+    bool enemySoulIndicators = false;
 
     // Speed & Transitions
     bool fastDoorTransitions = false;
     bool fastText = false;
-    bool cutsceneFastForward = true;
+    bool cutsceneFastForward = false;
     bool skipIntro = false;
     bool skipSeenCutscenes = false;
     bool deathQuickRetry = false;

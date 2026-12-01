@@ -66,6 +66,7 @@ public:
     // Direct GBA Keyinput Generation
     uint16_t GetGbaKeyinput() const;
 
+    // Stage input changes; Update publishes one frame snapshot and its edges.
     // Action Simulation (for testing, scripts, and macro replay)
     void SetActionState(Action action, bool pressed);
     void ClearAllActions();
@@ -84,6 +85,7 @@ private:
     ActionSystem();
     ~ActionSystem() = default;
 
+    uint32_t m_pendingActionMask = 0;
     uint32_t m_currentActionMask = 0;
     uint32_t m_previousActionMask = 0;
 

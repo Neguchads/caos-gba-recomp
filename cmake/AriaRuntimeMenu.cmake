@@ -81,25 +81,43 @@ function(aria_adapt_ui_renderer target root)
     file(READ "${upstream}" source)
     replace_once(source [=[#include "launcher_theme.h"]=] [=[#include "launcher_theme.h"
 #include "ui/native_theme.hpp"
+#include "ui/aria_i18n.hpp"
 #include "ui/menu_search.hpp"
 #include <string>]=])
+    replace_once(source [=[namespace {]=] [=[namespace {
+bool aria_menu_portuguese = false;
+const char* aria_text(const char* text) {
+    return aria::ui::MenuText(aria_menu_portuguese, text);
+}]=])
+    replace_once(source [=[ImGui::Selectable(ui->sections[index], selected]=]
+        [=[ImGui::Selectable(aria_text(ui->sections[index]), selected]=])
+    string(REPLACE "ImGui::TextUnformatted(ui->sections[ui->section_index]);"
+        "ImGui::TextUnformatted(aria_text(ui->sections[ui->section_index]));" source "${source}")
+    replace_once(source [=[const char *close_label = "Resume";]=]
+        [=[const char *close_label = aria_text("Resume");]=])
+    replace_once(source [=[ImGui::TextDisabled("Tap a section or setting");]=]
+        [=[ImGui::TextDisabled("%s", aria_text("Tap a section or setting"));]=])
     replace_once(source [=[    LauncherTheme theme = launcher_theme_by_name(ui->config.theme);]=]
         [=[    LauncherTheme theme = launcher_theme_by_name(ui->config.theme);
     int theme_variant = 0;
+    int language = 0;
     for (size_t s = 0; s < ui->section_count; ++s) {
         for (size_t row = 0; row < recomp_runtime_ui_section_item_count(ui, s); ++row) {
             const auto* item = recomp_runtime_ui_section_item(ui, s, row);
+            if (item && item->key && std::strcmp(item->key, aria::ui::kMenuLanguageKey) == 0)
+                recomp_runtime_ui_current_value(ui, item, &language);
             if (item && item->key && std::strcmp(item->key, "display.menu_theme") == 0)
                 recomp_runtime_ui_current_value(ui, item, &theme_variant);
         }
     }
+    aria_menu_portuguese = language == 1;
     aria::ui::ApplyNativeMenuTheme(theme, theme_variant);]=])
     replace_once(source [=[        const float row_h = item->description && item->description[0]
                                 ? theme.row_height + theme.spacing_sm
                                 : theme.row_height;]=] [=[        const float available = std::max(1.0f, ImGui::GetContentRegionAvail().x);
         const float description_width = std::max(1.0f, available - 2 * theme.spacing_md);
         const float description_height = item->description && item->description[0]
-            ? ImGui::CalcTextSize(item->description, nullptr, false, description_width).y : 0.0f;
+            ? ImGui::CalcTextSize(aria_text(item->description), nullptr, false, description_width).y : 0.0f;
         const float row_h = std::max(theme.row_height,
             2 * theme.spacing_sm + ImGui::GetTextLineHeight() + 2 + description_height);
         ImDrawList* card_draw = ImGui::GetWindowDrawList();
@@ -115,7 +133,7 @@ function(aria_adapt_ui_renderer target root)
                            ImVec2(label_right, end.y), true);
         draw->AddText(ImVec2(start.x + theme.spacing_md,
                             start.y + theme.spacing_sm),
-                      label_color, item->label ? item->label : "");
+                      label_color, aria_text(item->label ? item->label : ""));
         draw->PopClipRect();]=])
     replace_once(source [=[            draw->AddText(ImVec2(start.x + theme.spacing_md,
                                 start.y + theme.spacing_sm +
@@ -124,7 +142,7 @@ function(aria_adapt_ui_renderer target root)
                           ImVec2(start.x + theme.spacing_md,
                                 start.y + theme.spacing_sm +
                                     ImGui::GetTextLineHeight() + 2.0f),
-                          u32(theme.text_muted), item->description, nullptr, description_width);]=])
+                          u32(theme.text_muted), aria_text(item->description), nullptr, description_width);]=])
     replace_once(source [=[            ImGui::SameLine();
             const float subtitle_w = ImGui::CalcTextSize(ui->config.subtitle).x;
             ImGui::SetCursorPosX(ImGui::GetWindowWidth() -
@@ -143,7 +161,7 @@ function(aria_adapt_ui_renderer target root)
         static char search[96] = {};
         static bool jump_to_result = false;]=])
     replace_once(source [=[        const float close_h = touch_friendly]=] [=[        ImGui::SetNextItemWidth(-1);
-        ImGui::InputTextWithHint("##aria-search", "Search settings...", search, sizeof(search));
+        ImGui::InputTextWithHint("##aria-search", aria_text("Search settings..."), search, sizeof(search));
         if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape)) search[0] = 0;
         const bool searching = aria::ui::MenuSearchMatch(search, search);
         const float close_h = touch_friendly]=])
@@ -157,8 +175,8 @@ function(aria_adapt_ui_renderer target root)
                 for (size_t row = 0; row < rows; ++row) {
                     const auto* item = recomp_runtime_ui_section_item(ui, section, row);
                     if (!item) continue;
-                    std::string label = std::string(ui->sections[section]) + " / " +
-                        (item->label ? item->label : "");
+                    std::string label = std::string(aria_text(ui->sections[section])) + " / " +
+                        aria_text(item->label ? item->label : "");
                     const std::string hay = label + " " + (item->key ? item->key : "") +
                         " " + (item->description ? item->description : "");
                     if (!aria::ui::MenuSearchMatch(hay, search)) continue;
@@ -179,7 +197,7 @@ function(aria_adapt_ui_renderer target root)
                     if (chosen) break;
                 }
             }
-            if (!matches) ImGui::TextDisabled("No matching settings");
+            if (!matches) ImGui::TextDisabled("%s", aria_text("No matching settings"));
             ImGui::EndChild();
         } else if (wide) {
             const float sidebar_w]=])
@@ -207,5 +225,8 @@ void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
         PROPERTIES HEADER_FILE_ONLY TRUE)
     target_sources(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp")
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    if(MSVC)
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/utf-8>")
+    endif()
     message(STATUS "Aria native card renderer adapter enabled")
 endfunction()

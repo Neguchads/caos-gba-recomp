@@ -1,4 +1,5 @@
 #include "ui/settings_rows.hpp"
+#include "ui/aria_i18n.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -84,7 +85,11 @@ const char* const kDisplayFilterChoices[] = {
 };
 
 const char* const kMenuThemes[] = {"Gothic", "Tech / Cyan", "High contrast"};
+const char* const kLanguages[] = {"English", "Português (Brasil)"};
 const RecompRuntimeUiItem kItems[] = {
+    {kMenuLanguageKey, "Display", "Menu language",
+     "Choose the language for F1 settings.",
+     RECOMP_RUNTIME_UI_CHOICE, 0, 1, 1, kLanguages, 2, nullptr},
     {"display.menu_theme", "Display", "Menu theme",
      "Live appearance of F1 settings; saved per profile.",
      RECOMP_RUNTIME_UI_CHOICE, 0, 2, 1, kMenuThemes, 3, nullptr},
@@ -255,6 +260,10 @@ std::size_t AriaSettingsItemCount() { return sizeof(kItems) / sizeof(kItems[0]);
 int AriaUiGet(const char* key, int* valueOut) {
     if (!key || !valueOut) return 0;
     const auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, kMenuLanguageKey) == 0) {
+        *valueOut = cfg.display.menuPortuguese;
+        return 1;
+    }
     if (std::strcmp(key, "display.menu_theme") == 0) {
         *valueOut = cfg.display.menuTheme;
         return 1;
@@ -357,6 +366,13 @@ int AriaUiGet(const char* key, int* valueOut) {
 int AriaUiSet(const char* key, int value) {
     if (!key) return 0;
     auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, kMenuLanguageKey) == 0) {
+        const bool previous = cfg.display.menuPortuguese;
+        cfg.display.menuPortuguese = value != 0;
+        if (aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath())) return 1;
+        cfg.display.menuPortuguese = previous;
+        return 0;
+    }
     if (std::strcmp(key, "display.menu_theme") == 0) {
         cfg.display.menuTheme = std::clamp(value, 0, 2);
         SaveConfig();

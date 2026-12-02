@@ -2,6 +2,8 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "ui/native_theme.hpp"
+#include "ui/aria_i18n.hpp"
+#include <string_view>
 #include <cassert>
 #include <cstdio>
 
@@ -66,6 +68,11 @@ void render(float width, float height) {
 }
 }
 int main() {
+    using aria::ui::MenuText;
+    assert(std::string_view(MenuText(false, "Resume")) == "Resume");
+    assert(std::string_view(MenuText(true, "Resume")) == "Retomar");
+    assert(std::string_view(MenuText(true, "Unknown")) == "Unknown");
+    assert(MenuText(true, nullptr) == nullptr);
     auto theme = launcher_theme_gba();
     aria::ui::ApplyNativeMenuTheme(theme);
     assert(theme.radius_sm == 8 && theme.row_height == 48 && theme.accent2.r > theme.accent2.b);

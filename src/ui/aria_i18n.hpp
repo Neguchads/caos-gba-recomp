@@ -15,6 +15,11 @@ inline const char* MenuText(bool portuguese, const char* english) {
     constexpr Translation translations[] = {
         {"Menu language", "Idioma do menu"},
         {"Choose the language for F1 settings.", "Escolha o idioma do menu F1."},
+        {"Home", "Início"},
+        {"Display & Layout", "Tela e layout"},
+        {"Mods & Campaigns", "Mods e campanhas"},
+        {"Cheats", "Trapaças"},
+        {"Performance & Dev", "Desempenho e dev"},
         {"Display", "Tela"},
         {"HD Graphics", "Gráficos HD"},
         {"Graphics", "Gráficos"},

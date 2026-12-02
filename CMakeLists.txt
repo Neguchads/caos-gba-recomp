@@ -115,10 +115,12 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     include("${GBARECOMP_RUNTIME_UI_ROOT}/recomp_ui.cmake")
     recomp_target_launcher_ui(aria_recomp CONSOLE gba)
     aria_adapt_ui_renderer(aria_recomp "${GBARECOMP_RUNTIME_UI_ROOT}")
+    aria_adapt_menu_catalog(aria_recomp "${GBARECOMP_RUNTIME_UI_ROOT}")
     # ROM-free test of the actual adapted Dear ImGui renderer and model.
     add_executable(test_native_menu
         tests/test_native_menu.cpp
         "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp"
+        "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_settings.c"
         "${RUI_SRC}/common/recomp_runtime_ui.c"
         "${RUI_IMGUI}/imgui.cpp"
         "${RUI_IMGUI}/imgui_draw.cpp"

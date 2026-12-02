@@ -1,8 +1,9 @@
-#include "recomp_runtime_ui.h"
+#include "recomp_runtime_ui_internal.h"
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "ui/native_theme.hpp"
 #include "ui/aria_i18n.hpp"
+#include "ui/menu_input_family.hpp"
 #include <string_view>
 #include <cassert>
 #include <cstdio>
@@ -30,17 +31,23 @@ void render(float width, float height) {
     cfg.title = "Aria of Sorrow";
     cfg.subtitle = "Game Boy Advance runtime settings";
     cfg.theme = "gba";
-    cfg.items = items;
-    cfg.item_count = 2;
     cfg.callbacks.context = &value;
     cfg.callbacks.get_value = read;
     cfg.callbacks.set_value = write;
-    auto* ui = recomp_runtime_ui_create(&cfg);
+    RecompRuntimeUiStandardConfig standard{};
+    standard.menu = cfg;
+    standard.features = RECOMP_RUNTIME_UI_STANDARD_RESUME;
+    standard.extra_items = items;
+    standard.extra_item_count = 2;
+    auto* ui = recomp_runtime_ui_create_standard(&standard);
     assert(ui);
+    assert(ui->section_count == 8);
+    assert(std::string_view(ui->sections[0]) == "Home");
+    assert(std::string_view(ui->sections[7]) == "Performance & Dev");
+    assert(recomp_runtime_ui_section_item_count(ui, 6) == 2);
+    assert(recomp_runtime_ui_section_item_count(ui, 5) == 0);
     recomp_runtime_ui_open(ui);
     assert(recomp_runtime_ui_is_open(ui));
-    // Enter the first section so the compact layout renders actual cards.
-    recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_ACCEPT, 1, 0);
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     auto& io = ImGui::GetIO();
@@ -51,7 +58,13 @@ void render(float width, float height) {
     int w = 0, h = 0;
     io.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
     assert(pixels && w > 0 && h > 0);
-    for (int i = 0; i < 2; ++i) {
+    constexpr aria::ui::MenuInputFamily families[] = {
+        aria::ui::MenuInputFamily::Keyboard, aria::ui::MenuInputFamily::Xbox,
+        aria::ui::MenuInputFamily::PlayStation, aria::ui::MenuInputFamily::Nintendo,
+    };
+    for (size_t tab = 0; tab < ui->section_count; ++tab) {
+        recomp_runtime_ui_enter_section(ui, tab);
+        aria::ui::menuInputFamily = families[tab % 4];
         ImGui::NewFrame();
         recomp_runtime_ui_render_imgui(ui);
         auto* window = ImGui::FindWindowByName("##recomp-runtime-ui");

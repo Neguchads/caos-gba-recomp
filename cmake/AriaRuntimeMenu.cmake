@@ -22,7 +22,8 @@ function(aria_adapt_runtime_menu)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${upstream}")
     file(READ "${upstream}" source)
     replace_once(source [=[#include "host_window.h"]=] [=[#include "host_window.h"
-#include "ui/menu_hotkey.hpp"]=])
+#include "ui/menu_hotkey.hpp"
+#include "ui/menu_input_family.hpp"]=])
     replace_once(source [=[    if (!ui) return false;
     if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE &&]=] [=[    if (!ui) return false;
     if ((e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) &&
@@ -58,6 +59,28 @@ function(aria_adapt_runtime_menu)
                 }
             } else if (sym >= SDLK_F2 && sym <= SDLK_F9) {
                 int slot = static_cast<int>(sym - SDLK_F1) + 1;]=])
+    replace_once(source [=[bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {]=]
+        [=[bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
+    using aria::ui::MenuInputFamily;
+    if (e.type == SDL_KEYDOWN || e.type == SDL_MOUSEBUTTONDOWN)
+        aria::ui::menuInputFamily = MenuInputFamily::Keyboard;
+    if (e.type == SDL_CONTROLLERBUTTONDOWN) {
+        aria::ui::menuInputFamily = MenuInputFamily::Xbox;
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+        if (auto* controller = SDL_GameControllerFromInstanceID(e.cbutton.which)) {
+            switch (SDL_GameControllerGetType(controller)) {
+                case SDL_CONTROLLER_TYPE_PS4:
+                case SDL_CONTROLLER_TYPE_PS5:
+                    aria::ui::menuInputFamily = MenuInputFamily::PlayStation;
+                    break;
+                case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:
+                    aria::ui::menuInputFamily = MenuInputFamily::Nintendo;
+                    break;
+                default: break;
+            }
+        }
+#endif
+    }]=])
     replace_once(source [=[    // A focused text field owns the keyboard.]=] [=[    // Search text owns keyboard events, not the game or menu navigation.
     if (recomp_runtime_ui_is_open(ui) && ImGui::GetCurrentContext() &&
         ImGui::GetIO().WantTextInput &&
@@ -73,6 +96,37 @@ function(aria_adapt_runtime_menu)
     message(STATUS "Aria F1 native menu adapter enabled")
 endfunction()
 
+# Keep the standard row callbacks and use a fixed navigation order for Aria.
+function(aria_adapt_menu_catalog target root)
+    set(upstream "${root}/src/common/recomp_runtime_settings.c")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${upstream}")
+    file(READ "${upstream}" source)
+    replace_once(source [=[#include "recomp_runtime_ui_internal.h"]=]
+        [=[#include "recomp_runtime_ui_internal.h"
+#include "ui/menu_tabs.h"]=])
+    replace_once(source [=[    RecompRuntimeUiConfig menu = standard->menu;]=]
+        [=[    for (size_t i = 0; i < count; ++i)
+        items[i].section = aria_menu_tab(items[i].section, items[i].key);
+    RecompRuntimeUiConfig menu = standard->menu;]=])
+    replace_once(source [=[    ui->owned_items = items;]=] [=[    ui->owned_items = items;
+    const size_t tab_count = sizeof(aria_menu_tabs) / sizeof(aria_menu_tabs[0]);
+    const char **tabs = (const char **)realloc(ui->sections, sizeof(*tabs) * tab_count);
+    if (!tabs) {
+        ui->owned_view_choices = view_choices;
+        ui->owned_view_values = view_values;
+        recomp_runtime_ui_destroy(ui);
+        return NULL;
+    }
+    memcpy(tabs, aria_menu_tabs, sizeof(aria_menu_tabs));
+    ui->sections = tabs;
+    ui->section_count = tab_count;]=])
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_settings.c"
+         CONTENT "${source}" @ONLY)
+    set_source_files_properties("${upstream}" TARGET_DIRECTORY ${target}
+        PROPERTIES HEADER_FILE_ONLY TRUE)
+    target_sources(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_settings.c")
+endfunction()
+
 # Adapt the actual pinned ImGui renderer, not an outer ImGui style stack:
 # upstream pushes its own style inside recomp_runtime_ui_render_imgui().
 function(aria_adapt_ui_renderer target root)
@@ -82,6 +136,7 @@ function(aria_adapt_ui_renderer target root)
     replace_once(source [=[#include "launcher_theme.h"]=] [=[#include "launcher_theme.h"
 #include "ui/native_theme.hpp"
 #include "ui/aria_i18n.hpp"
+#include "ui/menu_glyphs.hpp"
 #include "ui/menu_search.hpp"
 #include <string>]=])
     replace_once(source [=[namespace {]=] [=[namespace {
@@ -89,10 +144,19 @@ bool aria_menu_portuguese = false;
 const char* aria_text(const char* text) {
     return aria::ui::MenuText(aria_menu_portuguese, text);
 }]=])
-    replace_once(source [=[ImGui::Selectable(ui->sections[index], selected]=]
-        [=[ImGui::Selectable(aria_text(ui->sections[index]), selected]=])
-    string(REPLACE "ImGui::TextUnformatted(ui->sections[ui->section_index]);"
-        "ImGui::TextUnformatted(aria_text(ui->sections[ui->section_index]));" source "${source}")
+    replace_once(source [=[            const char *accept = ui->config.accept_label
+                                     ? ui->config.accept_label : "Select";
+            const char *back = ui->config.back_label
+                                   ? ui->config.back_label : "Back";
+            ImGui::TextDisabled(
+                "%s  Select    %s  Back    D-pad / Arrows  Navigate",
+                accept, back);]=] [=[            aria::ui::DrawMenuGlyph(aria::ui::menuInputFamily, true);
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", aria_text("Select"));
+            ImGui::SameLine();
+            aria::ui::DrawMenuGlyph(aria::ui::menuInputFamily, false);
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s", aria_text("Back"));]=])
     replace_once(source [=[const char *close_label = "Resume";]=]
         [=[const char *close_label = aria_text("Resume");]=])
     replace_once(source [=[ImGui::TextDisabled("Tap a section or setting");]=]
@@ -201,6 +265,46 @@ const char* aria_text(const char* text) {
             ImGui::EndChild();
         } else if (wide) {
             const float sidebar_w]=])
+    replace_once(source [=[void draw_sections(RecompRuntimeUi *ui, const LauncherTheme &theme,
+                   bool enter_on_click) {]=] [=[void draw_sections(RecompRuntimeUi *ui, int columns) {
+    if (!ImGui::BeginTable("##aria-tabs", columns, ImGuiTableFlags_SizingStretchSame)) return;]=])
+    replace_once(source [=[        const bool selected = index == ui->section_index;]=]
+        [=[        ImGui::TableNextColumn();
+        const bool selected = index == ui->section_index;]=])
+    replace_once(source [=[ImGui::Selectable(ui->sections[index], selected, 0,
+                              ImVec2(0.0f, theme.row_height))]=]
+        [=[ImGui::Selectable(aria_text(ui->sections[index]), selected, 0,
+                              ImVec2(0.0f, ImGui::GetFrameHeight()))]=])
+    replace_once(source [=[            ui->section_index = index;
+            if (enter_on_click) recomp_runtime_ui_enter_section(ui, index);
+        }
+        if (ImGui::IsItemHovered()) ui->section_index = index;
+        ImGui::PopID();
+    }
+}]=] [=[            recomp_runtime_ui_enter_section(ui, index);
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
+}]=])
+    string(FIND "${source}" "        } else if (wide) {
+            const float sidebar_w" views_start)
+    string(FIND "${source}" "        ImGui::Separator();
+        if (touch_friendly)" views_end)
+    if(views_start LESS 0 OR views_end LESS views_start)
+        message(FATAL_ERROR "Aria menu view anchors missing")
+    endif()
+    string(SUBSTRING "${source}" 0 ${views_start} before_views)
+    string(SUBSTRING "${source}" ${views_end} -1 after_views)
+    string(CONCAT source "${before_views}" [=[        } else {
+            draw_sections(ui, wide ? 4 : 2);
+            const float items_h = std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_h);
+            ImGui::BeginChild("##aria-tab-cards", ImVec2(0, items_h), true);
+            draw_items(ui, theme, touch_friendly);
+            ImGui::EndChild();
+        }
+
+]=] "${after_views}")
     # The result selection is retained by the upstream model. Scroll the
     # selected row into view on the next normal draw without activating it.
     replace_once(source [=[void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,

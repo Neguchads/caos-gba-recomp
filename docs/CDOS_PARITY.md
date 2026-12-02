@@ -12,3 +12,5 @@ Approved on 2026-12-02. The graphics slice targets SDL3 SDL_GPU with D3D12/DXIL 
 | 6. Launcher and scenario fixes | RecompLauncher manifest, standalone Windows launcher with project icon, scenario frame-count and generated BIOS corrections | Manifest coverage against runtime INI, offline Windows launch from another working directory, deterministic scenario regressions |
 
 Use the pinned upstream adapters and the typed config. For mods, prove that changes reach compiled code or reject unsupported code-changing patches explicitly. Audit the workspace and staged files before pushing. Keep original game and third-party media local. DS dual-screen layouts, touch, 3D options, Slot-2 and DSV are outside this roadmap. The definitive release gate still applies.
+
+Game text localization is deferred until a compatible local translation mod is identified. The language selector applies to the F1 interface.

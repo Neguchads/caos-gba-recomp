@@ -100,6 +100,7 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
                 else if (key == "saveDirectory") candidate.paths.saveDirectory = val;
             } else if (currentSection == "Display") {
                 if (key == "menuPortuguese") candidate.display.menuPortuguese = ParseBool(val);
+                if (key == "pauseOnUnfocused") candidate.display.pauseOnUnfocused = ParseBool(val);
                 if (key == "menuTheme") candidate.display.menuTheme = ParseInt(val, 0, 2);
                 else if (key == "windowWidth") candidate.display.windowWidth = ParseInt(val, 240, 16384);
                 else if (key == "windowHeight") candidate.display.windowHeight = ParseInt(val, 160, 16384);
@@ -193,6 +194,7 @@ bool ConfigSystem::SaveToFile(const std::string& configPath) const {
 
     file << "[Display]\n";
     file << "menuPortuguese = " << m_config.display.menuPortuguese << "\n";
+    file << "pauseOnUnfocused = " << m_config.display.pauseOnUnfocused << "\n";
     file << "menuTheme = " << m_config.display.menuTheme << "\n";
     file << "windowWidth = " << m_config.display.windowWidth << "\n";
     file << "windowHeight = " << m_config.display.windowHeight << "\n";

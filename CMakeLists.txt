@@ -133,6 +133,13 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     else()
         target_compile_options(test_native_menu PRIVATE -UNDEBUG)
     endif()
+    add_executable(test_save_interop tests/test_save_interop.cpp "${RUI_SRC}/common/sha256.c")
+    target_include_directories(test_save_interop PRIVATE src)
+    if(MSVC)
+        target_compile_options(test_save_interop PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(test_save_interop PRIVATE -UNDEBUG)
+    endif()
     # Aria's own Cheats/Quality-of-Life overlay rows. Needs recomp-ui's own
     # headers (RecompRuntimeUiItem), which recomp_target_launcher_ui just
     # added to this target -- kept out of aria_core so that library stays
@@ -224,6 +231,7 @@ endif()
 enable_testing()
 if(TARGET test_native_menu)
     add_test(NAME NativeMenuTest COMMAND test_native_menu)
+    add_test(NAME SaveInteropTest COMMAND test_save_interop)
 endif()
 
 # Unit Tests

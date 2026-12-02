@@ -33,6 +33,8 @@ void TestConfigSaveLoadRoundtrip() {
     cfg.GetConfig().display.windowWidth = 1920;
     cfg.GetConfig().display.menuTheme = 1;
     cfg.GetConfig().display.menuPortuguese = true;
+    cfg.GetConfig().display.pauseOnUnfocused = true;
+    cfg.GetConfig().audio.muteOnUnfocused = false;
     cfg.GetConfig().developer.showRoomId = true;
     cfg.GetConfig().display.windowHeight = 1080;
     cfg.GetConfig().display.targetRefreshRate = 144;
@@ -54,6 +56,8 @@ void TestConfigSaveLoadRoundtrip() {
     assert(cfg.GetConfig().display.windowWidth == 1920);
     assert(cfg.GetConfig().display.menuTheme == 1);
     assert(cfg.GetConfig().display.menuPortuguese);
+    assert(cfg.GetConfig().display.pauseOnUnfocused);
+    assert(!cfg.GetConfig().audio.muteOnUnfocused);
     assert(cfg.GetConfig().developer.showRoomId);
     assert(cfg.GetConfig().display.windowHeight == 1080);
     assert(cfg.GetConfig().display.targetRefreshRate == 144);

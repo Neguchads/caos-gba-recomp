@@ -24,7 +24,9 @@ function(aria_adapt_runtime_menu)
     replace_once(source [=[#include "host_window.h"]=] [=[#include "host_window.h"
 #include "ui/menu_hotkey.hpp"
 #include "ui/menu_input_family.hpp"
-#include "ui/screenshot.hpp"]=])
+#include "ui/screenshot.hpp"
+#include "ui/focus_settings.hpp"
+#include <atomic>]=])
     replace_once(source [=[    if (!ui) return false;
     if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE &&]=] [=[    if (!ui) return false;
     if ((e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) &&
@@ -106,6 +108,28 @@ function(aria_adapt_runtime_menu)
         }
 #if defined(GBARECOMP_RUNTIME_UI)
         const bool finger_event]=])
+    replace_once(source [=[    bool screenshot_pending = false;]=]
+        [=[    bool screenshot_pending = false;
+    std::atomic<bool> focus_muted{false};]=])
+    replace_once(source [=[        rab_pull(&b->bridge, reinterpret_cast<int16_t*>(stream), frames);
+        SDL_UnlockMutex(b->audio_mtx);]=]
+        [=[        rab_pull(&b->bridge, reinterpret_cast<int16_t*>(stream), frames);
+        SDL_UnlockMutex(b->audio_mtx);
+        if (b->focus_muted.load(std::memory_order_relaxed)) SDL_memset(stream, 0, len);]=])
+    replace_once(source [=[    if (b->audio_dev == 0) return;
+
+    // Volume]=] [=[    if (b->audio_dev == 0) return;
+    if (b->audio_direct && b->focus_muted.load(std::memory_order_relaxed)) return;
+
+    // Volume]=])
+    replace_once(source [=[    // Build the GBA KEYINPUT value from current keyboard state]=]
+        [=[    aria::ui::windowHasFocus = (SDL_GetWindowFlags(b->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    const bool mute = !aria::ui::windowHasFocus && aria::ui::focusSettings.mute;
+    const bool previously_muted = b->focus_muted.exchange(mute, std::memory_order_relaxed);
+    if (mute && !previously_muted && b->audio_dev && b->audio_direct)
+        SDL_ClearQueuedAudio(b->audio_dev);
+
+    // Build the GBA KEYINPUT value from current keyboard state]=])
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_host_window.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY gbarecomp_runtime
@@ -177,6 +201,8 @@ const char* aria_text(const char* text) {
             aria::ui::DrawMenuGlyph(aria::ui::menuInputFamily, false);
             ImGui::SameLine();
             ImGui::TextDisabled("%s", aria_text("Back"));]=])
+    replace_once(source [=[ImGui::TextUnformatted(ui->status);]=]
+        [=[ImGui::TextUnformatted(aria_text(ui->status));]=])
     replace_once(source [=[const char *close_label = "Resume";]=]
         [=[const char *close_label = aria_text("Resume");]=])
     replace_once(source [=[ImGui::TextDisabled("Tap a section or setting");]=]

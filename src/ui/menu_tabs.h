@@ -9,6 +9,7 @@ static const char* const aria_menu_tabs[] = {
 
 static inline const char* aria_menu_tab(const char* section, const char* key) {
     if (key && strcmp(key, "display.menu_language") == 0) return aria_menu_tabs[0];
+    if (key && strcmp(key, "display.fps_readout") == 0) return aria_menu_tabs[7];
     if (!section) return aria_menu_tabs[0];
     if (strcmp(section, "Display") == 0) return aria_menu_tabs[1];
     if (strcmp(section, "Graphics") == 0 || strcmp(section, "HD Graphics") == 0)

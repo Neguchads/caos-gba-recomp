@@ -35,6 +35,13 @@ inline const char* MenuText(bool portuguese, const char* english) {
         {"No matching settings", "Nenhuma configuração encontrada"},
         {"Tap a section or setting", "Selecione uma seção ou configuração"},
         {"Resume", "Retomar"},
+        {"Resume game", "Retomar jogo"},
+        {"Close settings and return to the game.", "Feche as configurações e volte ao jogo."},
+        {"State slot", "Slot de estado"},
+        {"Save state", "Salvar estado"},
+        {"Load state", "Carregar estado"},
+        {"Save the current position to this slot.", "Salve a posição atual neste slot."},
+        {"Restore the selected state slot.", "Restaure o estado do slot selecionado."},
         {"Select", "Selecionar"},
         {"Back", "Voltar"},
     };

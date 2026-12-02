@@ -19,6 +19,8 @@ int write(void* context, const RecompRuntimeUiItem*, int value) {
 }
 void render(float width, float height) {
     static const RecompRuntimeUiItem items[] = {
+        {"system.state_slot", "Assist Tools", "State slot",
+         "State slot fixture", RECOMP_RUNTIME_UI_INT, 1, 10, 1, nullptr, 0, nullptr},
         {"test.toggle", "Gameplay & QoL", "Quick loadout presets",
          "A longer description that must fit the card at small desktop sizes.",
          RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
@@ -26,7 +28,7 @@ void render(float width, float height) {
          "The number of dry kills before the optional feature takes effect.",
          RECOMP_RUNTIME_UI_INT, 0, 10, 1, nullptr, 0, nullptr}
     };
-    int value = 0;
+    int value = 9;
     RecompRuntimeUiConfig cfg{};
     cfg.title = "Aria of Sorrow";
     cfg.subtitle = "Game Boy Advance runtime settings";
@@ -38,7 +40,7 @@ void render(float width, float height) {
     standard.menu = cfg;
     standard.features = RECOMP_RUNTIME_UI_STANDARD_RESUME;
     standard.extra_items = items;
-    standard.extra_item_count = 2;
+    standard.extra_item_count = sizeof(items) / sizeof(items[0]);
     auto* ui = recomp_runtime_ui_create_standard(&standard);
     assert(ui);
     assert(ui->section_count == 8);
@@ -48,6 +50,13 @@ void render(float width, float height) {
     assert(recomp_runtime_ui_section_item_count(ui, 5) == 0);
     recomp_runtime_ui_open(ui);
     assert(recomp_runtime_ui_is_open(ui));
+    assert(recomp_runtime_ui_section_item_count(ui, 0) == 2);
+    recomp_runtime_ui_enter_section(ui, 0);
+    recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_DOWN, 1, 0);
+    recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_RIGHT, 1, 0);
+    assert(value == 10);
+    recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_RIGHT, 1, 0);
+    assert(value == 10);
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     auto& io = ImGui::GetIO();

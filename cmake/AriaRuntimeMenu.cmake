@@ -23,7 +23,8 @@ function(aria_adapt_runtime_menu)
     file(READ "${upstream}" source)
     replace_once(source [=[#include "host_window.h"]=] [=[#include "host_window.h"
 #include "ui/menu_hotkey.hpp"
-#include "ui/menu_input_family.hpp"]=])
+#include "ui/menu_input_family.hpp"
+#include "ui/screenshot.hpp"]=])
     replace_once(source [=[    if (!ui) return false;
     if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE &&]=] [=[    if (!ui) return false;
     if ((e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) &&
@@ -86,6 +87,25 @@ function(aria_adapt_runtime_menu)
         ImGui::GetIO().WantTextInput &&
         (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP)) return true;
     // A focused text field owns the keyboard.]=])
+    replace_once(source [=[    SDL_Renderer* renderer = nullptr;]=]
+        [=[    SDL_Renderer* renderer = nullptr;
+    bool screenshot_pending = false;]=])
+    replace_once(source [=[    // MC-WS-002: time the present itself]=]
+        [=[    if (b->screenshot_pending) {
+        b->screenshot_pending = false;
+        aria::ui::CaptureScreenshot(b->renderer);
+    }
+    // MC-WS-002: time the present itself]=])
+    replace_once(source [=[    while (SDL_PollEvent(&e)) {
+#if defined(GBARECOMP_RUNTIME_UI)
+        const bool finger_event]=]
+        [=[    while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F12) {
+            if (!e.key.repeat) b->screenshot_pending = true;
+            continue;
+        }
+#if defined(GBARECOMP_RUNTIME_UI)
+        const bool finger_event]=])
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_host_window.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY gbarecomp_runtime

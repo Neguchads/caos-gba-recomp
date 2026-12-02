@@ -21,6 +21,9 @@ void render(float width, float height) {
     static const RecompRuntimeUiItem items[] = {
         {"system.state_slot", "Assist Tools", "State slot",
          "State slot fixture", RECOMP_RUNTIME_UI_INT, 1, 10, 1, nullptr, 0, nullptr},
+        {"aria.sram.path", "System", "SRAM file path",
+         "Enter the path of a 32 KiB .sav. Export needs a new file.",
+         RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
         {"test.toggle", "Gameplay & QoL", "Quick loadout presets",
          "A longer description that must fit the card at small desktop sizes.",
          RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
@@ -50,7 +53,7 @@ void render(float width, float height) {
     assert(recomp_runtime_ui_section_item_count(ui, 5) == 0);
     recomp_runtime_ui_open(ui);
     assert(recomp_runtime_ui_is_open(ui));
-    assert(recomp_runtime_ui_section_item_count(ui, 0) == 2);
+    assert(recomp_runtime_ui_section_item_count(ui, 0) == 3);
     recomp_runtime_ui_enter_section(ui, 0);
     recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_DOWN, 1, 0);
     recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_RIGHT, 1, 0);
@@ -73,6 +76,13 @@ void render(float width, float height) {
     };
     for (size_t tab = 0; tab < ui->section_count; ++tab) {
         recomp_runtime_ui_enter_section(ui, tab);
+        if (tab == 0) {
+            ui->row_index = 2;
+            recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_ACCEPT, 1, 0);
+            assert(ui->editing_text);
+        } else {
+            ui->editing_text = 0;
+        }
         aria::ui::menuInputFamily = families[tab % 4];
         ImGui::NewFrame();
         recomp_runtime_ui_render_imgui(ui);

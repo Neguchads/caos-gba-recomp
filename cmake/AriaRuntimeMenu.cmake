@@ -201,6 +201,12 @@ const char* aria_text(const char* text) {
             aria::ui::DrawMenuGlyph(aria::ui::menuInputFamily, false);
             ImGui::SameLine();
             ImGui::TextDisabled("%s", aria_text("Back"));]=])
+    replace_once(source [=[        value_text(ui, item, value, sizeof(value));]=]
+        [=[        value_text(ui, item, value, sizeof(value));
+        if (item->type != RECOMP_RUNTIME_UI_TEXT) {
+            const char* localized = aria_text(value);
+            if (localized != value) std::snprintf(value, sizeof(value), "%s", localized);
+        }]=])
     replace_once(source [=[ImGui::TextUnformatted(ui->status);]=]
         [=[ImGui::TextUnformatted(aria_text(ui->status));]=])
     replace_once(source [=[const char *close_label = "Resume";]=]
@@ -228,8 +234,13 @@ const char* aria_text(const char* text) {
         const float description_width = std::max(1.0f, available - 2 * theme.spacing_md);
         const float description_height = item->description && item->description[0]
             ? ImGui::CalcTextSize(aria_text(item->description), nullptr, false, description_width).y : 0.0f;
+        const bool active_text = item->type == RECOMP_RUNTIME_UI_TEXT &&
+            ui->editing_text && selected;
+        const float text_field_space = active_text
+            ? ImGui::GetFrameHeight() + theme.spacing_sm : 0.0f;
         const float row_h = std::max(theme.row_height,
-            2 * theme.spacing_sm + ImGui::GetTextLineHeight() + 2 + description_height);
+            2 * theme.spacing_sm + ImGui::GetTextLineHeight() + 2 + description_height)
+            + text_field_space;
         ImDrawList* card_draw = ImGui::GetWindowDrawList();
         const ImVec2 card_end(start.x + available, start.y + row_h);
         card_draw->AddRectFilled(start, card_end, u32(theme.control, enabled ? 1.0f : 0.45f), theme.radius_sm);
@@ -253,6 +264,19 @@ const char* aria_text(const char* text) {
                                 start.y + theme.spacing_sm +
                                     ImGui::GetTextLineHeight() + 2.0f),
                           u32(theme.text_muted), aria_text(item->description), nullptr, description_width);]=])
+    replace_once(source [=[            const float field_w = touch_friendly
+                ? std::clamp((end.x - start.x) * 0.42f, 240.0f, 520.0f)
+                : 200.0f;
+            const float field_h = touch_friendly
+                ? std::max(ImGui::GetFrameHeight(), row_h * 0.72f)
+                : ImGui::GetFrameHeight();
+            ImGui::SetCursorScreenPos(
+                ImVec2(end.x - theme.spacing_md - field_w,
+                       start.y + (row_h - field_h) * 0.5f));]=]
+        [=[            const float field_w = description_width;
+            ImGui::SetCursorScreenPos(
+                ImVec2(start.x + theme.spacing_md,
+                       end.y - theme.spacing_sm - ImGui::GetFrameHeight()));]=])
     replace_once(source [=[            ImGui::SameLine();
             const float subtitle_w = ImGui::CalcTextSize(ui->config.subtitle).x;
             ImGui::SetCursorPosX(ImGui::GetWindowWidth() -

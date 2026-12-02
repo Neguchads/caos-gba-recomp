@@ -49,3 +49,7 @@ PR #10 merged at 84d1b1e91c66f478a74ca1666a057cca40aa8008 after nine checks pass
 PR #11 merged at 94411004610d44963ddc8db50a8a99aa0a9b6d25 after nine successful checks. Reconcile orphan audio commit e716d44285c5ae38b337ba7f047717107620ff6c with current development; retain checkpoint/launcher settings and explicit profile-local HD margins. Superseded dashboard snapshot will be regenerated in branch governance PR. Real ROM/device tests remain pending.
 
 Branch audit: 14 initial refs, 10 integrated, 2 permanent, 2 active. PR #11 merged. PR #12 reconciles orphan audio work; this stacked governance candidate adds routing/cleanup tests and refreshed evidence cards. Admin rulesets and remote ref deletion require maintainer access. See docs/BRANCH_STRATEGY.md.
+
+## Consolidation checkpoint
+
+PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs succeeded. PR #15 merged at 4db1075e4ad6ffff75fcc5199e6fc0a7644ea1c3 as README-only publication. Reconcile these parents in chore/consolidation without restoring historical runtime/assets or replacing current generated cards. See docs/CONSOLIDATION_AUDIT.md for the exact branch inventory, conflict decisions, CI evidence and administrative limitations. Correct cleanup safeguards, missing local branch tests, zero-test CI acceptance, state diagnostic line breaks and misleading corruption wording; no feature expansion. Fresh candidate CI required. Next work is validation and administrative cleanup only; no new features or release until all existing gates close.

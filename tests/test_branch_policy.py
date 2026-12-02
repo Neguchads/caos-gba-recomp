@@ -16,7 +16,8 @@ class PolicyTests(unittest.TestCase):
         branch = {"name": "feature/test", "commit": {"sha": "old"}, "protected": False}
         pr = {"state": "closed", "merged_at": "date", "head": {"sha": "old"}, "base": {"ref": "development"}}
         self.assertEqual(eligible(branch, [pr]), "development")
-        self.assertIsNone(eligible({**branch, "name": "development"}, [pr]))
+        for permanent in ("development", "master", "main", "release-candidate"):
+            self.assertIsNone(eligible({**branch, "name": permanent}, [pr]))
         self.assertIsNone(eligible({**branch, "protected": True}, [pr]))
         self.assertIsNone(eligible({**branch, "commit": {"sha": "new"}}, [pr]))
         self.assertIsNone(eligible(branch, [pr, {"state": "open"}]))

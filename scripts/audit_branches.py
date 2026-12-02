@@ -5,7 +5,8 @@ import subprocess
 from urllib.parse import quote
 
 REPO = "Neguchads/caos-gba-recomp"
-PERMANENT = {"master", "development"}
+PERMANENT = {"master", "main", "development"}
+from branch_policy import TOPIC
 
 
 def api(path, paginate=False):
@@ -18,7 +19,9 @@ def api(path, paginate=False):
 
 def eligible(branch, history):
     name, sha = branch["name"], branch["commit"]["sha"]
-    if name in PERMANENT or branch["protected"] or any(p["state"] == "open" for p in history):
+    if (name in PERMANENT or branch["protected"] or
+            not (TOPIC.fullmatch(name) or name.startswith("dependabot/")) or
+            any(p["state"] == "open" for p in history)):
         return None
     return next((p["base"]["ref"] for p in history if p.get("merged_at")
                  and p["head"]["sha"] == sha and p["base"]["ref"] in PERMANENT), None)

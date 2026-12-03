@@ -4,6 +4,10 @@ This document details the architectural design and system breakdown for **AriaRe
 
 ---
 
+## Current implementation and design targets
+
+The desktop runtime uses SDL2 SDL_Renderer and Dear ImGui through the pinned GBARecomp and recomp-ui adapters in `cmake/`. SDL3 SDL_GPU with Direct3D 12 and Vulkan is planned. The layer diagram and subsystem descriptions below include design targets. See the [definitive release gates](docs/DEFINITIVE_RELEASE.md) for verified behavior and the [directory map](docs/DEVELOPMENT_WORKFLOW.md#directory-ownership) for repository ownership.
+
 ## 1. High-Level Architectural Layers
 
 ```
@@ -11,7 +15,7 @@ This document details the architectural design and system breakdown for **AriaRe
 |                              HOST APPLICATION                           |
 |  +---------------------+   +---------------------+   +---------------+  |
 |  | Modern ImGui / UI   |   | Input Action System |   | Audio Host    |  |
-|  | - Settings Overlay  |   | - SDL3 / Gamepads   |   | - High-res Mix|  |
+|  | - Settings Overlay  |   | - SDL2 / Gamepads   |   | - High-res Mix|  |
 |  | - Debugger / Cheats |   | - Rebinding         |   | - Music Packs |  |
 |  +---------------------+   +---------------------+   +---------------+  |
 +-------------------------------------------------------------------------+
@@ -62,17 +66,17 @@ This document details the architectural design and system breakdown for **AriaRe
   - `GameplayConfig` (Difficulty presets, Fast text, Skip cutscenes, Boss retry, Farm pity).
   - `CheatsConfig` (Infinite HP/MP, EXP multiplier, Drop multipliers, Teleport).
   - `ModsConfig` (Active mod list, Mod load orders, Mod state flags).
-- JSON/TOML serializable with backward/forward compatibility.
+- The host settings are persisted as INI in `aria_config.ini`. The recompiler uses its own `game.toml`.
 
 ### 2.3 Input Action System (`src/input/action_system.hpp`)
-- Maps physical events (SDL_Gamepad, XInput, DirectInput, DualSense, Steam Deck, Keyboard/Mouse) to game actions:
+- The host polls SDL2 keyboard and controller input. The project action layer models game actions and supports emulator-facing key masks. Full interactive remapping is a roadmap item. The action vocabulary includes:
   - `Action::DpadUp`, `Action::DpadDown`, `Action::DpadLeft`, `Action::DpadRight`
   - `Action::Jump` (A), `Action::Attack` (B), `Action::Soul` (R), `Action::Backdash` (L)
   - `Action::Menu` (Start), `Action::Map` (Select)
   - `Action::OverlayMenu` (Escape / Guide), `Action::QuickSave`, `Action::QuickLoad`, `Action::Rewind`
   - Modern action expansions: `Action::SoulRadial`, `Action::WeaponSwap`, `Action::FastForward`.
 
-### 2.4 Video & Adaptive Widescreen Subsystem (`src/video/`)
+### 2.4 Video & Adaptive Widescreen Subsystem (`src/graphics/`)
 - Authentic rendering path: Pixel-perfect 240×160 PPU frame buffer with software/GL/Vulkan upscaling.
 - Adaptive Widescreen path:
   - Room geometry & camera bounding box discovery from `cvaos` symbols.
@@ -90,7 +94,7 @@ This document details the architectural design and system breakdown for **AriaRe
   - Active mod state hooks.
 - Delta compression to minimize memory footprint while maintaining $O(1)$ fast rewind restoration.
 
-### 2.6 Cheats & Quality-of-Life Subsystem (`src/cheats/`, `src/qol/`)
+### 2.6 Cheats & Quality-of-Life Subsystem (`src/gameplay/`)
 - Direct hook integration using verified symbol addresses:
   - Player HP / MP / Hearts (`gPlayer` struct in EWRAM / IWRAM).
   - Inventory & Equipment tables.

@@ -14,3 +14,16 @@ Approved on 2026-12-02. The graphics slice targets SDL3 SDL_GPU with D3D12/DXIL 
 Use the pinned upstream adapters and the typed config. For mods, prove that changes reach compiled code or reject unsupported code-changing patches explicitly. Audit the workspace and staged files before pushing. Keep original game and third-party media local. DS dual-screen layouts, touch, 3D options, Slot-2 and DSV are outside this roadmap. The definitive release gate still applies.
 
 Game text localization is deferred until a compatible local translation mod is identified. The language selector applies to the F1 interface.
+
+## Delivery status
+
+| Slice | Branch | Pull request | State |
+|---|---|---|---|
+| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | Draft, acceptance in progress |
+| 2 | `feature/cdos-sdlgpu` | Pending implementation | Planned |
+| 3 | `feature/cdos-controls` | Pending implementation | Planned |
+| 4 | `feature/cdos-mods` | Pending implementation | Planned |
+| 5 | `feature/cdos-audio` | Pending implementation | Planned |
+| 6 | `feature/cdos-launcher` | Pending implementation | Planned |
+
+Open each slice from the current development baseline and keep its implementation and evidence in its own PR. Governance is tracked separately in [#18](https://github.com/Neguchads/caos-gba-recomp/pull/18).

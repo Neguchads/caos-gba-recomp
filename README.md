@@ -86,3 +86,9 @@ The game belongs to its rights holders. This is an independent fan project. Use 
 ## Consolidation status
 
 PRs #11–#13 consolidated checkpoint safeguards, the orphan audio branch and branch governance after nine successful jobs each. The development evidence catalog tracks 25 requirements across nine subsystems. Source and synthetic CI are not real-ROM gameplay or release certification. See [branch strategy](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/BRANCH_STRATEGY.md), [roadmap](https://github.com/Neguchads/caos-gba-recomp/blob/development/ROADMAP.md) and [handoff](https://github.com/Neguchads/caos-gba-recomp/blob/development/HANDOFF.md). This publication changes documentation only; the historical runtime is not promoted.
+
+## Development workflow
+
+The development branch tracks the engineering workflow, acceptance evidence, roadmap, and handoff. Proposed runtime work goes through a scoped pull request into development. This branch publishes the project overview.
+
+[Development branch](https://github.com/Neguchads/caos-gba-recomp/tree/development)

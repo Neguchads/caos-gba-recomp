@@ -8,6 +8,10 @@ This roadmap outlines the prioritized phases (P0 to P10) for building the defini
 
 The historical upstream checklist below is preserved for context, not treated as independent proof. Current release acceptance is tracked in [DEFINITIVE_RELEASE.md](docs/DEFINITIVE_RELEASE.md). No release until all mandatory gates pass. Full campaign, Hard, Julius, Boss Rush, NG+, endings, save integrity and native dispatch remain pending fresh evidence.
 
+## Integration workflow
+
+Each CDOS parity slice has one topic branch and one PR into development. PR #17 is the F1 and local-save slice. See the [branch and PR map](docs/BRANCH_STRATEGY.md#cdos-parity-pull-requests) for sequence, acceptance evidence and handoff requirements.
+
 ## Historical Priority Tracking Summary
 
 | Priority | Feature / Subsystem | Status |

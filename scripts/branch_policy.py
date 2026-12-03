@@ -8,6 +8,15 @@ import subprocess
 TOPIC = re.compile(r"(?:feature|fix|hardening|docs|research|chore|test)/[a-z0-9][a-z0-9._/-]*$")
 PUBLICATION = re.compile(r"docs/public-[a-z0-9][a-z0-9._-]*$")
 REPO = "Neguchads/caos-gba-recomp"
+CDOS_BRANCHES = frozenset({
+    "feature/cdos-f1-menu",
+    "feature/cdos-sdlgpu",
+    "feature/cdos-controls",
+    "feature/cdos-mods",
+    "feature/cdos-audio",
+    "feature/cdos-launcher",
+})
+CDOS_TRACKING_FILES = frozenset({"ROADMAP.md", "HANDOFF.md", "docs/CDOS_PARITY.md"})
 
 
 def publication_path(path):
@@ -20,6 +29,12 @@ def validate(base, head, same_repo, paths):
     if base == "development":
         if same_repo and not (TOPIC.fullmatch(head) or head.startswith("dependabot/")):
             raise ValueError("Use a scoped topic branch targeting development")
+        if same_repo and head.startswith("feature/cdos-"):
+            if head not in CDOS_BRANCHES:
+                raise ValueError("Use the topic branch assigned to one CDOS slice")
+            missing = CDOS_TRACKING_FILES.difference(paths)
+            if missing:
+                raise ValueError("Update slice tracking files: " + ", ".join(sorted(missing)))
     elif base == "master":
         if not same_repo or not PUBLICATION.fullmatch(head) or not paths or not all(map(publication_path, paths)):
             raise ValueError("Publication branch accepts documentation-only PRs; runtime release is gated")

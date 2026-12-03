@@ -1,0 +1,64 @@
+name: Publication scope
+on:
+  pull_request_target:
+    branches: [master]
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+jobs:
+  publication-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    concurrency:
+      group: publication-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      STATUS_CONTEXT: publication-scope/verified
+    steps:
+      - name: Mark the exact PR revision pending
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=pending -f context="$STATUS_CONTEXT"
+      - name: Check the proposed publication files
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" > pr-files.json
+          python - <<'PY'
+          import json
+          import os
+          import re
+
+          def allowed(path):
+              return path in {"README.md", "README.pt-BR.md", "README.en.md"} or (
+                  path.startswith(("assets/dashboard/", "assets/readme/")) and path.endswith(".svg")
+              )
+
+          if os.environ["HEAD_REPOSITORY"].lower() != os.environ["GITHUB_REPOSITORY"].lower():
+              raise SystemExit("Publication requires an in-repository topic branch")
+          if not re.fullmatch(r"docs/public-[a-z0-9][a-z0-9._-]*", os.environ["HEAD_REF"]):
+              raise SystemExit("Use a docs/public-* topic branch")
+
+          with open("pr-files.json", encoding="utf-8") as source:
+              files = [file for page in json.load(source) for file in page]
+          if not files or len(files) != int(os.environ["CHANGED_FILES"]):
+              raise SystemExit("Cannot verify the full publication diff")
+          for file in files:
+              paths = (file["filename"], file.get("previous_filename", file["filename"]))
+              if not all(map(allowed, paths)):
+                  raise SystemExit("Publication accepts only public README files and SVGs")
+          print("Publication scope passed")
+          PY
+      - name: Publish the result on the exact PR revision
+        if: ${{ !cancelled() }}
+        env:
+          PREVIOUS_STATUS: ${{ job.status }}
+        run: |
+          state=failure
+          if [ "$PREVIOUS_STATUS" = success ]; then state=success; fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$state" -f context="$STATUS_CONTEXT"

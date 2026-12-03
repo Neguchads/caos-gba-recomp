@@ -102,3 +102,6 @@ recomp_out/
 /.local-launcher/
 
 /audio-evidence*.json
+
+# Local spec-to-proof evidence
+/logs/verification/

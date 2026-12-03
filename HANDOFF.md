@@ -57,3 +57,7 @@ Branch audit: 14 initial refs, 10 integrated, 2 permanent, 2 active. PR #11 merg
 ## Consolidation checkpoint
 
 PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs succeeded. PR #15 merged at 4db1075e4ad6ffff75fcc5199e6fc0a7644ea1c3 as README-only publication. Reconcile these parents in chore/consolidation without restoring historical runtime/assets or replacing current generated cards. See docs/CONSOLIDATION_AUDIT.md for the exact branch inventory, conflict decisions, CI evidence and administrative limitations. Correct cleanup safeguards, missing local branch tests, zero-test CI acceptance, state diagnostic line breaks and misleading corruption wording; no feature expansion. Fresh candidate CI required. Next work is validation and administrative cleanup only; no new features or release until all existing gates close.
+
+## Workspace synchronization handoff — 2026-12-03
+
+The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow bootstrap is tracked in PR #19. Resume the F1 slice in PR #17 after the governance changes integrate.

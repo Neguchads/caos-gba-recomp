@@ -60,4 +60,4 @@ PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs su
 
 ## Workspace synchronization handoff — 2026-12-03
 
-The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow bootstrap is tracked in PR #19. Resume the F1 slice in PR #17 after the governance changes integrate.
+The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow setup is recorded in PRs #19 and #22, with the README-only verification in PR #21. The development workflow change is tracked in PR #20. Resume the F1 slice in PR #17 after the governance changes integrate.

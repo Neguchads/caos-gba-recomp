@@ -12,6 +12,17 @@ class PolicyTests(unittest.TestCase):
         validate("development", "external-branch", False, ["src/main.cpp"])
         with self.assertRaises(ValueError):
             validate("development", "master", True, ["src/main.cpp"])
+    def test_cdos_slice_tracking(self):
+        paths = ["src/main.cpp", "ROADMAP.md", "HANDOFF.md", "docs/CDOS_PARITY.md"]
+        for branch in ("f1-menu", "sdlgpu", "controls", "mods", "audio", "launcher"):
+            validate("development", "feature/cdos-" + branch, True, paths)
+        for path in paths[1:]:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "tracking files"):
+                validate("development", "feature/cdos-f1-menu", True,
+                         [changed for changed in paths if changed != path])
+        with self.assertRaisesRegex(ValueError, "one CDOS slice"):
+            validate("development", "feature/cdos-all", True, paths)
+
     def test_cleanup(self):
         branch = {"name": "feature/test", "commit": {"sha": "old"}, "protected": False}
         pr = {"state": "closed", "merged_at": "date", "head": {"sha": "old"}, "base": {"ref": "development"}}

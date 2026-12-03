@@ -3,6 +3,10 @@
 Baseline: `f00abd91ee8338b4378e279e1aa4a5a3a8ab8525` (master). Integration: development; topic: hardening/definitive-foundation.
 No prior Actions runs or open PRs/issues were returned at intake.
 
+## PR workflow handoff — 2026-12-03
+
+The PR workflow change is isolated on `chore/pr-workflow`, based on development at `2784ac0`. PR #17 remains the F1 and local-save slice. Subsequent slices start from the integrated development base and use the topic names in [branch strategy](docs/BRANCH_STRATEGY.md#cdos-parity-pull-requests). Carry forward status, verification and the next open item in the roadmap and handoff. GitHub rulesets 28698675 and 28698676 are active. Local branch-policy tests cover the six allowed slice names and the three required tracking files.
+
 Implemented in this candidate:
 - ROM-free host-only CMake path; Release test assertions retained.
 - Correct stale 960x640 test expectations; config parsing rejects malformed/out-of-range/non-finite values transactionally.

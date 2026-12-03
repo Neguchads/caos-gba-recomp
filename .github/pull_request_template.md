@@ -1,13 +1,19 @@
-## Scope and requirement
-## Changes
-## Evidence (commands, platform, commit, result)
-## Risks, license/provenance and rollback
-- [ ] No ROM, BIOS dump, generated game code, extracted assets, or saves
-- [ ] Faithful baseline preserved; optional behavior is opt-in
-- [ ] Relevant tests ran; skipped tests explicitly identified
-- [ ] ROADMAP and HANDOFF updated
-- [ ] Review complete (or solo-maintainer limitation recorded)
+## Scope
 
-- [ ] Target development (master publication exception is documentation-only)
-- [ ] Exact-head CI passed before merge
-- [ ] Topic ref cleanup checks exact merged ancestry
+Identify the slice or fix, the base revision and any dependency PR.
+
+## Changes and rollback
+
+Describe the user-visible outcome and how to revert it.
+
+## Acceptance and evidence
+
+Record the commands or real-window scenarios, platform, tested revision and result. List any checks still open.
+
+## Integration checklist
+
+- [ ] This PR has one scope and the correct destination branch.
+- [ ] ROADMAP.md and HANDOFF.md record this PR, evidence and next work. A CDOS slice also updates docs/CDOS_PARITY.md.
+- [ ] Only redistributable source and documentation are included.
+- [ ] Relevant checks passed against the current base, and review was recorded.
+- [ ] Publication requirements were met if targeting master.

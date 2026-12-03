@@ -40,5 +40,9 @@ Dry-run is default. Apply checks exact merged PR ancestry, no open PR, and an ex
 ## GitHub rulesets
 
 - [development ruleset](https://github.com/Neguchads/caos-gba-recomp/rules/28698675) requires a PR, resolved discussions, squash merge and nine GitHub Actions checks against the current base. The checks cover four host jobs, two synthetic runtime jobs, repository policy, workflow audit and sanitizers.
-- [master ruleset](https://github.com/Neguchads/caos-gba-recomp/rules/28698676) requires a PR and resolved discussions. The publication scope and independent runtime release review are maintained as review requirements. The publication branch currently has no workflow that enforces those requirements.
+- [master ruleset](https://github.com/Neguchads/caos-gba-recomp/rules/28698676) requires a PR, resolved discussions and the publication-scope check. That check permits only public README files and README/dashboard SVGs from in-repository docs/public-* branches. Runtime promotion still requires an independently reviewed change to the release policy.
 - Both rulesets block force pushes and deletion. Approval count is zero for the solo-maintainer workflow. Topic branches are removed only by the post-merge audit.
+
+## Development workflow
+
+See [specification, verification and directory ownership](DEVELOPMENT_WORKFLOW.md).

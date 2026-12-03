@@ -58,6 +58,10 @@ Branch audit: 14 initial refs, 10 integrated, 2 permanent, 2 active. PR #11 merg
 
 PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs succeeded. PR #15 merged at 4db1075e4ad6ffff75fcc5199e6fc0a7644ea1c3 as README-only publication. Reconcile these parents in chore/consolidation without restoring historical runtime/assets or replacing current generated cards. See docs/CONSOLIDATION_AUDIT.md for the exact branch inventory, conflict decisions, CI evidence and administrative limitations. Correct cleanup safeguards, missing local branch tests, zero-test CI acceptance, state diagnostic line breaks and misleading corruption wording; no feature expansion. Fresh candidate CI required. Next work is validation and administrative cleanup only; no new features or release until all existing gates close.
 
+## Workspace synchronization handoff — 2026-12-03
+
+The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow setup is recorded in PRs #19 and #22, with the README-only verification in PR #21. The development workflow change is tracked in PR #20. Resume the F1 slice in PR #17 after the governance changes integrate.
+
 ## Dawn of Sorrow parity handoff
 
 Baseline development 2784ac03482f86267d7a8581de0ec94260a876bc. Reference checkout main 2c3e61d. The [approved roadmap](docs/CDOS_PARITY.md) records six slice-specific gates and the D3D12/Vulkan choice. Feature branches target development. Start from the existing F1 adapter in cmake/AriaRuntimeMenu.cmake and reuse the ten runtime state slots and transaction guard in src/core/save_transaction.hpp. Verify runtime SRAM reload and deferred flush behavior before wiring import from a live session.
@@ -75,3 +79,5 @@ Visible Windows playtest with a private temporary profile confirmed F1 navigatio
 PR tracking update on 2026-12-03. [PR #17](https://github.com/Neguchads/caos-gba-recomp/pull/17) is the draft for slice 1 only. The [delivery status](docs/CDOS_PARITY.md#delivery-status) lists the five subsequent topic branches. [PR #18](https://github.com/Neguchads/caos-gba-recomp/pull/18) carries the separate governance work. Resume slice 1 at the outstanding localization, gameplay glyph and interactive checks.
 
 Governance PR #18 merged into development at 6a339aff after all nine checks passed. PR #17 was updated from that base and stays a draft for slice 1. The next update should record fresh acceptance evidence for this slice before any graphics work starts.
+
+Repository organization PR #20 merged into development at 1cf96c3 after all nine checks passed. The F1 topic now includes that base. Publication scope was verified on PR #21 and is required for master. The active slice and its acceptance criteria remain in the parity roadmap.

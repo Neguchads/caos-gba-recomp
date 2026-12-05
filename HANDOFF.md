@@ -61,3 +61,39 @@ PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs su
 ## Workspace synchronization handoff — 2026-12-03
 
 The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow setup is recorded in PRs #19 and #22, with the README-only verification in PR #21. The development workflow change is tracked in PR #20. Resume the F1 slice in PR #17 after the governance changes integrate.
+
+## Dawn of Sorrow parity handoff
+
+Baseline development 2784ac03482f86267d7a8581de0ec94260a876bc. Reference checkout main 2c3e61d. The [approved roadmap](docs/CDOS_PARITY.md) records six slice-specific gates and the D3D12/Vulkan choice. Feature branches target development. Start from the existing F1 adapter in cmake/AriaRuntimeMenu.cmake and reuse the ten runtime state slots and transaction guard in src/core/save_transaction.hpp. Verify runtime SRAM reload and deferred flush behavior before wiring import from a live session.
+
+The first implementation commit adds a persisted EN/PT-BR setting and live translation of menu navigation and the language card. Windows MinGW/Ninja Release with reused AOT passed 42 CTest cases after building the upstream test targets explicitly. The host-only build passed 12 tests and Python discovery passed 25. Workspace audit passed. The eight-tab layout, complete catalog translation, vector glyphs, SRAM interop, capture, focus handling, RAM editor, quick cheat profiles and interactive verification remain open. Slice 2 follows the full Slice 1 acceptance gate.
+
+The F1 catalog now has eight ordered tabs. Existing cards retain their runtime callbacks. The menu footer draws keyboard, Xbox, PlayStation and Nintendo navigation glyphs based on recent input activity. The native smoke test renders all tabs across four resolutions and exercises all four glyph styles. Controls and Mods & Campaigns are reserved for their feature slices. Interactive validation, complete menu localization, gameplay binding glyphs, binding capture, save import/export, F12, focus settings, RAM editor and quick profiles remain pending. Game translation is deferred until a compatible local mod is identified.
+
+F12 now captures the composed SDL2 frame before presentation and writes a BMP to the SDL user preferences directory for AriaRecomp/Screenshots. A synthetic software-renderer fixture verified the BMP dimensions and pixel color. The native menu test now verifies that the existing state-slot selector reaches slot 10 and clamps there. Added PT-BR labels for the save/load cards. Full Windows CTest passed 42/42. Interactive F12 and real savestate validation are still open. Battery .sav import/export still needs synchronized access to the active SRAM and a verified SHA-256 backup before replacement.
+
+F1 Home now imports and exports 32 KiB SRAM using a local path field. Import preserves live SRAM and any previous disk save with SHA-256 manifests before replacement, then exits so the next launch loads the new battery file. Export requires a new path and publishes with a same-filesystem hard link. F1 also has persisted focus pause/mute options and a Cheats tab EWRAM byte editor gated by the cheat switch and gameplay mode. Normal and Training quick profiles are available. The synthetic SRAM test exercises size rejection, backup failure, locking, hash correctness and export collision handling. The Windows build passed 43 CTest cases. Visible-window verification, complete menu localization and gameplay binding glyphs remain open.
+
+Visible Windows playtest with a private temporary profile confirmed F1 navigation, live PT-BR tab labels, persisted language setting, F12 BMP creation, 32 KiB export, and import of the exported fixture. Import exited cleanly, and the active test save matched the export by SHA-256. The live playtest exposed text fields overlapping descriptions, so editable fields now occupy their own line. The native menu smoke test renders an open text field at all four sizes. CTest passed 43/43 after the layout adjustment. Physical controller, focus transition, in-game RAM editor and savestate restore verification remain open.
+
+PR tracking update on 2026-12-03. [PR #17](https://github.com/Neguchads/caos-gba-recomp/pull/17) is the draft for slice 1 only. The [delivery status](docs/CDOS_PARITY.md#delivery-status) lists the five subsequent topic branches. [PR #18](https://github.com/Neguchads/caos-gba-recomp/pull/18) carries the separate governance work. Resume slice 1 at the outstanding localization, gameplay glyph and interactive checks.
+
+Governance PR #18 merged into development at 6a339aff after all nine checks passed. PR #17 was updated from that base and stays a draft for slice 1. The next update should record fresh acceptance evidence for this slice before any graphics work starts.
+
+Repository organization PR #20 merged into development at 1cf96c3 after all nine checks passed. The F1 topic now includes that base. Publication scope was verified on PR #21 and is required for master. The active slice and its acceptance criteria remain in the parity roadmap.
+
+### Local F1 checkpoint - 2026-12-05
+
+Branch `feature/cdos-f1-menu` at `de264de`, based on development `1cf96c3`. The local diff updates the menu adapter, PT-BR dictionary, glyph drawing, and the native menu smoke test. Controls previews the ten GBA inputs using the host's effective keyboard scancodes and the detected gamepad family, with Xbox labels as fallback. Remapping remains in slice 3. A window check exposed stepper buttons covering the slot description. The candidate aligns the buttons with the card title.
+
+Windows MinGW Release with the existing AOT corpus built successfully. All 43 CTest cases and 26 Windows Python 3.12 tests passed. The workspace audit passed. A real window with an isolated profile displayed the PT-BR Home and Controls tabs before the stepper layout fix. Desktop automation stopped before the revised visual run and physical input checks. The scenario runner still fails at step 0 with `frame progress mismatch` on a 60-frame batch. CMake reports the BIOS dispatch stub. The runner and BIOS build changes remain in slice 6.
+
+Resume with `git status --short --branch` and `git diff`. From the project root in the GBA toolchain environment, run `python scripts/launch_profile.py --exe .local-build/aria_recomp.exe --rom <local-USA-ROM> --disposable`. Check physical-controller navigation, the slot card layout and restore, focus pause/mute, and the bounded RAM editor in gameplay. Integrate F1 before opening the dependent SDL3 topic from development.
+
+### F1 review and verification - 2026-12-05
+
+Independent review identified offscreen keyboard/controller selection and text editing swallowing window and hotplug events. The F1 adapter now scrolls on model navigation, leaves selection alone on pointer hover, forwards non-input events during text editing, and can cancel that edit with the controller back button.
+
+The revised MinGW Release build presented 30 frames in a native window. The full CTest suite passed 43/43, Python discovery passed 26/26, and the GBA workspace audit passed after moving known disposable QA saves under backups with SHA-256. The native renderer test exercises offscreen navigation with a stationary pointer. On the preceding UI build, the slot card displayed its description without overlap and a slot saved on the title screen restored from intro mode 7 to title mode 1. Owner checks at the end: physical controller, focus pause/mute, and a bounded EWRAM write during gameplay.
+
+Delivery order is 1, 3, 2, 5, 4, 6. Use PR #17 for F1. Continue on feature/cdos-controls after the F1 PR is updated with review and current evidence.

@@ -31,6 +31,8 @@ std::size_t AriaSettingsItemCount();
 int AriaUiGet(const char* key, int* valueOut);
 int AriaUiSet(const char* key, int value);
 int AriaUiAction(const char* key);
+int AriaUiGetText(const char* key, char* output, std::size_t size);
+int AriaUiSetText(const char* key, const char* input);
 int AriaUiEnabled(const char* key);
 
 } // namespace aria::ui

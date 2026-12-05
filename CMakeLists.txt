@@ -115,10 +115,12 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     include("${GBARECOMP_RUNTIME_UI_ROOT}/recomp_ui.cmake")
     recomp_target_launcher_ui(aria_recomp CONSOLE gba)
     aria_adapt_ui_renderer(aria_recomp "${GBARECOMP_RUNTIME_UI_ROOT}")
+    aria_adapt_menu_catalog(aria_recomp "${GBARECOMP_RUNTIME_UI_ROOT}")
     # ROM-free test of the actual adapted Dear ImGui renderer and model.
     add_executable(test_native_menu
         tests/test_native_menu.cpp
         "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp"
+        "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_settings.c"
         "${RUI_SRC}/common/recomp_runtime_ui.c"
         "${RUI_IMGUI}/imgui.cpp"
         "${RUI_IMGUI}/imgui_draw.cpp"
@@ -130,6 +132,13 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
         target_compile_options(test_native_menu PRIVATE /UNDEBUG)
     else()
         target_compile_options(test_native_menu PRIVATE -UNDEBUG)
+    endif()
+    add_executable(test_save_interop tests/test_save_interop.cpp "${RUI_SRC}/common/sha256.c")
+    target_include_directories(test_save_interop PRIVATE src)
+    if(MSVC)
+        target_compile_options(test_save_interop PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(test_save_interop PRIVATE -UNDEBUG)
     endif()
     # Aria's own Cheats/Quality-of-Life overlay rows. Needs recomp-ui's own
     # headers (RecompRuntimeUiItem), which recomp_target_launcher_ui just
@@ -222,6 +231,7 @@ endif()
 enable_testing()
 if(TARGET test_native_menu)
     add_test(NAME NativeMenuTest COMMAND test_native_menu)
+    add_test(NAME SaveInteropTest COMMAND test_save_interop)
 endif()
 
 # Unit Tests

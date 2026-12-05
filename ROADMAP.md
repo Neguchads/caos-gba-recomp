@@ -148,3 +148,11 @@ PRs #11–#13 integrated after all required checks passed. PR #15 updates the pu
 ## Local and GitHub organization
 
 The [development workflow](docs/DEVELOPMENT_WORKFLOW.md) is the canonical process for specs, directory ownership, verification, handoff and local-to-remote synchronization.
+
+## Dawn of Sorrow feature parity
+
+The [six-slice roadmap](docs/CDOS_PARITY.md) tracks the approved F1 menu, SDL3 SDL_GPU migration (D3D12 and Vulkan), controls, mods, audio and standalone launcher. Implementation starts with feature/cdos-f1-menu from development.
+
+The local F1 candidate translates the settings cards and shows the active keyboard mapping with gamepad glyphs in Controls. The Windows runtime and automated checks pass. Complete physical-controller, focus/audio, RAM-editor and state-slot checks before integrating F1. The scenario runner still reproduces the frame-count failure in slice 6.
+
+Execution order confirmed on 2026-12-05: 1, 3, 2, 5, 4, 6. Complete implementation and available verification before moving between slices. Collect owner-run checks at the end and keep one PR per slice.

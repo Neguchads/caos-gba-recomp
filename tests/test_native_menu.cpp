@@ -2,6 +2,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "ui/native_theme.hpp"
+#include "ui/gameplay_control_capture.hpp"
 #include <cassert>
 #include <cstdio>
 
@@ -21,7 +22,10 @@ void render(float width, float height) {
          RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
         {"test.count", "Gameplay & QoL", "Pity threshold",
          "The number of dry kills before the optional feature takes effect.",
-         RECOMP_RUNTIME_UI_INT, 0, 10, 1, nullptr, 0, nullptr}
+         RECOMP_RUNTIME_UI_INT, 0, 10, 1, nullptr, 0, nullptr},
+        {"controls.analog_dpad", "Controls", "Left stick movement",
+         "Controls smoke fixture.",
+         RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr}
     };
     int value = 0;
     RecompRuntimeUiConfig cfg{};
@@ -29,7 +33,7 @@ void render(float width, float height) {
     cfg.subtitle = "Game Boy Advance runtime settings";
     cfg.theme = "gba";
     cfg.items = items;
-    cfg.item_count = 2;
+    cfg.item_count = sizeof(items) / sizeof(items[0]);
     cfg.callbacks.context = &value;
     cfg.callbacks.get_value = read;
     cfg.callbacks.set_value = write;
@@ -58,6 +62,22 @@ void render(float width, float height) {
         ImGui::Render();
         assert(ImGui::GetDrawData()->CmdListsCount > 0);
     }
+    recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_BACK, 1, 0);
+    recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_DOWN, 1, 0);
+    recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_ACCEPT, 1, 0);
+    aria::ui::controlCapture = aria::ui::BindingCell{aria::input::BindingDevice::Mouse, 0, 1};
+    for (int i = 0; i < 2; ++i) {
+        ImGui::NewFrame();
+        recomp_runtime_ui_render_imgui(ui);
+        ImGui::Render();
+    }
+    const auto& target = aria::ui::mouseCaptureTarget;
+    assert(target.Contains((target.left + target.right) / 2, (target.top + target.bottom) / 2));
+    aria::ui::controlCapture.reset();
+    ImGui::NewFrame();
+    recomp_runtime_ui_render_imgui(ui);
+    ImGui::Render();
+    assert(!target.Contains(0, 0));
     recomp_runtime_ui_close(ui);
     assert(!recomp_runtime_ui_is_open(ui));
     ImGui::DestroyContext();

@@ -23,6 +23,8 @@ function(aria_adapt_runtime_menu)
     file(READ "${upstream}" source)
     replace_once(source [=[#include "host_window.h"]=] [=[#include "host_window.h"
 #include "ui/menu_hotkey.hpp"]=])
+    replace_once(source [=[#include <SDL.h>]=] [=[#include <SDL.h>
+#include "input/sdl_gameplay_bindings.hpp"]=])
     replace_once(source [=[    if (!ui) return false;
     if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE &&]=] [=[    if (!ui) return false;
     if ((e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) &&
@@ -63,6 +65,114 @@ function(aria_adapt_runtime_menu)
         ImGui::GetIO().WantTextInput &&
         (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP)) return true;
     // A focused text field owns the keyboard.]=])
+    replace_once(source [=[#include "recomp_runtime_ui.h"]=]
+        [=[#include "recomp_runtime_ui.h"
+#include "recomp_runtime_ui_internal.h"]=])
+    replace_once(source [=[void runtime_imgui_render(Backend* b) {]=]
+        [=[bool aria_controls_active(const RecompRuntimeUi* ui) {
+    return recomp_runtime_ui_is_open(ui) && ui->in_section &&
+           ui->section_index < ui->section_count &&
+           std::strcmp(ui->sections[ui->section_index], "Controls") == 0;
+}
+
+void runtime_imgui_render(Backend* b) {]=])
+    replace_once(source [=[    ImGui_ImplSDLRenderer2_NewFrame();]=]
+        [=[    auto& controls_io = ImGui::GetIO();
+    const auto navigation = ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+    if (aria_controls_active(b->runtime_ui) && !aria::ui::controlCapture &&
+        (!b->controller || b->controls_pad_release == SDL_CONTROLLER_BUTTON_INVALID ||
+         !SDL_GameControllerGetButton(b->controller, b->controls_pad_release))) {
+        controls_io.ConfigFlags |= navigation;
+    } else {
+        controls_io.ConfigFlags &= ~navigation;
+    }
+    ImGui_ImplSDLRenderer2_NewFrame();]=])
+    replace_once(source [=[    RecompRuntimeUi* runtime_ui = nullptr;]=]
+        [=[    RecompRuntimeUi* runtime_ui = nullptr;
+    SDL_GameControllerButton controls_pad_release = SDL_CONTROLLER_BUTTON_INVALID;]=])
+    replace_once(source [=[        if (b->runtime_imgui_ready) {
+            ImGui::SetCurrentContext(b->runtime_imgui_context);
+            ImGui_ImplSDL2_ProcessEvent(&e);
+        }
+        if (runtime_ui_event(b->runtime_ui, e)) continue;]=]
+        [=[        if (aria_controls_active(b->runtime_ui)) {
+            const SDL_Event capture = aria::ui::controlCapture && e.type == SDL_MOUSEBUTTONDOWN
+                ? aria::input::WindowMouseCaptureEvent(e, b->renderer) : e;
+            if (aria::input::CaptureControlEvent(capture, b->controller ? b->controller_id : -1)) {
+                if (e.type == SDL_CONTROLLERBUTTONDOWN && b->controller && e.cbutton.which == b->controller_id)
+                    b->controls_pad_release = static_cast<SDL_GameControllerButton>(e.cbutton.button);
+                continue;
+            }
+        } else {
+            aria::ui::controlCapture.reset();
+        }
+        if (b->runtime_imgui_ready) {
+            ImGui::SetCurrentContext(b->runtime_imgui_context);
+            ImGui_ImplSDL2_ProcessEvent(&e);
+        }
+        if (aria_controls_active(b->runtime_ui)) {
+            const bool keyboard = e.type == SDL_KEYDOWN || e.type == SDL_KEYUP;
+            const bool gamepad = e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP;
+            if (keyboard && e.key.keysym.scancode != SDL_SCANCODE_ESCAPE &&
+                e.key.keysym.scancode != SDL_SCANCODE_F1) continue;
+            if (gamepad && e.cbutton.button != SDL_CONTROLLER_BUTTON_B &&
+                e.cbutton.button != SDL_CONTROLLER_BUTTON_GUIDE) continue;
+        }
+        if (runtime_ui_event(b->runtime_ui, e)) continue;]=])
+    replace_once(source [=[    const Uint8* ks = SDL_GetKeyboardState(nullptr);
+    uint16_t keys = 0x03FFu;  // all released
+    for (int bit = 0; bit < 10; ++bit) {
+        SDL_Scancode sc = b->bind_sc[bit];
+        if (sc != SDL_SCANCODE_UNKNOWN && ks[sc])
+            keys &= static_cast<uint16_t>(~(1u << bit));
+    }]=]
+        [=[    using namespace aria::input;
+    auto& controls = aria::config::ConfigSystem::Get().GetConfig().controls;
+    const auto legacy = DefaultGameplayBindings(b->bind_sc);
+    auto* controller = b->controller && SDL_GameControllerGetAttached(b->controller) ? b->controller : nullptr;
+#if defined(GBARECOMP_RUNTIME_UI)
+    if (aria_controls_active(b->runtime_ui)) {
+        ApplyControlsCommand(kDefaultBinds, controls.customized ? controls.gameplayBindings : legacy);
+        RefreshControlsPreview(controls.customized ? controls.gameplayBindings : legacy, controller);
+    } else {
+        aria::ui::controlCapture.reset();
+        aria::ui::controlsSaveFailed = false;
+    }
+#endif
+    const auto& bindings = controls.customized ? controls.gameplayBindings : legacy;
+    int keyboard_count = 0;
+    const Uint8* ks = SDL_GetKeyboardState(&keyboard_count);
+    const Uint32 mouse = SDL_GetMouseFocus() == b->window ? SDL_GetMouseState(nullptr, nullptr) : 0;
+    uint16_t keys = PollGameplayButtons(bindings, ks, keyboard_count, mouse, controller);
+    if (controller && controls.analogToDpad)
+        keys = ApplyAnalogDirections(keys, SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX),
+                                     SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTY),
+                                     controls.analogDeadzone);]=])
+    replace_once(source [=[    // SDL's standard controller vocabulary maps naturally to the ten GBA
+    // inputs. Keyboard and controller are additive so either can be used at
+    // any time, including while testing motion.
+    if (b->controller && SDL_GameControllerGetAttached(b->controller)) {
+        const struct {
+            int bit;
+            SDL_GameControllerButton button;
+        } pad_map[] = {
+            {0, SDL_CONTROLLER_BUTTON_A},
+            {1, SDL_CONTROLLER_BUTTON_B},
+            {2, SDL_CONTROLLER_BUTTON_BACK},
+            {3, SDL_CONTROLLER_BUTTON_START},
+            {4, SDL_CONTROLLER_BUTTON_DPAD_RIGHT},
+            {5, SDL_CONTROLLER_BUTTON_DPAD_LEFT},
+            {6, SDL_CONTROLLER_BUTTON_DPAD_UP},
+            {7, SDL_CONTROLLER_BUTTON_DPAD_DOWN},
+            {8, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER},
+            {9, SDL_CONTROLLER_BUTTON_LEFTSHOULDER},
+        };
+        for (const auto& binding : pad_map) {
+            if (SDL_GameControllerGetButton(b->controller, binding.button))
+                keys &= static_cast<uint16_t>(~(1u << binding.bit));
+        }
+    }
+]=] [=[]=])
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_host_window.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY gbarecomp_runtime
@@ -81,6 +191,7 @@ function(aria_adapt_ui_renderer target root)
     file(READ "${upstream}" source)
     replace_once(source [=[#include "launcher_theme.h"]=] [=[#include "launcher_theme.h"
 #include "ui/native_theme.hpp"
+#include "ui/gameplay_controls_panel.hpp"
 #include "ui/menu_search.hpp"
 #include <string>]=])
     replace_once(source [=[    LauncherTheme theme = launcher_theme_by_name(ui->config.theme);]=]
@@ -201,11 +312,37 @@ void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
         }]=])
     string(REPLACE "        static bool jump_to_result = false;\n" "" source "${source}")
     string(REPLACE "jump_to_result = true;" "aria_jump_to_result = true;" source "${source}")
+    # The wider pre-tab renderer needs click-to-enter for this interactive section.
+    # The F1 tab renderer already enters every clicked tab.
+    string(FIND "${source}" "if (enter_on_click) recomp_runtime_ui_enter_section(ui, index);" wide_sidebar)
+    if(NOT wide_sidebar EQUAL -1)
+        replace_once(source [=[            if (enter_on_click) recomp_runtime_ui_enter_section(ui, index);]=]
+            [=[            if (enter_on_click || std::strcmp(ui->sections[index], "Controls") == 0)
+                recomp_runtime_ui_enter_section(ui, index);]=])
+    endif()
+    replace_once(source [=[    const size_t count = recomp_runtime_ui_section_item_count(
+        ui, ui->section_index);]=] [=[    if (ui->in_section && std::strcmp(ui->sections[ui->section_index], "Controls") == 0) {
+        bool portuguese = false;
+        for (size_t section = 0; section < ui->section_count; ++section) {
+            for (size_t row = 0; row < recomp_runtime_ui_section_item_count(ui, section); ++row) {
+                const auto* item = recomp_runtime_ui_section_item(ui, section, row);
+                int value = 0;
+                if (item && item->key && std::strcmp(item->key, "display.menu_language") == 0 &&
+                    recomp_runtime_ui_current_value(ui, item, &value)) portuguese = value == 1;
+            }
+        }
+        aria::ui::DrawGameplayControlsPanel(portuguese);
+    }
+    const size_t count = recomp_runtime_ui_section_item_count(
+        ui, ui->section_index);]=])
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY ${target}
         PROPERTIES HEADER_FILE_ONLY TRUE)
     target_sources(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp")
     target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    if(MSVC)
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/utf-8>")
+    endif()
     message(STATUS "Aria native card renderer adapter enabled")
 endfunction()

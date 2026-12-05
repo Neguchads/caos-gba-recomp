@@ -79,6 +79,99 @@ void TestMalformedConfigIsTransactional() {
     std::remove(path.c_str());
 }
 
+void TestGameplayBindingEdits() {
+    using namespace aria::input;
+    GameplayBindings bindings;
+
+    assert(bindings.SetLegacy(BindingDevice::Keyboard, 0, 0, 29));
+    assert(bindings.SetLegacy(BindingDevice::Keyboard, 1, 1, 29));
+    assert(bindings.Get(BindingDevice::Keyboard, 0, 0) == 29);
+    assert(bindings.Set(BindingDevice::Keyboard, 2, 0, 29));
+    assert(bindings.Get(BindingDevice::Keyboard, 0, 0) == 0);
+    assert(bindings.Get(BindingDevice::Keyboard, 1, 1) == 0);
+    assert(bindings.Get(BindingDevice::Keyboard, 2, 0) == 29);
+
+    assert(bindings.Set(BindingDevice::Keyboard, 2, 1, 5));
+    assert(bindings.Set(BindingDevice::Mouse, 2, 1, 5));
+    assert(bindings.Set(BindingDevice::Gamepad, 9, 1, 21));
+    assert(!bindings.Set(BindingDevice::Keyboard, 2, 0, 512));
+    assert(!bindings.Set(BindingDevice::Mouse, 2, 1, 6));
+    assert(!bindings.Set(BindingDevice::Gamepad, 9, 1, 22));
+    assert(!bindings.Set(BindingDevice::Gamepad, 9, 1, -1));
+    assert(!bindings.Set(BindingDevice::Gamepad, 10, 0, 1));
+    assert(!bindings.Set(BindingDevice::Gamepad, 9, 2, 1));
+    assert(!bindings.Set(static_cast<BindingDevice>(-1), 0, 0, 1));
+    assert(bindings.Get(BindingDevice::Keyboard, 2, 0) == 29);
+    assert(bindings.Get(BindingDevice::Keyboard, 2, 1) == 5);
+    assert(bindings.Get(BindingDevice::Mouse, 2, 1) == 5);
+    assert(bindings.Get(BindingDevice::Gamepad, 9, 1) == 21);
+
+    assert(bindings.Set(BindingDevice::Keyboard, 2, 1, 0));
+    assert(bindings.Get(BindingDevice::Keyboard, 2, 1) == 0);
+    assert(bindings.Get(BindingDevice::Mouse, 2, 1) == 5);
+
+    bindings.Clear();
+    assert(bindings.Get(BindingDevice::Keyboard, 2, 0) == 0);
+    assert(bindings.Get(BindingDevice::Mouse, 2, 1) == 0);
+    assert(bindings.Get(BindingDevice::Gamepad, 9, 1) == 0);
+}
+
+void TestGameplayBindingPersistence() {
+    using aria::input::BindingDevice;
+    auto& cfg = aria::config::ConfigSystem::Get();
+    cfg.ResetToDefaults();
+    const std::string path = "test_gameplay_bindings.ini";
+    auto& controls = cfg.GetConfig().controls;
+
+    assert(!controls.customized);
+    controls.customized = true;
+    controls.analogToDpad = false;
+    controls.analogDeadzone = 0.35f;
+    assert(controls.gameplayBindings.Set(BindingDevice::Keyboard, 0, 0, 29));
+    assert(controls.gameplayBindings.Set(BindingDevice::Keyboard, 0, 1, 511));
+    assert(controls.gameplayBindings.SetLegacy(BindingDevice::Keyboard, 1, 0, 29));
+    assert(controls.gameplayBindings.Set(BindingDevice::Mouse, 2, 1, 5));
+    assert(controls.gameplayBindings.Set(BindingDevice::Gamepad, 9, 1, 21));
+    assert(cfg.SaveToFile(path));
+
+    cfg.ResetToDefaults();
+    assert(!controls.customized);
+    assert(cfg.LoadFromFile(path));
+    assert(controls.customized);
+    assert(!controls.analogToDpad);
+    assert(controls.analogDeadzone == 0.35f);
+    assert(controls.gameplayBindings.Get(BindingDevice::Keyboard, 0, 0) == 29);
+    assert(controls.gameplayBindings.Get(BindingDevice::Keyboard, 0, 1) == 511);
+    assert(controls.gameplayBindings.Get(BindingDevice::Keyboard, 1, 0) == 29);
+    assert(controls.gameplayBindings.Get(BindingDevice::Mouse, 2, 1) == 5);
+    assert(controls.gameplayBindings.Get(BindingDevice::Gamepad, 9, 1) == 21);
+
+    for (const char* bad : {"keyboard.a = 29", "keyboard.a = 29,",
+                            "keyboard.a = 29,512", "keyboard.a = 29,30,31",
+                            "mouse.right = 6,0", "gamepad.l = -1,0",
+                            "gamepad.l = 0,21junk"}) {
+        { std::ofstream out(path); out << "[GameplayBindings]\nmouse.select = 1,2\n" << bad << '\n'; }
+        assert(!cfg.LoadFromFile(path));
+        assert(controls.customized);
+        assert(controls.gameplayBindings.Get(BindingDevice::Mouse, 2, 0) == 0);
+        assert(controls.gameplayBindings.Get(BindingDevice::Mouse, 2, 1) == 5);
+    }
+
+    controls.gameplayBindings.Clear();
+    assert(cfg.SaveToFile(path));
+    cfg.ResetToDefaults();
+    assert(cfg.LoadFromFile(path));
+    assert(controls.customized);
+    assert(controls.gameplayBindings.Get(BindingDevice::Keyboard, 0, 0) == 0);
+
+    // Absence of the binding section selects the legacy host mapping.
+    { std::ofstream out(path); out << "[Controls]\nanalogDeadzone = 0.25\n"; }
+    assert(cfg.LoadFromFile(path));
+    assert(!controls.customized);
+    assert(controls.analogDeadzone == 0.25f);
+    std::remove(path.c_str());
+}
+
 void TestConfigAtomicReplacement() {
     namespace fs = std::filesystem;
     auto& cfg = aria::config::ConfigSystem::Get();
@@ -109,6 +202,8 @@ int main() {
     TestDefaultConfig();
     TestConfigSaveLoadRoundtrip();
     TestMalformedConfigIsTransactional();
+    TestGameplayBindingEdits();
+    TestGameplayBindingPersistence();
     TestConfigAtomicReplacement();
     std::cout << "--- All ConfigSystem Tests Passed! ---\n";
     return 0;

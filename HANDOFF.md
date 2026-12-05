@@ -61,3 +61,11 @@ PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs su
 ## Workspace synchronization handoff — 2026-12-03
 
 The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow setup is recorded in PRs #19 and #22, with the README-only verification in PR #21. The development workflow change is tracked in PR #20. Resume the F1 slice in PR #17 after the governance changes integrate.
+
+### Controls checkpoint - 2026-12-05
+
+Feature branch: feature/cdos-controls from development 1cf96c3. This slice edits the runtime Controls panel. Existing keybinds.ini mappings remain in force until the player customizes a binding, and Restore Defaults resumes inherited launcher/default bindings. Esc or Guide cancels capture. The mouse target uses window coordinates under SDL logical scaling. The left stick remains opt-in to preserve legacy gameplay.
+
+Windows Release built. 14 project CTest checks and 26 Python checks passed. ControlsRuntimeTest exercised keyboard and all mouse button numbers, virtual gamepad state, binding conflicts, rollback, clearing, and a software SDL renderer scaled 3x. NativeMenuTest exercised the actual rendered capture target. A real game window showed the table and saved a secondary keyboard key to the work profile. Desktop automation stopped before the corrected mouse path was repeated interactively. The exact input paths are covered by the SDL test. Still exercise mouse capture and a physical gamepad in the final owner playtest.
+
+Resume with git status on feature/cdos-controls and inspect the independent controls PR, including exact-head CI. Integrate this slice after F1. Graphics work follows controls.

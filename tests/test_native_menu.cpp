@@ -17,13 +17,25 @@ int write(void* context, const RecompRuntimeUiItem*, int value) {
     *static_cast<int*>(context) = value;
     return 1;
 }
-void render(float width, float height) {
+void render(float width, float height, aria::ui::MenuInputFamily padFamily) {
     static const RecompRuntimeUiItem items[] = {
         {"system.state_slot", "Assist Tools", "State slot",
          "State slot fixture", RECOMP_RUNTIME_UI_INT, 1, 10, 1, nullptr, 0, nullptr},
         {"aria.sram.path", "System", "SRAM file path",
          "Enter the path of a 32 KiB .sav. Export needs a new file.",
          RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
+        {"test.extra1", "System", "First extra card",
+         "Extra settings to force the Home list to scroll.",
+         RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+        {"test.extra2", "System", "Second extra card",
+         "Extra settings to force the Home list to scroll.",
+         RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+        {"test.extra3", "System", "Third extra card",
+         "Extra settings to force the Home list to scroll.",
+         RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+        {"test.extra4", "System", "Last extra card",
+         "Extra settings to force the Home list to scroll.",
+         RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
         {"test.toggle", "Gameplay & QoL", "Quick loadout presets",
          "A longer description that must fit the card at small desktop sizes.",
          RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
@@ -53,7 +65,7 @@ void render(float width, float height) {
     assert(recomp_runtime_ui_section_item_count(ui, 5) == 0);
     recomp_runtime_ui_open(ui);
     assert(recomp_runtime_ui_is_open(ui));
-    assert(recomp_runtime_ui_section_item_count(ui, 0) == 3);
+    assert(recomp_runtime_ui_section_item_count(ui, 0) == 7);
     recomp_runtime_ui_enter_section(ui, 0);
     recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_DOWN, 1, 0);
     recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_RIGHT, 1, 0);
@@ -84,6 +96,8 @@ void render(float width, float height) {
             ui->editing_text = 0;
         }
         aria::ui::menuInputFamily = families[tab % 4];
+        aria::ui::gameplayPadFamily = padFamily;
+        aria::ui::gameplayKeyNames[0] = "Space";
         ImGui::NewFrame();
         recomp_runtime_ui_render_imgui(ui);
         auto* window = ImGui::FindWindowByName("##recomp-runtime-ui");
@@ -91,6 +105,31 @@ void render(float width, float height) {
         assert(window->Size.x <= width && window->Size.y <= height);
         ImGui::Render();
         assert(ImGui::GetDrawData()->CmdListsCount > 0);
+    }
+    if (height == 320) {
+        recomp_runtime_ui_enter_section(ui, 0);
+        const auto draw_cards = [&] {
+            ImGui::NewFrame();
+            recomp_runtime_ui_render_imgui(ui);
+            auto* parent = ImGui::FindWindowByName("##recomp-runtime-ui");
+            assert(parent && parent->DC.ChildWindows.Size == 1);
+            auto* cards = parent->DC.ChildWindows[0];
+            ImGui::Render();
+            return cards;
+        };
+        const auto* cards = draw_cards();
+        cards = draw_cards();
+        const float scroll_before_navigation = cards->Scroll.y;
+
+        io.AddMousePosEvent(cards->Pos.x + 25, cards->Pos.y + 27);
+        draw_cards();
+        // Up wraps to the offscreen last card while the pointer stays over
+        // the first card. The model selection must win and scroll into view.
+        recomp_runtime_ui_handle_input(ui, RECOMP_RUNTIME_UI_INPUT_UP, 1, 0);
+        draw_cards();
+        cards = draw_cards();
+        assert(ui->row_index == 6);
+        assert(cards->Scroll.y > scroll_before_navigation);
     }
     recomp_runtime_ui_close(ui);
     assert(!recomp_runtime_ui_is_open(ui));
@@ -103,6 +142,8 @@ int main() {
     using aria::ui::MenuText;
     assert(std::string_view(MenuText(false, "Resume")) == "Resume");
     assert(std::string_view(MenuText(true, "Resume")) == "Retomar");
+    assert(std::string_view(MenuText(true, "Show FPS")) == "Exibir FPS");
+    assert(std::string_view(MenuText(true, "Jump")) == "Pular");
     assert(std::string_view(MenuText(true, "Unknown")) == "Unknown");
     assert(MenuText(true, nullptr) == nullptr);
     auto theme = launcher_theme_gba();
@@ -112,8 +153,9 @@ int main() {
     assert(theme.accent2.b > theme.accent2.r && theme.radius_sm == 4);
     aria::ui::ApplyNativeMenuTheme(theme, 2);
     assert(theme.text.r == 1 && theme.background.r < .02f);
-    render(480, 320);
-    render(640, 480);
-    render(960, 640);
-    render(1920, 1080);
+    using aria::ui::MenuInputFamily;
+    render(480, 320, MenuInputFamily::Xbox);
+    render(640, 480, MenuInputFamily::PlayStation);
+    render(960, 640, MenuInputFamily::Nintendo);
+    render(1920, 1080, MenuInputFamily::Xbox);
 }

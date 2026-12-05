@@ -17,9 +17,11 @@ Game text localization is deferred until a compatible local translation mod is i
 
 ## Delivery status
 
+Implementation and review order: 1, 3, 2, 5, 4, 6. Finish the implementation and available automated verification of each slice before starting the next. Keep owner-run device and gameplay checks in the PR and collect them at the end.
+
 | Slice | Branch | Pull request | State |
 |---|---|---|---|
-| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | Draft, acceptance in progress |
+| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | PT-BR catalog, gameplay glyphs, card scrolling and text-event handling verified. Slot restore observed in a real window. Owner checks pending for physical input, focus/audio, and in-game RAM writes. |
 | 2 | `feature/cdos-sdlgpu` | Pending implementation | Planned |
 | 3 | `feature/cdos-controls` | Pending implementation | Planned |
 | 4 | `feature/cdos-mods` | Pending implementation | Planned |

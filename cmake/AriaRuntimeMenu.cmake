@@ -23,6 +23,7 @@ function(aria_adapt_runtime_menu)
     file(READ "${upstream}" source)
     replace_once(source [=[#include "host_window.h"]=] [=[#include "host_window.h"
 #include "ui/menu_hotkey.hpp"
+#include "ui/menu_search.hpp"
 #include "ui/menu_input_family.hpp"
 #include "ui/screenshot.hpp"
 #include "ui/focus_settings.hpp"
@@ -36,6 +37,7 @@ function(aria_adapt_runtime_menu)
             (mods & KMOD_CTRL) != 0, (mods & KMOD_SHIFT) != 0,
             (mods & KMOD_ALT) != 0, (mods & KMOD_GUI) != 0);
         if (action == aria::ui::F1Action::ToggleMenu) {
+            aria::ui::menuSearchQuery[0] = 0;
             if (recomp_runtime_ui_is_open(ui)) recomp_runtime_ui_close(ui);
             else recomp_runtime_ui_open(ui);
             return true;
@@ -63,28 +65,70 @@ function(aria_adapt_runtime_menu)
             } else if (sym >= SDLK_F2 && sym <= SDLK_F9) {
                 int slot = static_cast<int>(sym - SDLK_F1) + 1;]=])
     replace_once(source [=[bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {]=]
-        [=[bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
+        [=[aria::ui::MenuInputFamily aria_pad_family(SDL_GameController* controller) {
     using aria::ui::MenuInputFamily;
-    if (e.type == SDL_KEYDOWN || e.type == SDL_MOUSEBUTTONDOWN)
-        aria::ui::menuInputFamily = MenuInputFamily::Keyboard;
-    if (e.type == SDL_CONTROLLERBUTTONDOWN) {
-        aria::ui::menuInputFamily = MenuInputFamily::Xbox;
 #if SDL_VERSION_ATLEAST(2, 0, 14)
-        if (auto* controller = SDL_GameControllerFromInstanceID(e.cbutton.which)) {
-            switch (SDL_GameControllerGetType(controller)) {
-                case SDL_CONTROLLER_TYPE_PS4:
-                case SDL_CONTROLLER_TYPE_PS5:
-                    aria::ui::menuInputFamily = MenuInputFamily::PlayStation;
-                    break;
-                case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:
-                    aria::ui::menuInputFamily = MenuInputFamily::Nintendo;
-                    break;
-                default: break;
-            }
+    if (controller) {
+        switch (SDL_GameControllerGetType(controller)) {
+            case SDL_CONTROLLER_TYPE_PS4:
+            case SDL_CONTROLLER_TYPE_PS5: return MenuInputFamily::PlayStation;
+            case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO: return MenuInputFamily::Nintendo;
+            default: break;
         }
+    }
 #endif
+    return MenuInputFamily::Xbox;
+}
+
+bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
+    if (e.type == SDL_KEYDOWN || e.type == SDL_MOUSEBUTTONDOWN)
+        aria::ui::menuInputFamily = aria::ui::MenuInputFamily::Keyboard;
+    if (e.type == SDL_CONTROLLERBUTTONDOWN)
+        aria::ui::menuInputFamily =
+            aria_pad_family(SDL_GameControllerFromInstanceID(e.cbutton.which));]=])
+    replace_once(source [=[    // Build the GBA KEYINPUT value from current keyboard state]=]
+        [=[#if defined(GBARECOMP_RUNTIME_UI)
+    if (b->runtime_ui && recomp_runtime_ui_is_open(b->runtime_ui)) {
+        for (size_t bit = 0; bit < aria::ui::gameplayKeyNames.size(); ++bit)
+            aria::ui::gameplayKeyNames[bit] = SDL_GetScancodeName(b->bind_sc[bit]);
+        aria::ui::gameplayPadFamily = aria_pad_family(b->controller);
+#ifdef SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS
+        aria::ui::nintendoPadUsesLabels =
+            SDL_GetHintBoolean(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, SDL_TRUE);
+#endif
+    }
+#endif
+    // Build the GBA KEYINPUT value from current keyboard state]=])
+    replace_once(source [=[#include "recomp_runtime_ui.h"]=]
+        [=[#include "recomp_runtime_ui.h"
+#include "recomp_runtime_ui_internal.h"]=])
+    replace_once(source [=[    if (recomp_runtime_ui_wants_text_input(ui)) return true;]=]
+        [=[    if (recomp_runtime_ui_wants_text_input(ui)) {
+        if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) return true;
+        if (e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP) {
+            if (e.cbutton.button == SDL_CONTROLLER_BUTTON_B && e.type == SDL_CONTROLLERBUTTONDOWN)
+                ui->editing_text = 0;
+            if (e.cbutton.button != SDL_CONTROLLER_BUTTON_GUIDE) return true;
+        }
     }]=])
-    replace_once(source [=[    // A focused text field owns the keyboard.]=] [=[    // Search text owns keyboard events, not the game or menu navigation.
+    replace_once(source [=[    // A focused text field owns the keyboard.]=] [=[    // The search view hides the ordinary cards. Its input must never
+    // activate the action behind the visible results.
+    if (recomp_runtime_ui_is_open(ui)) {
+        using aria::ui::SearchNavigation;
+        const bool keyboard = e.type == SDL_KEYDOWN || e.type == SDL_KEYUP;
+        const bool pad = e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP;
+        const bool guide = pad && e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE;
+        if (guide && e.type == SDL_CONTROLLERBUTTONDOWN) aria::ui::menuSearchQuery[0] = 0;
+        if (keyboard || (pad && !guide)) {
+            const bool back = (e.type == SDL_KEYDOWN && !e.key.repeat &&
+                               e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) ||
+                              (e.type == SDL_CONTROLLERBUTTONDOWN &&
+                               e.cbutton.button == SDL_CONTROLLER_BUTTON_B);
+            if (aria::ui::ConsumeSearchNavigation(aria::ui::menuSearchQuery,
+                    back ? SearchNavigation::Back : SearchNavigation::Card)) return true;
+        }
+    }
+    // Search text owns keyboard events, not the game or menu navigation.
     if (recomp_runtime_ui_is_open(ui) && ImGui::GetCurrentContext() &&
         ImGui::GetIO().WantTextInput &&
         (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP)) return true;
@@ -207,6 +251,8 @@ const char* aria_text(const char* text) {
             const char* localized = aria_text(value);
             if (localized != value) std::snprintf(value, sizeof(value), "%s", localized);
         }]=])
+    replace_once(source [=[buf[0] ? buf : "(not set)"]=]
+        [=[buf[0] ? buf : aria_text("(not set)")]=])
     replace_once(source [=[ImGui::TextUnformatted(ui->status);]=]
         [=[ImGui::TextUnformatted(aria_text(ui->status));]=])
     replace_once(source [=[const char *close_label = "Resume";]=]
@@ -236,10 +282,14 @@ const char* aria_text(const char* text) {
             ? ImGui::CalcTextSize(aria_text(item->description), nullptr, false, description_width).y : 0.0f;
         const bool active_text = item->type == RECOMP_RUNTIME_UI_TEXT &&
             ui->editing_text && selected;
+        const float step_height = touch_friendly
+            ? std::max(28.0f, ImGui::GetFrameHeight()) : ImGui::GetFrameHeight();
+        const float header_height = item->type == RECOMP_RUNTIME_UI_INT
+            ? step_height : ImGui::GetTextLineHeight();
         const float text_field_space = active_text
             ? ImGui::GetFrameHeight() + theme.spacing_sm : 0.0f;
         const float row_h = std::max(theme.row_height,
-            2 * theme.spacing_sm + ImGui::GetTextLineHeight() + 2 + description_height)
+            2 * theme.spacing_sm + header_height + 2 + description_height)
             + text_field_space;
         ImDrawList* card_draw = ImGui::GetWindowDrawList();
         const ImVec2 card_end(start.x + available, start.y + row_h);
@@ -256,13 +306,19 @@ const char* aria_text(const char* text) {
                             start.y + theme.spacing_sm),
                       label_color, aria_text(item->label ? item->label : ""));
         draw->PopClipRect();]=])
+    replace_once(source [=[            const float button_h = touch_friendly
+                ? std::max(ImGui::GetFrameHeight(), row_h * 0.72f)
+                : ImGui::GetFrameHeight();]=]
+        [=[            const float button_h = step_height;]=])
+    replace_once(source [=[start.y + (row_h - button_h) * 0.5f]=]
+        [=[start.y + theme.spacing_sm]=])
     replace_once(source [=[            draw->AddText(ImVec2(start.x + theme.spacing_md,
                                 start.y + theme.spacing_sm +
                                     ImGui::GetTextLineHeight() + 2.0f),
                           u32(theme.text_muted), item->description);]=] [=[            draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
                           ImVec2(start.x + theme.spacing_md,
                                 start.y + theme.spacing_sm +
-                                    ImGui::GetTextLineHeight() + 2.0f),
+                                    header_height + 2.0f),
                           u32(theme.text_muted), aria_text(item->description), nullptr, description_width);]=])
     replace_once(source [=[            const float field_w = touch_friendly
                 ? std::clamp((end.x - start.x) * 0.42f, 240.0f, 520.0f)
@@ -283,21 +339,25 @@ const char* aria_text(const char* text) {
                                  ImGui::GetStyle().WindowPadding.x - subtitle_w);
             ImGui::TextDisabled("%s", ui->config.subtitle);]=] [=[            if (wide) {
                 ImGui::SameLine();
-                const float subtitle_w = ImGui::CalcTextSize(ui->config.subtitle).x;
+                const float subtitle_w = ImGui::CalcTextSize(aria_text(ui->config.subtitle)).x;
                 ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowWidth() -
                                      ImGui::GetStyle().WindowPadding.x - subtitle_w));
             }
-            ImGui::TextDisabled("%s", ui->config.subtitle);]=])
+            ImGui::TextDisabled("%s", aria_text(ui->config.subtitle));]=])
     replace_once(source [=[        const float content_h = ImGui::GetContentRegionAvail().y - footer_h;]=]
         [=[        const float content_h = std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_h);]=])
     replace_once(source [=[    if (ImGui::Begin("##recomp-runtime-ui", nullptr, flags)) {]=]
         [=[    if (ImGui::Begin("##recomp-runtime-ui", nullptr, flags)) {
-        static char search[96] = {};
-        static bool jump_to_result = false;]=])
+        auto& search = aria::ui::menuSearchQuery;
+        static bool jump_to_result = false;
+        static const RecompRuntimeUi* previous_ui = nullptr;
+        static size_t previous_section = 0;
+        static size_t previous_row = 0;
+        static bool previously_in_section = false;]=])
     replace_once(source [=[        const float close_h = touch_friendly]=] [=[        ImGui::SetNextItemWidth(-1);
         ImGui::InputTextWithHint("##aria-search", aria_text("Search settings..."), search, sizeof(search));
         if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape)) search[0] = 0;
-        const bool searching = aria::ui::MenuSearchMatch(search, search);
+        const bool searching = aria::ui::MenuSearchActive(search);
         const float close_h = touch_friendly]=])
     replace_once(source [=[        if (wide) {
             const float sidebar_w]=] [=[        if (searching) {
@@ -312,7 +372,8 @@ const char* aria_text(const char* text) {
                     std::string label = std::string(aria_text(ui->sections[section])) + " / " +
                         aria_text(item->label ? item->label : "");
                     const std::string hay = label + " " + (item->key ? item->key : "") +
-                        " " + (item->description ? item->description : "");
+                        " " + (item->description ? std::string(aria_text(item->description)) +
+                            " " + item->description : "");
                     if (!aria::ui::MenuSearchMatch(hay, search)) continue;
                     ++matches;
                     ImGui::PushID(static_cast<int>(section));
@@ -369,30 +430,52 @@ const char* aria_text(const char* text) {
     string(CONCAT source "${before_views}" [=[        } else {
             draw_sections(ui, wide ? 4 : 2);
             const float items_h = std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_h);
+            const bool section_changed = previous_ui != ui || previous_section != ui->section_index;
+            const bool reveal_selection = jump_to_result || (ui->in_section &&
+                (section_changed || !previously_in_section || previous_row != ui->row_index));
+            if (section_changed && !reveal_selection) ImGui::SetNextWindowScroll(ImVec2(0, 0));
             ImGui::BeginChild("##aria-tab-cards", ImVec2(0, items_h), true);
-            draw_items(ui, theme, touch_friendly);
+            if (std::strcmp(ui->sections[ui->section_index], "Controls") == 0 &&
+                ImGui::BeginTable("##aria-gameplay-bindings", 3, ImGuiTableFlags_RowBg)) {
+                ImGui::TableSetupColumn(aria_text("Action"));
+                ImGui::TableSetupColumn(aria_text("Keyboard"));
+                ImGui::TableSetupColumn(aria_text("Gamepad"));
+                ImGui::TableHeadersRow();
+                for (size_t bit = 0; bit < aria::ui::gameplayActionNames.size(); ++bit) {
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::TextUnformatted(aria_text(aria::ui::gameplayActionNames[bit]));
+                    ImGui::TableSetColumnIndex(1);
+                    const auto& key = aria::ui::gameplayKeyNames[bit];
+                    aria::ui::DrawInputGlyph(aria::ui::GlyphShape::Key,
+                        key.empty() ? aria_text("Unbound") : key.c_str());
+                    ImGui::TableSetColumnIndex(2);
+                    aria::ui::DrawGameplayPadGlyph(aria::ui::gameplayPadFamily, bit);
+                }
+                ImGui::EndTable();
+            }
+            draw_items(ui, theme, touch_friendly, reveal_selection, jump_to_result);
             ImGui::EndChild();
+            previous_ui = ui;
+            previous_section = ui->section_index;
+            previous_row = ui->row_index;
+            previously_in_section = ui->in_section != 0;
+            jump_to_result = false;
         }
 
 ]=] "${after_views}")
-    # The result selection is retained by the upstream model. Scroll the
-    # selected row into view on the next normal draw without activating it.
     replace_once(source [=[void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
-                bool touch_friendly) {]=] [=[static bool aria_jump_to_result = false;
-void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
-                bool touch_friendly) {]=])
+                bool touch_friendly) {]=] [=[void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
+                bool touch_friendly, bool reveal_selection, bool center_result) {]=])
     replace_once(source [=[        if (ImGui::IsItemHovered()) {
             ui->row_index = index;
             ui->in_section = 1;
-        }]=] [=[        if (aria_jump_to_result && selected) {
-            ImGui::SetScrollHereY(0.5f);
-            aria_jump_to_result = false;
-        } else if (!aria_jump_to_result && ImGui::IsItemHovered()) {
-            ui->row_index = index;
-            ui->in_section = 1;
+        }]=] [=[        if (reveal_selection && selected) {
+            const auto* list = ImGui::GetWindowDrawList();
+            if (center_result || ImGui::GetItemRectMin().y < list->GetClipRectMin().y ||
+                ImGui::GetItemRectMax().y > list->GetClipRectMax().y)
+                ImGui::SetScrollHereY(0.5f);
         }]=])
-    string(REPLACE "        static bool jump_to_result = false;\n" "" source "${source}")
-    string(REPLACE "jump_to_result = true;" "aria_jump_to_result = true;" source "${source}")
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY ${target}

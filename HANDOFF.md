@@ -81,3 +81,19 @@ PR tracking update on 2026-12-03. [PR #17](https://github.com/Neguchads/caos-gba
 Governance PR #18 merged into development at 6a339aff after all nine checks passed. PR #17 was updated from that base and stays a draft for slice 1. The next update should record fresh acceptance evidence for this slice before any graphics work starts.
 
 Repository organization PR #20 merged into development at 1cf96c3 after all nine checks passed. The F1 topic now includes that base. Publication scope was verified on PR #21 and is required for master. The active slice and its acceptance criteria remain in the parity roadmap.
+
+### Local F1 checkpoint - 2026-12-05
+
+Branch `feature/cdos-f1-menu` at `de264de`, based on development `1cf96c3`. The local diff updates the menu adapter, PT-BR dictionary, glyph drawing, and the native menu smoke test. Controls previews the ten GBA inputs using the host's effective keyboard scancodes and the detected gamepad family, with Xbox labels as fallback. Remapping remains in slice 3. A window check exposed stepper buttons covering the slot description. The candidate aligns the buttons with the card title.
+
+Windows MinGW Release with the existing AOT corpus built successfully. All 43 CTest cases and 26 Windows Python 3.12 tests passed. The workspace audit passed. A real window with an isolated profile displayed the PT-BR Home and Controls tabs before the stepper layout fix. Desktop automation stopped before the revised visual run and physical input checks. The scenario runner still fails at step 0 with `frame progress mismatch` on a 60-frame batch. CMake reports the BIOS dispatch stub. The runner and BIOS build changes remain in slice 6.
+
+Resume with `git status --short --branch` and `git diff`. From the project root in the GBA toolchain environment, run `python scripts/launch_profile.py --exe .local-build/aria_recomp.exe --rom <local-USA-ROM> --disposable`. Check physical-controller navigation, the slot card layout and restore, focus pause/mute, and the bounded RAM editor in gameplay. Integrate F1 before opening the dependent SDL3 topic from development.
+
+### F1 review and verification - 2026-12-05
+
+Independent review identified offscreen keyboard/controller selection and text editing swallowing window and hotplug events. The F1 adapter now scrolls on model navigation, leaves selection alone on pointer hover, forwards non-input events during text editing, and can cancel that edit with the controller back button.
+
+The revised MinGW Release build presented 30 frames in a native window. The full CTest suite passed 43/43, Python discovery passed 26/26, and the GBA workspace audit passed after moving known disposable QA saves under backups with SHA-256. The native renderer test exercises offscreen navigation with a stationary pointer. On the preceding UI build, the slot card displayed its description without overlap and a slot saved on the title screen restored from intro mode 7 to title mode 1. Owner checks at the end: physical controller, focus pause/mute, and a bounded EWRAM write during gameplay.
+
+Delivery order is 1, 3, 2, 5, 4, 6. Use PR #17 for F1. Continue on feature/cdos-controls after the F1 PR is updated with review and current evidence.

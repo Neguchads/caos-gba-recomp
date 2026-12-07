@@ -105,3 +105,6 @@ Branch `feature/cdos-f1-menu`, commit `e5be2fc`, PR #17 remains open as draft. T
 Local Release build passed with `. 'G:\Recomps e Mods\Nintendo\GBA\compiladores\env-gba.ps1' -Quiet; cmake --build .local-build --target aria_recomp --parallel 6`. No automated tests or in-window visual preview were run for this visual change. Owner visual inspection remains for the final playtest. Latest PR checks observed after push were still pending on Windows.
 
 Resume with `git status --short --branch`. The local preview executable is `.local-build/aria_recomp.exe`. Keep PR #17 open until the owner completes the combined F1 checks. Continue in the agreed order only after slice 1 reaches that gate.
+## F1 visual port CI follow-up - 2026-12-07
+
+The first Windows synthetic-link job compiled the executable and found that `NativeMenuTest` still expected the former red-biased accent. Commit `6bb8d9c` updates the existing assertion to the CDOS cyan focus accent and crimson primary accent. All nine required PR #17 checks passed on that head. The PR stays in draft pending owner visual inspection and the remaining final F1 playtest. No local automated tests were run for the appearance update.

@@ -90,7 +90,8 @@ const char* const kDisplayFilterChoices[] = {
     "CRT Aperture Grille",
 };
 
-const char* const kMenuThemes[] = {"Gothic", "Tech / Cyan", "High contrast"};
+const char* const kMenuThemes[] = {
+    "CDOS / Blue & Crimson", "Tech / Cyan", "High contrast"};
 const char* const kLanguages[] = {"English", "Português (Brasil)"};
 const RecompRuntimeUiItem kItems[] = {
     {"cheats.profile_normal", "Assist & Cheats", "Normal gameplay",

@@ -108,7 +108,7 @@ inline const char* MenuText(bool portuguese, const char* english) {
         {"Game Boy Advance runtime settings", "Configurações do Game Boy Advance"},
         {"Menu theme", "Tema do menu"},
         {"Live appearance of F1 settings; saved per profile.", "Ajuste a aparência do menu F1. A escolha é salva por perfil."},
-        {"Gothic", "Gótico"},
+        {"CDOS / Blue & Crimson", "CDOS / Azul e Carmesim"},
         {"Tech / Cyan", "Tecnológico / Ciano"},
         {"High contrast", "Alto contraste"},
         {"Location diagnostics", "Diagnóstico de localização"},

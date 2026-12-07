@@ -274,6 +274,45 @@ const char* aria_text(const char* text) {
     }
     aria_menu_portuguese = language == 1;
     aria::ui::ApplyNativeMenuTheme(theme, theme_variant);]=])
+    replace_once(source [=[    const float margin = touch_friendly
+        ? std::max(20.0f, short_axis * 0.025f)
+        : 24.0f;
+    const float max_width = touch_friendly ? display.x : 780.0f;
+    const float max_height = touch_friendly ? display.y : 680.0f;
+    const float width = display.x - margin * 2.0f < max_width
+                            ? display.x - margin * 2.0f
+                            : max_width;
+    const float height = display.y - margin * 2.0f < max_height
+                             ? display.y - margin * 2.0f
+                             : max_height;]=]
+        [=[    const float margin_x = touch_friendly
+        ? std::max(20.0f, short_axis * 0.025f)
+        : (theme_variant == 0 ? std::max(16.0f, display.x * 0.04f) : 24.0f);
+    const float margin_y = touch_friendly
+        ? std::max(20.0f, short_axis * 0.025f)
+        : (theme_variant == 0 ? std::max(16.0f, display.y * 0.04f) : 24.0f);
+    const float max_width = touch_friendly ? display.x
+                                           : (theme_variant == 0 ? 1120.0f : 780.0f);
+    const float max_height = touch_friendly ? display.y
+                                            : (theme_variant == 0 ? 760.0f : 680.0f);
+    const float width = std::min(max_width,
+                                 std::max(1.0f, display.x - margin_x * 2.0f));
+    const float height = std::min(max_height,
+                                  std::max(1.0f, display.y - margin_y * 2.0f));]=])
+    replace_once(source [=[        ImGui::PushStyleColor(ImGuiCol_Text, col(theme.accent2));
+        ImGui::TextUnformatted(ui->config.title ? ui->config.title : "Settings");]=]
+        [=[        ImGui::PushStyleColor(ImGuiCol_Text,
+            col(theme_variant == 0 ? theme.accent : theme.accent2));
+        ImGui::TextUnformatted(ui->config.title ? ui->config.title : "Settings");]=])
+    replace_once(source [=[    push_runtime_style(theme, touch_friendly);]=]
+        [=[    push_runtime_style(theme, touch_friendly);
+    const bool aria_dawn_style =
+        aria::ui::PushDawnOfSorrowMenuStyle(theme_variant, theme);]=])
+    replace_once(source [=[    ImGui::End();
+    pop_runtime_style();]=]
+        [=[    ImGui::End();
+    aria::ui::PopDawnOfSorrowMenuStyle(aria_dawn_style);
+    pop_runtime_style();]=])
     replace_once(source [=[        const float row_h = item->description && item->description[0]
                                 ? theme.row_height + theme.spacing_sm
                                 : theme.row_height;]=] [=[        const float available = std::max(1.0f, ImGui::GetContentRegionAvail().x);
@@ -353,7 +392,9 @@ const char* aria_text(const char* text) {
         static const RecompRuntimeUi* previous_ui = nullptr;
         static size_t previous_section = 0;
         static size_t previous_row = 0;
-        static bool previously_in_section = false;]=])
+        static bool previously_in_section = false;
+        static bool previous_wide = false;
+        static int previous_theme_variant = -1;]=])
     replace_once(source [=[        const float close_h = touch_friendly]=] [=[        ImGui::SetNextItemWidth(-1);
         ImGui::InputTextWithHint("##aria-search", aria_text("Search settings..."), search, sizeof(search));
         if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape)) search[0] = 0;
@@ -428,13 +469,39 @@ const char* aria_text(const char* text) {
     string(SUBSTRING "${source}" 0 ${views_start} before_views)
     string(SUBSTRING "${source}" ${views_end} -1 after_views)
     string(CONCAT source "${before_views}" [=[        } else {
-            draw_sections(ui, wide ? 4 : 2);
+            if (wide) {
+                const float sidebar_w = std::clamp(width * 0.23f, 148.0f, 220.0f);
+                ImGui::BeginChild("##aria-sidebar", ImVec2(sidebar_w, content_h), true);
+                for (size_t section = 0; section < ui->section_count; ++section) {
+                    ImGui::PushID(static_cast<int>(section));
+                    const bool selected = section == ui->section_index;
+                    if (selected) {
+                        ImGui::PushStyleColor(ImGuiCol_Button,
+                                              ImVec4(.76f,.17f,.24f,.95f));
+                    }
+                    const bool clicked = ImGui::Button(
+                        aria_text(ui->sections[section]), ImVec2(-1.0f, 36.0f));
+                    if (selected) ImGui::PopStyleColor();
+                    if (clicked) {
+                        ui->section_index = section;
+                        recomp_runtime_ui_enter_section(ui, section);
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndChild();
+                ImGui::SameLine();
+            } else {
+                draw_sections(ui, 2);
+            }
             const float items_h = std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_h);
             const bool section_changed = previous_ui != ui || previous_section != ui->section_index;
-            const bool reveal_selection = jump_to_result || (ui->in_section &&
+            const bool layout_changed = previous_ui == ui &&
+                (previous_wide != wide || previous_theme_variant != theme_variant);
+            const bool reveal_selection = jump_to_result || layout_changed || (ui->in_section &&
                 (section_changed || !previously_in_section || previous_row != ui->row_index));
             if (section_changed && !reveal_selection) ImGui::SetNextWindowScroll(ImVec2(0, 0));
-            ImGui::BeginChild("##aria-tab-cards", ImVec2(0, items_h), true);
+            ImGui::BeginChild(wide ? "##aria-tab-content" : "##aria-tab-cards",
+                              ImVec2(0, items_h), true);
             if (std::strcmp(ui->sections[ui->section_index], "Controls") == 0 &&
                 ImGui::BeginTable("##aria-gameplay-bindings", 3, ImGuiTableFlags_RowBg)) {
                 ImGui::TableSetupColumn(aria_text("Action"));
@@ -460,6 +527,8 @@ const char* aria_text(const char* text) {
             previous_section = ui->section_index;
             previous_row = ui->row_index;
             previously_in_section = ui->in_section != 0;
+            previous_wide = wide;
+            previous_theme_variant = theme_variant;
             jump_to_result = false;
         }
 

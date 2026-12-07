@@ -97,3 +97,11 @@ Independent review identified offscreen keyboard/controller selection and text e
 The revised MinGW Release build presented 30 frames in a native window. The full CTest suite passed 43/43, Python discovery passed 26/26, and the GBA workspace audit passed after moving known disposable QA saves under backups with SHA-256. The native renderer test exercises offscreen navigation with a stationary pointer. On the preceding UI build, the slot card displayed its description without overlap and a slot saved on the title screen restored from intro mode 7 to title mode 1. Owner checks at the end: physical controller, focus pause/mute, and a bounded EWRAM write during gameplay.
 
 Delivery order is 1, 3, 2, 5, 4, 6. Use PR #17 for F1. Continue on feature/cdos-controls after the F1 PR is updated with review and current evidence.
+
+## CDOS visual port into GBA F1 - 2026-12-07
+
+Branch `feature/cdos-f1-menu`, commit `e5be2fc`, PR #17 remains open as draft. The default F1 theme now uses the CDOS navy, cyan and crimson palette, matching ImGui control colors and radii, a wider responsive window, and a left sidebar at wide sizes. Narrow windows retain the compact tab grid. The other theme variants retain their earlier tokens. Static review found no remaining issues.
+
+Local Release build passed with `. 'G:\Recomps e Mods\Nintendo\GBA\compiladores\env-gba.ps1' -Quiet; cmake --build .local-build --target aria_recomp --parallel 6`. No automated tests or in-window visual preview were run for this visual change. Owner visual inspection remains for the final playtest. Latest PR checks observed after push were still pending on Windows.
+
+Resume with `git status --short --branch`. The local preview executable is `.local-build/aria_recomp.exe`. Keep PR #17 open until the owner completes the combined F1 checks. Continue in the agreed order only after slice 1 reaches that gate.

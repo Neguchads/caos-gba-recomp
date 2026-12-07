@@ -21,7 +21,7 @@ Implementation and review order: 1, 3, 2, 5, 4, 6. Finish the implementation and
 
 | Slice | Branch | Pull request | State |
 |---|---|---|---|
-| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | PT-BR catalog, gameplay glyphs, card scrolling and text-event handling verified. Slot restore observed in a real window. Owner checks pending for physical input, focus/audio, and in-game RAM writes. |
+| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | PT-BR catalog, gameplay glyphs, card scrolling and text-event handling verified. Default F1 appearance follows CDOS palette, rounded controls and left tab rail. Local build passes. Owner visual inspection and physical input, focus/audio, and in-game RAM checks remain pending. |
 | 2 | `feature/cdos-sdlgpu` | Pending implementation | Planned |
 | 3 | `feature/cdos-controls` | Pending implementation | Planned |
 | 4 | `feature/cdos-mods` | Pending implementation | Planned |

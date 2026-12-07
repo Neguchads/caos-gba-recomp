@@ -155,6 +155,6 @@ The [six-slice roadmap](docs/CDOS_PARITY.md) tracks the approved F1 menu, SDL3 S
 
 The local F1 candidate translates the settings cards and shows the active keyboard mapping with gamepad glyphs in Controls. The Windows runtime and automated checks pass. Complete physical-controller, focus/audio, RAM-editor and state-slot checks before integrating F1. The scenario runner still reproduces the frame-count failure in slice 6.
 
-The default F1 appearance now follows the CDOS menu, including its navy, cyan and crimson palette, rounded controls, wider window and left tab rail. The local executable links. Automated tests and an in-window visual review of this appearance change remain pending. PR #17 stays open for the final owner playtest.
+The default F1 appearance now follows the CDOS menu, including its navy, cyan and crimson palette, rounded controls, wider window and left tab rail. The Windows MinGW build now stages SDL2.dll and the compiler runtime DLLs beside aria_recomp.exe for direct and isolated-profile launches. The local build and staging passed; automated tests and owner visual/input checks remain pending. PR #17 stays open for the final owner playtest.
 
 Execution order confirmed on 2026-12-05: 1, 3, 2, 5, 4, 6. Complete implementation and available verification before moving between slices. Collect owner-run checks at the end and keep one PR per slice.

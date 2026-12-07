@@ -172,6 +172,10 @@ if(WIN32)
     target_link_libraries(aria_recomp PRIVATE comdlg32)
 endif()
 
+# Keep the MinGW runtime next to the development executable so both direct
+# launches and isolated playtest profiles can resolve SDL2 and compiler DLLs.
+gbarecomp_stage_mingw_runtime(aria_recomp)
+
 # Increase stack size for recompiled call frames
 if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_link_options(aria_recomp PRIVATE -Wl,--stack,67108864)

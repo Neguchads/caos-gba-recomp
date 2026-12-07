@@ -108,3 +108,7 @@ Resume with `git status --short --branch`. The local preview executable is `.loc
 ## F1 visual port CI follow-up - 2026-12-07
 
 The first Windows synthetic-link job compiled the executable and found that `NativeMenuTest` still expected the former red-biased accent. Commit `6bb8d9c` updates the existing assertion to the CDOS cyan focus accent and crimson primary accent. All nine required PR #17 checks passed on that head. The PR stays in draft pending owner visual inspection and the remaining final F1 playtest. No local automated tests were run for the appearance update.
+
+## SDL2 runtime packaging fix - 2026-12-07
+
+The MinGW runtime staging helper supplied by pinned gbarecomp was defined but not called for aria_recomp, leaving the local executable without SDL2.dll. CMake now calls gbarecomp_stage_mingw_runtime(aria_recomp). The Windows MinGW build passed and staged SDL2.dll, libgcc_s_seh-1.dll, libstdc++-6.dll and libwinpthread-1.dll beside the executable. The profile launcher copies these colocated DLLs into isolated runs. Window startup was not confirmed: the shell policy rejected the child-process launch harness. Owner visual inspection and final slice 1 checks remain pending.

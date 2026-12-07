@@ -148,7 +148,8 @@ int main() {
     assert(MenuText(true, nullptr) == nullptr);
     auto theme = launcher_theme_gba();
     aria::ui::ApplyNativeMenuTheme(theme);
-    assert(theme.radius_sm == 8 && theme.row_height == 48 && theme.accent2.r > theme.accent2.b);
+    assert(theme.radius_sm == 8 && theme.radius_lg == 10 && theme.row_height == 48);
+    assert(theme.accent2.b > theme.accent2.r && theme.accent.r > theme.accent.g);
     aria::ui::ApplyNativeMenuTheme(theme, 1);
     assert(theme.accent2.b > theme.accent2.r && theme.radius_sm == 4);
     aria::ui::ApplyNativeMenuTheme(theme, 2);

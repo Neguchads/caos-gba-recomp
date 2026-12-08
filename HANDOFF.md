@@ -1,9 +1,9 @@
-# CAOS definitive edition handoff — 2026-12-01
+# CAOS definitive edition handoff â€” 2026-12-01
 
 Baseline: `f00abd91ee8338b4378e279e1aa4a5a3a8ab8525` (master). Integration: development; topic: hardening/definitive-foundation.
 No prior Actions runs or open PRs/issues were returned at intake.
 
-## PR workflow handoff � 2026-12-03
+## PR workflow handoff — 2026-12-03
 
 The PR workflow change is isolated on `chore/pr-workflow`, based on development at `2784ac0`. PR #17 remains the F1 and local-save slice. Subsequent slices start from the integrated development base and use the topic names in [branch strategy](docs/BRANCH_STRATEGY.md#cdos-parity-pull-requests). Carry forward status, verification and the next open item in the roadmap and handoff. GitHub rulesets 28698675 and 28698676 are active. Local branch-policy tests cover the six allowed slice names and the three required tracking files.
 
@@ -58,6 +58,11 @@ Branch audit: 14 initial refs, 10 integrated, 2 permanent, 2 active. PR #11 merg
 
 PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs succeeded. PR #15 merged at 4db1075e4ad6ffff75fcc5199e6fc0a7644ea1c3 as README-only publication. Reconcile these parents in chore/consolidation without restoring historical runtime/assets or replacing current generated cards. See docs/CONSOLIDATION_AUDIT.md for the exact branch inventory, conflict decisions, CI evidence and administrative limitations. Correct cleanup safeguards, missing local branch tests, zero-test CI acceptance, state diagnostic line breaks and misleading corruption wording; no feature expansion. Fresh candidate CI required. Next work is validation and administrative cleanup only; no new features or release until all existing gates close.
 
-## Workspace synchronization handoff — 2026-12-03
+## Workspace synchronization handoff â€” 2026-12-03
 
 The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow setup is recorded in PRs #19 and #22, with the README-only verification in PR #21. The development workflow change is tracked in PR #20. Resume the F1 slice in PR #17 after the governance changes integrate.
+
+
+## Branch governance adoption — 2026-12-07
+
+Docs/config candidate from development `1cf96c3d7257d2e13f6bb7c10edfc69db13827e4`. Retain master, active slice PRs #17/#23 and all existing gates; no code or release changes. Review exact candidate CI before development integration; rollback by reviewed revert. No settings or refs removed.

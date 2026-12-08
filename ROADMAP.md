@@ -154,3 +154,7 @@ The [development workflow](docs/DEVELOPMENT_WORKFLOW.md) is the canonical proces
 
 - [x] Prepare repository-specific policy and recovery inventory.
 - [ ] Review CI, current rulesets and owner-approved cleanup; preserve runtime slice sequence.
+
+
+- [x] Vendor the read-only CHAD governance validator and seven contract tests.
+- [ ] Verify exact new-head CI and independent review.

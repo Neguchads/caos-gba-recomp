@@ -39,5 +39,7 @@ jobs:
 
       - name: Branch policy tests
         run: python tests/test_branch_policy.py
+      - name: Portfolio branch governance contract tests
+        run: python tests/test_branch_governance.py
       - name: Branch policy gate
         run: python scripts/branch_policy.py

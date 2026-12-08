@@ -21,3 +21,8 @@ Development baseline 1cf96c3d7257d2e13f6bb7c10edfc69db13827e4. All refs retained
 | `feature/cdos-controls` | `67002ec28e3f4b64c1d031f69fb5d6c74c2ab1f6` | not reported protected |
 | `feature/cdos-f1-menu` | `5a26cb6210c4b761c55dec0581edb966f0c6e063` | not reported protected |
 | `master` | `affdffe54c7774f0083c3ea9f096df4cb7dd9c59` | reported protected |
+
+
+## Read-only policy validation
+
+Vendored from CHAD reference commit `06bcd5f3694ee05420798760f80ec03824482c86`. Run `python scripts/branch_governance.py .github/branch-governance.json`; optional `--inventory` accepts a JSON list of unique branch names. Existing CI runs seven contract tests. Reports are advisory, not deletion approval, equivalence proof or settings enforcement. Keep local exceptions and stronger gates.

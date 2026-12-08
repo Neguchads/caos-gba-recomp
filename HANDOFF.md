@@ -71,3 +71,8 @@ Docs/config candidate from development `1cf96c3d7257d2e13f6bb7c10edfc69db13827e4
 ## Read-only validator adoption
 
 Source: CHAD `06bcd5f3694ee05420798760f80ec03824482c86`; previous candidate `fb1db781b9f103ad13ec46476efdb03c1f6f35cf`. Existing CI runs contract tests; no new workflow, permissions, cleanup or runtime change. Exact-head CI pending. Rollback by reviewed revert.
+
+
+## Consumer fixture compatibility
+
+The common validator is unchanged. Adapt unit-test fixtures to local master publication, permitted prefixes and configured exceptions. Keep all seven assertions and existing checks. New-head CI pending.

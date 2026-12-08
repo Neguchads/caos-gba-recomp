@@ -25,14 +25,14 @@ class BranchGovernanceTests(unittest.TestCase):
         self.assertFalse(report["aboveTarget"])
 
     def test_state_and_bot_refs(self):
-        self.policy["exceptions"].extend(["automation/cdos-state", "release-please--branches--main"])
-        result = audit(self.policy, ["main", "development", "automation/cdos-state", "release-please--branches--main", "dependabot/pip/x", "archive/recovery", "docs/branches"])
+        self.policy["exceptions"] = sorted(set(self.policy["exceptions"]) | {"automation/cdos-state", "release-please--branches--main"})
+        result = audit(self.policy, self.policy["permanent"] + ["automation/cdos-state", "release-please--branches--main", "dependabot/pip/x", "archive/recovery", "docs/branches"])
         self.assertEqual(len(result["exempt"]), 4)
         self.assertEqual(result["nonExemptTopics"], 1)
         self.assertFalse(result["cleanupAuthorized"])
 
     def test_budget_and_legacy_are_advisory(self):
-        refs = ["main", "development", "fix/a", "fix/b", "fix/c", "old-long-name", "feat/x", "docs/y"]
+        refs = self.policy["permanent"] + ["fix/a", "fix/b", "fix/c", "old-long-name", "docs/x", "docs/y"]
         result = audit(self.policy, refs)
         self.assertTrue(result["aboveTarget"])
         self.assertTrue(result["aboveExceptionalTotal"])
@@ -40,7 +40,7 @@ class BranchGovernanceTests(unittest.TestCase):
         self.assertFalse(result["cleanupAuthorized"])
 
     def test_missing_permanent(self):
-        self.assertEqual(audit(self.policy, ["main"])["missingPermanent"], ["development"])
+        self.assertEqual(audit(self.policy, [self.policy["publication"]])["missingPermanent"], ["development"])
 
     def test_invalid_authority_and_schema(self):
         for changes in ({"agentMayDeleteRefs": True}, {"targetActiveTopics": True}, {"permanent": ["main", "main"]}, {"publication": []}, {"allowedPrefixes": ["FIX/"]}, {"exceptions": [None]}, {"version": "2"}):

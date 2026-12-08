@@ -148,3 +148,13 @@ PRs #11–#13 integrated after all required checks passed. PR #15 updates the pu
 ## Local and GitHub organization
 
 The [development workflow](docs/DEVELOPMENT_WORKFLOW.md) is the canonical process for specs, directory ownership, verification, handoff and local-to-remote synchronization.
+
+
+## Branch governance adoption
+
+- [x] Prepare repository-specific policy and recovery inventory.
+- [ ] Review CI, current rulesets and owner-approved cleanup; preserve runtime slice sequence.
+
+
+- [x] Vendor the read-only CHAD governance validator and seven contract tests.
+- [ ] Verify exact new-head CI and independent review.

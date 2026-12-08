@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "project": "CAOS GBA",
+  "permanent": [
+    "master",
+    "development"
+  ],
+  "integration": "development",
+  "publication": "master",
+  "targetActiveTopics": 3,
+  "reviewAfterDays": 7,
+  "allowedPrefixes": [
+    "feature/",
+    "fix/",
+    "hardening/",
+    "docs/",
+    "research/",
+    "chore/",
+    "test/"
+  ],
+  "exceptions": [
+    "dependabot/",
+    "archive/"
+  ],
+  "agentMayDeleteRefs": false,
+  "administrativeEnforcement": "owner-managed",
+  "publicationScope": "existing-public-documentation-only"
+}

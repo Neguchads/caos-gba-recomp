@@ -46,3 +46,8 @@ Dry-run is default. Apply checks exact merged PR ancestry, no open PR, and an ex
 ## Development workflow
 
 See [specification, verification and directory ownership](DEVELOPMENT_WORKFLOW.md).
+
+
+## Portfolio adoption
+
+See [Chad Branch Governance v1.0](BRANCHES.md). Existing slice routing, naming and public-scope rules remain authoritative; the topic budget is advisory and agents may not run cleanup in apply mode.

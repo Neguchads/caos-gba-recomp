@@ -92,3 +92,8 @@ Before modifying code:
 - **P8**: Enhanced audio & Replacement soundtrack packs.
 - **P9**: Release polish & Steam Deck optimization.
 - **P10**: Android ARM64 port.
+
+
+## Branch governance
+
+Read [Chad Branch Governance](docs/BRANCHES.md); preserve the CAOS master publication boundary, slice sequence and existing gates. No automated deletion or permission changes.

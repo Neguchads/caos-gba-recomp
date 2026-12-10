@@ -5,8 +5,10 @@
 #include "ui/ram_editor.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 
 #include "config/config_system.hpp"
@@ -21,6 +23,11 @@ namespace {
 
 std::string& ConfigSavePath() {
     static std::string path = "aria_config.ini";
+    return path;
+}
+
+std::string& SaveTransferPath() {
+    static std::string path = "aria.sav";
     return path;
 }
 
@@ -51,6 +58,8 @@ constexpr const char* kKeyCheatsInfiniteMp = "cheats.infinite_mp";
 constexpr const char* kKeyCheatsLevelUpOne    = "cheats.level_up_one";
 constexpr const char* kKeyCheatsTargetLevel   = "cheats.target_level";
 constexpr const char* kKeyCheatsSetLevel      = "cheats.set_level";
+constexpr const char* kKeySettingsDefaults    = "aria.settings.defaults";
+constexpr const char* kKeySaveBackup          = "aria.sram.backup";
 
 // One-shot grants. These are action rows, not toggles: activating one queues
 // a single edit of the save block, applied on the next game frame.
@@ -116,13 +125,19 @@ const RecompRuntimeUiItem kItems[] = {
      "Silence game audio while another window has focus.",
      RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
     {aria::core::kSaveTransferPath, "System", "SRAM file path",
-     "Enter the path of a 32 KiB .sav. Export needs a new file.",
+     "Enter a local .sav path. Import requires exactly 32 KiB; export needs a new file.",
      RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
-    {aria::core::kSaveImport, "System", "Import SRAM and exit",
-     "Back up the active save, replace it, and exit. Reopen the game to use it.",
+    {kKeySaveBackup, "System", "Backup SRAM",
+     "Create a timestamped backup and SHA-256 manifest for the live and disk saves.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {aria::core::kSaveImport, "System", "Import SRAM",
+     "Back up the active save and replace the live 32 KiB SRAM contents.",
      RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
     {aria::core::kSaveExport, "System", "Export SRAM",
      "Write current SRAM to the new .sav path.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {kKeySettingsDefaults, "System", "Restore defaults",
+     "Restore AriaRecomp menu and gameplay settings to their defaults.",
      RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
     {kMenuLanguageKey, "Display", "Menu language",
      "Choose the language for F1 settings.",
@@ -503,6 +518,11 @@ int AriaUiSet(const char* key, int value) {
 // (AriaEwramFrameWrite) applies it at a frame boundary.
 int AriaUiAction(const char* key) {
     if (!key) return 0;
+    if (std::strcmp(key, kKeySettingsDefaults) == 0) {
+        aria::config::ConfigSystem::Get().ResetToDefaults();
+        SaveConfig();
+        return 1;
+    }
     auto& cheats = aria::config::ConfigSystem::Get().GetConfig().cheats;
     if (std::strcmp(key, "cheats.profile_normal") == 0) {
         cheats.enableCheats = false;
@@ -555,6 +575,11 @@ int AriaUiAction(const char* key) {
 
 int AriaUiGetText(const char* key, char* output, std::size_t size) {
     if (!key || !output || !size) return 0;
+    if (std::strcmp(key, aria::core::kSaveTransferPath) == 0) {
+        const auto& path = SaveTransferPath();
+        return std::snprintf(output, size, "%s", path.c_str()) >= 0 &&
+               path.size() < size;
+    }
     if (std::strcmp(key, "cheats.ram_address") == 0) {
         return std::snprintf(output, size, "%08X", unsigned(ramEditor.Address())) == 8 && size > 8;
     }
@@ -566,7 +591,22 @@ int AriaUiGetText(const char* key, char* output, std::size_t size) {
 }
 
 int AriaUiSetText(const char* key, const char* input) {
-    if (!key || !input || !aria::config::ConfigSystem::Get().GetConfig().cheats.enableCheats)
+    if (!key || !input) return 0;
+    if (std::strcmp(key, aria::core::kSaveTransferPath) == 0) {
+        std::string candidate(input);
+        const auto first = candidate.find_first_not_of(" \t\r\n");
+        const auto last = candidate.find_last_not_of(" \t\r\n");
+        if (first == std::string::npos) return 0;
+        candidate = candidate.substr(first, last - first + 1);
+        if (candidate.size() >= 120) return 0;
+        auto extension = std::filesystem::path(candidate).extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (extension != ".sav") return 0;
+        SaveTransferPath() = std::move(candidate);
+        return 1;
+    }
+    if (!aria::config::ConfigSystem::Get().GetConfig().cheats.enableCheats)
         return 0;
     if (std::strcmp(key, "cheats.ram_address") == 0) return ramEditor.SetAddress(input);
     if (std::strcmp(key, "cheats.ram_byte") == 0) return ramEditor.SetValue(input);

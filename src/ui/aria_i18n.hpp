@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <string_view>
 
 namespace aria::ui {
@@ -52,6 +53,82 @@ inline const char* MenuText(bool portuguese, const char* english) {
         {"Search settings...", "Buscar configurações..."},
         {"No matching settings", "Nenhuma configuração encontrada"},
         {"Tap a section or setting", "Selecione uma seção ou configuração"},
+        {"Session & Language", "Sessão e idioma"},
+        {"AriaRecomp GBA runtime. Press F1 anytime to adjust display, graphics, audio, controls, quick saves or language.",
+         "Execução GBA do AriaRecomp. Aperte F1 a qualquer momento para ajustar tela, gráficos, áudio, controles, saves rápidos ou idioma."},
+        {"Active engine: Castlevania: Aria of Sorrow  |  SDL2 runtime",
+         "Motor ativo: Castlevania: Aria of Sorrow  |  SDL2"},
+        {"Interface language", "Idioma da interface"},
+        {"English", "Inglês"},
+        {"Nearest", "Mais próximo"},
+        {"Linear", "Linear"},
+        {"Bilinear", "Bilinear"},
+        {"Sharp", "Nítido"},
+        {"Bicubic", "Bicúbico"},
+        {"· Static AOT recompile · Castlevania: Aria of Sorrow",
+         "· Recompilação AOT estática · Castlevania: Aria of Sorrow"},
+        {"Quick Save States (Slots 1-5)", "Saves rápidos (Slots 1-5)"},
+        {"Show slots 6-10", "Mostrar slots 6-10"},
+        {"Slot", "Slot"},
+        {"Present", "Presente"},
+        {"Empty", "Vazio"},
+        {"Save", "Salvar"},
+        {"Load", "Carregar"},
+        {"Save Backup & Capture", "Backup de Save e Captura"},
+        {"Backup Save (.sav)", "Fazer backup do save (.sav)"},
+        {"Capture Screen (F12)", "Capturar tela (F12)"},
+        {"Import & Export SRAM (.sav)", "Importar e exportar SRAM (.sav)"},
+        {"SRAM file path (.sav)", "Caminho do arquivo SRAM (.sav)"},
+        {"Backup SRAM", "Fazer backup da SRAM"},
+        {"Import SRAM", "Importar SRAM"},
+        {"Export SRAM", "Exportar SRAM"},
+        {"Screenshot (F12)", "Captura de tela (F12)"},
+        {"Restore defaults", "Restaurar padrões"},
+        {"Quit", "Sair"},
+        {"Choose a local .sav path. Import requires exactly 32 KiB; export needs a new file.",
+         "Informe um .sav local. A importação exige exatamente 32 KiB; a exportação exige um arquivo novo."},
+        {"Back up the active save and replace the live 32 KiB SRAM contents.",
+         "Faça backup do save ativo e substitua o conteúdo atual da SRAM de 32 KiB."},
+        {"Create a timestamped backup and SHA-256 manifest for the live and disk saves.",
+         "Crie um backup datado e um manifesto SHA-256 dos saves em memória e no disco."},
+        {"SRAM backup created.", "Backup da SRAM criado."},
+        {"SRAM imported.", "SRAM importada."},
+        {"SRAM exported.", "SRAM exportada."},
+        {"SRAM transfer unavailable: this game does not use SRAM.",
+         "Transferência indisponível: este jogo não usa SRAM."},
+        {"Choose a readable SRAM file.", "Escolha um arquivo SRAM legível."},
+        {"Expected an SRAM file of 32 KiB.", "O arquivo SRAM precisa ter 32 KiB."},
+        {"output buffer is too small.", "O buffer de saída é pequeno demais."},
+        {"Cannot reserve a new SRAM backup.", "Não foi possível reservar um novo backup da SRAM."},
+        {"Could not write SRAM backup hashes.", "Não foi possível gravar os hashes do backup da SRAM."},
+        {"Could not stage the imported SRAM.", "Não foi possível preparar a SRAM importada."},
+        {"Could not reserve a temporary export directory.",
+         "Não foi possível reservar uma pasta temporária para exportação."},
+        {"Could not publish export. Choose a new .sav path on the local drive.",
+         "Não foi possível concluir a exportação. Escolha um novo caminho .sav no disco local."},
+        {"Choose a .sav file first.", "Escolha primeiro um arquivo .sav."},
+        {"Enter a local .sav path. Import requires exactly 32 KiB; export needs a new file.",
+         "Informe um caminho .sav local. A importação exige 32 KiB exatos; a exportação exige um arquivo novo."},
+        {"SRAM import failed", "Falha ao importar a SRAM"},
+        {"SRAM export failed", "Falha ao exportar a SRAM"},
+        {"SRAM backup failed", "Falha ao criar o backup da SRAM"},
+        {"SRAM import committed but could not reload it:",
+         "A SRAM foi importada, mas não pôde ser recarregada:"},
+        {"SRAM imported, but the active save could not be flushed.",
+         "A SRAM foi importada, mas o save ativo não pôde ser gravado no disco."},
+        {"SRAM import committed but could not update live memory.",
+         "A SRAM foi importada, mas não pôde atualizar a memória ativa."},
+        {"The active cartridge does not use 32 KiB SRAM.",
+         "O cartucho ativo não usa SRAM de 32 KiB."},
+        {"Could not stage the imported SRAM.", "Não foi possível preparar a SRAM importada."},
+        {"Could not reserve a temporary export directory.",
+         "Não foi possível reservar uma pasta temporária para exportação."},
+        {"Could not publish export. Choose a new .sav path on the local drive.",
+         "Não foi possível concluir a exportação. Escolha um novo caminho .sav no disco local."},
+        {"Cannot reserve a new SRAM backup.", "Não foi possível reservar um novo backup da SRAM."},
+        {"Could not write SRAM backup hashes.", "Não foi possível gravar os hashes do backup da SRAM."},
+        {"Restore AriaRecomp menu and gameplay settings to their defaults.",
+         "Restaure as configurações de menu e jogabilidade do AriaRecomp."},
         {"Resume", "Retomar"},
         {"Resume game", "Retomar jogo"},
         {"Close settings and return to the game.", "Feche as configurações e volte ao jogo."},
@@ -62,7 +139,6 @@ inline const char* MenuText(bool portuguese, const char* english) {
         {"Import SRAM and exit", "Importar SRAM e sair"},
         {"Back up the active save, replace it, and exit. Reopen the game to use it.",
          "Crie um backup do save atual, substitua-o e saia. Reabra o jogo para usá-lo."},
-        {"Export SRAM", "Exportar SRAM"},
         {"Write current SRAM to the new .sav path.", "Grave a SRAM atual no novo caminho .sav."},
         {"SRAM exported", "SRAM exportada"},
         {"SRAM transfer failed", "Falha na transferência de SRAM"},
@@ -80,11 +156,33 @@ inline const char* MenuText(bool portuguese, const char* english) {
         {"Applied", "Aplicado"},
         {"Fullscreen", "Tela cheia"},
         {"Choose windowed or fullscreen output.", "Escolha entre janela e tela cheia."},
+        {"Reset game", "Reiniciar o jogo"},
+        {"Reset the emulated machine.", "Reinicie o console emulado."},
         {"Windowed", "Janela"},
         {"Borderless", "Sem bordas"},
         {"Exclusive", "Exclusiva"},
         {"Window scale", "Escala da janela"},
         {"Resize the window in native-size steps.", "Redimensione a janela em múltiplos da resolução nativa."},
+        {"Edge HUD", "HUD nas bordas"},
+        {"Anchor status groups to widescreen edges.",
+         "Fixe os grupos de status nas bordas da tela widescreen."},
+        {"Texture filtering", "Filtragem de textura"},
+        {"Choose nearest or linear sampling.",
+         "Escolha a amostragem por vizinho mais próximo ou linear."},
+        {"FMV filtering", "Filtragem de vídeo"},
+        {"Choose how full-motion video is scaled up.",
+         "Escolha como os vídeos são ampliados."},
+        {"Resolution scale", "Escala de resolução"},
+        {"Set the internal rendering resolution.",
+         "Defina a resolução interna de renderização."},
+        {"Color correction", "Correção de cor"},
+        {"Use display-aware handheld color correction.",
+         "Aplique a correção de cor adequada à tela portátil."},
+        {"LCD ghosting", "Rastro de LCD"},
+        {"Simulate the original LCD response.",
+         "Simule a resposta da tela LCD original."},
+        {"Snap output to whole native-pixel multiples.",
+         "Ajuste a saída a múltiplos inteiros dos pixels nativos."},
         {"View mode", "Modo de exibição"},
         {"Native, fixed widescreen, or live window aspect.",
          "Use a proporção nativa, widescreen fixo ou a proporção da janela."},
@@ -222,6 +320,39 @@ inline const char* MenuText(bool portuguese, const char* english) {
         if (translation.english == english) return translation.portuguese;
     }
     return english;
+}
+
+inline std::string MenuStatusText(bool portuguese, std::string_view status) {
+    if (!portuguese) return std::string(status);
+    const std::string raw(status);
+    const char* translated = MenuText(true, raw.c_str());
+    if (translated != raw.c_str()) return translated;
+    struct PrefixTranslation {
+        std::string_view prefix;
+        std::string_view translated;
+    };
+    constexpr PrefixTranslation prefixes[] = {
+        {"SRAM import failed:", "Falha ao importar a SRAM:"},
+        {"SRAM export failed:", "Falha ao exportar a SRAM:"},
+        {"SRAM backup failed:", "Falha ao criar o backup da SRAM:"},
+        {"SRAM transfer failed:", "Falha na transferência da SRAM:"},
+        {"SRAM import committed but could not reload it:",
+         "A SRAM foi importada, mas não pôde ser recarregada:"},
+        {"Could not finish SRAM backup in", "Não foi possível concluir o backup da SRAM em"},
+        {"Cannot create SRAM backup directory:", "Não foi possível criar a pasta de backup da SRAM:"},
+    };
+    for (const auto& entry : prefixes) {
+        if (status.starts_with(entry.prefix)) {
+            std::string_view detail(status.data() + entry.prefix.size(),
+                                    status.size() - entry.prefix.size());
+            const bool had_space = !detail.empty() && detail.front() == ' ';
+            while (!detail.empty() && detail.front() == ' ') detail.remove_prefix(1);
+            const std::string localized_detail = MenuStatusText(true, detail);
+            return std::string(entry.translated) +
+                   (had_space ? " " : "") + localized_detail;
+        }
+    }
+    return raw;
 }
 
 } // namespace aria::ui

@@ -25,6 +25,7 @@ if(NOT ARIA_HOST_TESTS_ONLY)
     add_subdirectory(third_party/gbarecomp EXCLUDE_FROM_ALL)
     include(cmake/AriaRuntimeMenu.cmake)
     aria_adapt_runtime_menu()
+    aria_adapt_runtime_sram()
     include(cmake/AriaSaveSafety.cmake)
     aria_adapt_runtime_save()
 endif()
@@ -133,12 +134,24 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     else()
         target_compile_options(test_native_menu PRIVATE -UNDEBUG)
     endif()
-    add_executable(test_save_interop tests/test_save_interop.cpp "${RUI_SRC}/common/sha256.c")
+    add_executable(test_save_interop tests/test_save_interop.cpp
+        src/core/save_runtime_bridge.cpp "${RUI_SRC}/common/sha256.c")
     target_include_directories(test_save_interop PRIVATE src)
     if(MSVC)
         target_compile_options(test_save_interop PRIVATE /UNDEBUG)
     else()
         target_compile_options(test_save_interop PRIVATE -UNDEBUG)
+    endif()
+    add_executable(test_settings_rows
+        tests/test_settings_rows.cpp
+        src/ui/settings_rows.cpp)
+    target_include_directories(test_settings_rows PRIVATE
+        src "${RUI_SRC}" "${RUI_SRC}/common")
+    target_link_libraries(test_settings_rows PRIVATE aria_core)
+    if(MSVC)
+        target_compile_options(test_settings_rows PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(test_settings_rows PRIVATE -UNDEBUG)
     endif()
     # Aria's own Cheats/Quality-of-Life overlay rows. Needs recomp-ui's own
     # headers (RecompRuntimeUiItem), which recomp_target_launcher_ui just
@@ -146,6 +159,7 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     # buildable without an overlay checkout at all.
     target_sources(aria_recomp PRIVATE
         src/ui/settings_rows.cpp
+        src/core/save_runtime_bridge.cpp
         src/graphics/display_filters.cpp
         src/graphics/hd_ui_system.cpp
     )
@@ -236,6 +250,7 @@ enable_testing()
 if(TARGET test_native_menu)
     add_test(NAME NativeMenuTest COMMAND test_native_menu)
     add_test(NAME SaveInteropTest COMMAND test_save_interop)
+    add_test(NAME SettingsRowsTest COMMAND test_settings_rows)
 endif()
 
 # Unit Tests

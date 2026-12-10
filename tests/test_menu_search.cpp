@@ -19,4 +19,10 @@ int main() {
     assert(!MenuSearchMatch("Save state", "  \t "));
     assert(MenuSearchMatch("Gameplay & QoL", "qol"));
     assert(!MenuSearchMatch("abc", "\xc3"));
+    aria::ui::OpenMenuSearch();
+    assert(aria::ui::menuSearchOpen);
+    assert(!aria::ui::MenuSearchActive(aria::ui::menuSearchQuery));
+    aria::ui::ResetMenuSearch();
+    assert(!aria::ui::menuSearchOpen);
+    assert(!aria::ui::MenuSearchActive(aria::ui::menuSearchQuery));
 }

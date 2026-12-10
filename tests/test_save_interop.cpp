@@ -1,5 +1,8 @@
 #include "core/save_interop.hpp"
+#include "core/save_runtime_bridge.hpp"
+#include "ui/save_transfer_status.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <iterator>
 
@@ -59,5 +62,34 @@ int main() {
     assert(!ExportSram(output, incoming, error));
     expect(output, live);
     assert(!fs::exists(output.string() + ".aria-export"));
+
+    const auto bridged_export = root / "bridged-export.sav";
+    std::array<uint8_t, kAriaSramSize> imported{};
+    char status[512]{};
+    assert(aria_sram_transfer(ARIA_SRAM_BACKUP, "", battery.string().c_str(),
+                              live.data(), live.size(), nullptr, 0,
+                              status, sizeof(status)));
+    assert(std::string(status) == "SRAM backup created.");
+    assert(fs::is_directory(root / "backups" / "sram"));
+    assert(aria_sram_transfer(ARIA_SRAM_IMPORT, input.string().c_str(),
+                              battery.string().c_str(), live.data(), live.size(),
+                              imported.data(), imported.size(),
+                              status, sizeof(status)));
+    assert(std::equal(imported.begin(), imported.end(), incoming.begin()));
+    assert(std::string(status) == "SRAM imported.");
+    assert(aria::ui::GetSaveTransferStatus() == status);
+    assert(aria_sram_transfer(ARIA_SRAM_EXPORT, bridged_export.string().c_str(),
+                              battery.string().c_str(), live.data(), live.size(),
+                              nullptr, 0, status, sizeof(status)));
+    expect(bridged_export, live);
+    assert(std::string(status) == "SRAM exported.");
+    const auto bridge_invalid = root / "bridge-invalid.sav";
+    assert(WriteSramFile(bridge_invalid,
+                         std::vector<uint8_t>(invalid.begin(), invalid.end())));
+    assert(!aria_sram_transfer(ARIA_SRAM_IMPORT, bridge_invalid.string().c_str(),
+                               battery.string().c_str(), live.data(), live.size(),
+                               imported.data(), imported.size(),
+                               status, sizeof(status)));
+    assert(std::string(status).find("32 KiB") != std::string::npos);
     fs::remove_all(root);
 }

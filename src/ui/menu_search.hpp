@@ -4,6 +4,20 @@
 namespace aria::ui {
 
 inline char menuSearchQuery[96]{};
+inline bool menuSearchOpen = false;
+inline bool menuSearchNeedsFocus = false;
+
+inline void ResetMenuSearch() {
+    menuSearchQuery[0] = 0;
+    menuSearchOpen = false;
+    menuSearchNeedsFocus = false;
+}
+
+inline void OpenMenuSearch() {
+    menuSearchQuery[0] = 0;
+    menuSearchOpen = true;
+    menuSearchNeedsFocus = true;
+}
 
 enum class SearchNavigation { Card, Back };
 

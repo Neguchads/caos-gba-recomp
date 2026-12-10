@@ -1,7 +1,44 @@
 #pragma once
 #include "launcher_theme.h"
 #include "imgui.h"
+#include <filesystem>
+#include <system_error>
 namespace aria::ui {
+inline ImFont* dawnMenuBodyFont = nullptr;
+inline ImFont* dawnMenuHeadingFont = nullptr;
+
+inline void LoadDawnMenuFonts(ImGuiIO& io) {
+    static constexpr ImWchar latinExtendedRanges[] = {
+        0x0020, 0x024F,
+        0x2010, 0x2027,
+        0,
+    };
+    static constexpr const char* candidates[] = {
+        "C:/Windows/Fonts/segoeui.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/system/fonts/Roboto-Regular.ttf",
+    };
+    std::error_code ec;
+    for (const char* path : candidates) {
+        ec.clear();
+        if (!std::filesystem::exists(path, ec) || ec) continue;
+        auto* body = io.Fonts->AddFontFromFileTTF(path, 17.0f, nullptr, latinExtendedRanges);
+        auto* heading = io.Fonts->AddFontFromFileTTF(path, 22.0f, nullptr, latinExtendedRanges);
+        if (body) {
+            dawnMenuBodyFont = body;
+            dawnMenuHeadingFont = heading ? heading : body;
+            io.FontDefault = body;
+            return;
+        }
+    }
+    dawnMenuBodyFont = io.Fonts->AddFontDefault();
+    dawnMenuHeadingFont = dawnMenuBodyFont;
+    io.FontDefault = dawnMenuBodyFont;
+}
+
 // Match the CDOS F1 palette in the host runtime menu.
 inline void ApplyNativeMenuTheme(LauncherTheme& t, int variant = 0) {
     t.background = lng_rgba(.055f,.071f,.098f,.90f);
@@ -97,7 +134,7 @@ inline bool PushDawnOfSorrowMenuStyle(int variant, const LauncherTheme& theme) {
     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.14f,.19f,.26f,.95f));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(.76f,.17f,.24f,.92f));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(.88f,.21f,.29f,1));
-    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.76f,.17f,.24f,.95f));
+    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(.22f,.74f,.97f,.26f));
     ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(.22f,.74f,.97f,.44f));
     ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(.78f,.18f,.25f,.65f));
     ImGui::PushStyleColor(ImGuiCol_Separator, ImVec4(.20f,.30f,.42f,.55f));

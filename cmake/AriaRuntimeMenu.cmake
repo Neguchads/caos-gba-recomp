@@ -27,6 +27,8 @@ function(aria_adapt_runtime_menu)
 #include "ui/menu_input_family.hpp"
 #include "ui/screenshot.hpp"
 #include "ui/focus_settings.hpp"
+#include "ui/native_theme.hpp"
+#include "ui/menu_home.hpp"
 #include <atomic>]=])
     replace_once(source [=[    if (!ui) return false;
     if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE &&]=] [=[    if (!ui) return false;
@@ -37,7 +39,7 @@ function(aria_adapt_runtime_menu)
             (mods & KMOD_CTRL) != 0, (mods & KMOD_SHIFT) != 0,
             (mods & KMOD_ALT) != 0, (mods & KMOD_GUI) != 0);
         if (action == aria::ui::F1Action::ToggleMenu) {
-            aria::ui::menuSearchQuery[0] = 0;
+            aria::ui::ResetMenuSearch();
             if (recomp_runtime_ui_is_open(ui)) recomp_runtime_ui_close(ui);
             else recomp_runtime_ui_open(ui);
             return true;
@@ -86,6 +88,30 @@ bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
     if (e.type == SDL_CONTROLLERBUTTONDOWN)
         aria::ui::menuInputFamily =
             aria_pad_family(SDL_GameControllerFromInstanceID(e.cbutton.which));]=])
+    replace_once(source [=[    if (e.type != SDL_KEYDOWN && e.type != SDL_KEYUP &&
+        e.type != SDL_CONTROLLERBUTTONDOWN && e.type != SDL_CONTROLLERBUTTONUP)
+        return false;]=] [=[    if ((e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP) &&
+        (e.cbutton.button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER ||
+         e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) {
+        if (recomp_runtime_ui_is_open(ui) && e.type == SDL_CONTROLLERBUTTONDOWN &&
+            !ui->editing_text && !aria::ui::menuSearchOpen && ui->section_count) {
+            const int direction = e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER ? 1 : -1;
+            const size_t next = static_cast<size_t>(
+                (static_cast<int>(ui->section_index) + direction +
+                 static_cast<int>(ui->section_count)) % static_cast<int>(ui->section_count));
+            recomp_runtime_ui_enter_section(ui, next);
+        }
+        return recomp_runtime_ui_is_open(ui);
+    }
+    if (e.type != SDL_KEYDOWN && e.type != SDL_KEYUP &&
+        e.type != SDL_CONTROLLERBUTTONDOWN && e.type != SDL_CONTROLLERBUTTONUP)
+        return false;]=])
+    replace_once(source [=[    if (mapped && recomp_runtime_ui_is_open(ui))
+        recomp_runtime_ui_handle_input(ui, input, pressed, repeat);]=]
+        [=[    if (mapped && recomp_runtime_ui_is_open(ui)) {
+        if (aria::ui::HandleDawnHomeInput(ui, input, pressed, repeat)) return true;
+        recomp_runtime_ui_handle_input(ui, input, pressed, repeat);
+    }]=])
     replace_once(source [=[    // Build the GBA KEYINPUT value from current keyboard state]=]
         [=[#if defined(GBARECOMP_RUNTIME_UI)
     if (b->runtime_ui && recomp_runtime_ui_is_open(b->runtime_ui)) {
@@ -102,6 +128,9 @@ bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
     replace_once(source [=[#include "recomp_runtime_ui.h"]=]
         [=[#include "recomp_runtime_ui.h"
 #include "recomp_runtime_ui_internal.h"]=])
+    replace_once(source [=[    ImGui::StyleColorsDark();]=]
+        [=[    ImGui::StyleColorsDark();
+    aria::ui::LoadDawnMenuFonts(io);]=])
     replace_once(source [=[    if (recomp_runtime_ui_wants_text_input(ui)) return true;]=]
         [=[    if (recomp_runtime_ui_wants_text_input(ui)) {
         if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) return true;
@@ -111,19 +140,29 @@ bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
             if (e.cbutton.button != SDL_CONTROLLER_BUTTON_GUIDE) return true;
         }
     }]=])
-    replace_once(source [=[    // A focused text field owns the keyboard.]=] [=[    // The search view hides the ordinary cards. Its input must never
-    // activate the action behind the visible results.
+    replace_once(source [=[    // A focused text field owns the keyboard.]=] [=[    // Ctrl+F opens the optional search view without taking space from
+    // the default CDOS-style Home layout.
     if (recomp_runtime_ui_is_open(ui)) {
         using aria::ui::SearchNavigation;
         const bool keyboard = e.type == SDL_KEYDOWN || e.type == SDL_KEYUP;
         const bool pad = e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP;
         const bool guide = pad && e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE;
-        if (guide && e.type == SDL_CONTROLLERBUTTONDOWN) aria::ui::menuSearchQuery[0] = 0;
-        if (keyboard || (pad && !guide)) {
-            const bool back = (e.type == SDL_KEYDOWN && !e.key.repeat &&
-                               e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) ||
-                              (e.type == SDL_CONTROLLERBUTTONDOWN &&
-                               e.cbutton.button == SDL_CONTROLLER_BUTTON_B);
+        const bool back = (e.type == SDL_KEYDOWN && !e.key.repeat &&
+                           e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) ||
+                          (e.type == SDL_CONTROLLERBUTTONDOWN &&
+                           e.cbutton.button == SDL_CONTROLLER_BUTTON_B);
+        if (e.type == SDL_KEYDOWN && !e.key.repeat &&
+            e.key.keysym.scancode == SDL_SCANCODE_F && (e.key.keysym.mod & KMOD_CTRL)) {
+            aria::ui::OpenMenuSearch();
+            return true;
+        }
+        if (aria::ui::menuSearchOpen) {
+            if (back || (guide && e.type == SDL_CONTROLLERBUTTONDOWN)) {
+                aria::ui::ResetMenuSearch();
+                return true;
+            }
+            if (keyboard || (pad && !guide)) return true;
+        } else if (keyboard || (pad && !guide)) {
             if (aria::ui::ConsumeSearchNavigation(aria::ui::menuSearchQuery,
                     back ? SearchNavigation::Back : SearchNavigation::Card)) return true;
         }
@@ -135,26 +174,26 @@ bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
     // A focused text field owns the keyboard.]=])
     replace_once(source [=[    SDL_Renderer* renderer = nullptr;]=]
         [=[    SDL_Renderer* renderer = nullptr;
-    bool screenshot_pending = false;]=])
+    std::atomic<bool> focus_muted{false};]=])
     replace_once(source [=[    // MC-WS-002: time the present itself]=]
-        [=[    if (b->screenshot_pending) {
-        b->screenshot_pending = false;
+        [=[    if (aria::ui::ConsumeScreenshotRequest())
         aria::ui::CaptureScreenshot(b->renderer);
-    }
     // MC-WS-002: time the present itself]=])
     replace_once(source [=[    while (SDL_PollEvent(&e)) {
 #if defined(GBARECOMP_RUNTIME_UI)
         const bool finger_event]=]
-        [=[    while (SDL_PollEvent(&e)) {
+        [=[    if (aria::ui::ConsumeRuntimeQuitRequest()) {
+        SDL_Event quit_event{};
+        quit_event.type = SDL_QUIT;
+        SDL_PushEvent(&quit_event);
+    }
+    while (SDL_PollEvent(&e)) {
         if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F12) {
-            if (!e.key.repeat) b->screenshot_pending = true;
+            if (!e.key.repeat) aria::ui::RequestScreenshot();
             continue;
         }
 #if defined(GBARECOMP_RUNTIME_UI)
         const bool finger_event]=])
-    replace_once(source [=[    bool screenshot_pending = false;]=]
-        [=[    bool screenshot_pending = false;
-    std::atomic<bool> focus_muted{false};]=])
     replace_once(source [=[        rab_pull(&b->bridge, reinterpret_cast<int16_t*>(stream), frames);
         SDL_UnlockMutex(b->audio_mtx);]=]
         [=[        rab_pull(&b->bridge, reinterpret_cast<int16_t*>(stream), frames);
@@ -182,6 +221,151 @@ bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
     target_include_directories(gbarecomp_runtime PRIVATE
         "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/third_party/gbarecomp/src/runtime")
     message(STATUS "Aria F1 native menu adapter enabled")
+endfunction()
+
+# Route SRAM actions from the SDL menu to the emulation thread. The menu's
+# callbacks run on the host event loop; SaveBus reads/writes happen only at the
+# runtime's clean frame boundary. This source adapter keeps the pinned
+# third-party checkout untouched and fails closed when its anchors move.
+function(aria_adapt_runtime_sram)
+    set(upstream "${PROJECT_SOURCE_DIR}/third_party/gbarecomp/src/runtime/runtime.cpp")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${upstream}")
+    file(READ "${upstream}" source)
+    replace_once(source [=[#if defined(GBARECOMP_RUNTIME_UI)
+#include "recomp_runtime_ui.h"
+#endif]=] [=[#if defined(GBARECOMP_RUNTIME_UI)
+#include "recomp_runtime_ui.h"
+#include "core/save_runtime_bridge.hpp"
+#include "ui/focus_settings.hpp"
+#include "ui/save_transfer_status.hpp"
+#endif]=])
+    replace_once(source [=[#define GBARECOMP_UI_KEY_STATE_SLOT "system.state_slot"]=]
+        [=[#define GBARECOMP_UI_KEY_STATE_SLOT "system.state_slot"
+#define GBARECOMP_UI_KEY_STATE_SLOT_MASK "system.state_slot_mask"
+#define GBARECOMP_UI_KEY_SRAM_BACKUP "aria.sram.backup"
+#define GBARECOMP_UI_KEY_SRAM_IMPORT "aria.sram.import"
+#define GBARECOMP_UI_KEY_SRAM_EXPORT "aria.sram.export"]=])
+    replace_once(source [=[    int pending_save_slot = 0;
+    int pending_load_slot = 0;]=]
+        [=[    int pending_save_slot = 0;
+    int pending_load_slot = 0;
+    std::mutex transfer_mutex;
+    int pending_sram_action = 0;
+    std::string pending_sram_path;
+    std::string rom_path;]=])
+    replace_once(source [=[    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_STATE_SLOT) == 0) *out = c->state_slot;]=]
+        [=[    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_STATE_SLOT) == 0) *out = c->state_slot;
+    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_STATE_SLOT_MASK) == 0) {
+        int mask = 0;
+        if (!c->rom_path.empty()) {
+            for (int slot = 1; slot <= c->state_slot_count; ++slot) {
+                auto path = std::filesystem::path(c->rom_path);
+                path.replace_extension(".state" + std::to_string(slot));
+                std::error_code ec;
+                if (std::filesystem::is_regular_file(path, ec) && !ec)
+                    mask |= 1 << (slot - 1);
+            }
+        }
+        *out = mask;
+    }]=])
+    replace_once(source [=[    if (!c || !item) return 0;
+    if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_RESUME) == 0) {]=]
+        [=[    if (!c || !item) return 0;
+    int transfer_action = 0;
+    if (std::strcmp(item->key, GBARECOMP_UI_KEY_SRAM_BACKUP) == 0)
+        transfer_action = ARIA_SRAM_BACKUP;
+    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_SRAM_IMPORT) == 0)
+        transfer_action = ARIA_SRAM_IMPORT;
+    else if (std::strcmp(item->key, GBARECOMP_UI_KEY_SRAM_EXPORT) == 0)
+        transfer_action = ARIA_SRAM_EXPORT;
+    if (transfer_action) {
+        char path[1024]{};
+        if (transfer_action != ARIA_SRAM_BACKUP &&
+            (!c->opts || !c->opts->ui_get_text ||
+             !c->opts->ui_get_text("aria.sram.path", path, sizeof(path)) || !path[0])) {
+            aria::ui::SetSaveTransferStatus("Choose a .sav file first.");
+            return 0;
+        }
+        {
+            std::lock_guard lock(c->transfer_mutex);
+            c->pending_sram_action = transfer_action;
+            c->pending_sram_path = path;
+        }
+        recomp_runtime_ui_close(c->ui);
+        return 1;
+    }
+    if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_RESUME) == 0) {]=])
+    replace_once(source [=[    if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_WINDOW_SCALE) == 0)
+        return c->window->fullscreen() == 0;]=]
+        [=[    if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_WINDOW_SCALE) == 0)
+        return c->window->fullscreen() == 0;
+    if (std::strcmp(item->key, RECOMP_RUNTIME_UI_KEY_LOAD_STATE) == 0) {
+        if (c->rom_path.empty()) return 0;
+        auto path = std::filesystem::path(c->rom_path);
+        path.replace_extension(".state" + std::to_string(c->state_slot));
+        std::error_code ec;
+        return std::filesystem::is_regular_file(path, ec) && !ec;
+    }]=])
+    replace_once(source [=[        runtime_ui_context.window = &win;]=]
+        [=[        runtime_ui_context.window = &win;
+        runtime_ui_context.rom_path = args.rom;]=])
+    replace_once(source [=[        if (runtime_ui_context.pending_load_slot) {
+            ev.load_slot = runtime_ui_context.pending_load_slot;
+            runtime_ui_context.pending_load_slot = 0;
+        }
+]=] [=[        if (runtime_ui_context.pending_load_slot) {
+            ev.load_slot = runtime_ui_context.pending_load_slot;
+            runtime_ui_context.pending_load_slot = 0;
+        }
+        int sram_action = 0;
+        std::string sram_path;
+        {
+            std::lock_guard lock(runtime_ui_context.transfer_mutex);
+            sram_action = runtime_ui_context.pending_sram_action;
+            runtime_ui_context.pending_sram_action = 0;
+            sram_path = std::move(runtime_ui_context.pending_sram_path);
+            runtime_ui_context.pending_sram_path.clear();
+        }
+        if (sram_action) {
+            if (!bus.save().sram_enabled()) {
+                aria::ui::SetSaveTransferStatus(
+                    "SRAM transfer unavailable: this game does not use SRAM.");
+            } else {
+                const auto live = bus.save().sram_bytes();
+                std::vector<uint8_t> imported(live.size());
+                char transfer_status[512]{};
+                const int ok = aria_sram_transfer(
+                    sram_action, sram_path.c_str(), args.save_path.c_str(),
+                    live.data(), live.size(),
+                    sram_action == ARIA_SRAM_IMPORT ? imported.data() : nullptr,
+                    sram_action == ARIA_SRAM_IMPORT ? imported.size() : 0,
+                    transfer_status, sizeof(transfer_status));
+                if (ok && sram_action == ARIA_SRAM_IMPORT) {
+                    if (!bus.save().load_sram_bytes(imported.data(), imported.size())) {
+                        std::snprintf(transfer_status, sizeof(transfer_status),
+                                      "SRAM import committed but could not update live memory.");
+                    } else if (!flush_save()) {
+                        std::snprintf(transfer_status, sizeof(transfer_status),
+                                      "SRAM imported, but the active save could not be flushed.");
+                    }
+                }
+                aria::ui::SetSaveTransferStatus(transfer_status);
+            }
+        }
+]=])
+    replace_once(source [=[        while (host_paused && !host_quit && args.window) {]=]
+        [=[        while ((host_paused
+#if defined(GBARECOMP_RUNTIME_UI)
+               || aria::ui::PauseForFocus()
+#endif
+               ) && !host_quit && args.window) {]=])
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime.cpp"
+        CONTENT "${source}" @ONLY)
+    set_source_files_properties("${upstream}" TARGET_DIRECTORY gbarecomp_runtime
+        PROPERTIES HEADER_FILE_ONLY TRUE)
+    target_sources(gbarecomp_runtime PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime.cpp")
+    target_include_directories(gbarecomp_runtime PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    message(STATUS "Aria SRAM menu bridge enabled")
 endfunction()
 
 # Keep the standard row callbacks and use a fixed navigation order for Aria.
@@ -226,6 +410,7 @@ function(aria_adapt_ui_renderer target root)
 #include "ui/aria_i18n.hpp"
 #include "ui/menu_glyphs.hpp"
 #include "ui/menu_search.hpp"
+#include "ui/menu_home.hpp"
 #include <string>]=])
     replace_once(source [=[namespace {]=] [=[namespace {
 bool aria_menu_portuguese = false;
@@ -238,13 +423,8 @@ const char* aria_text(const char* text) {
                                    ? ui->config.back_label : "Back";
             ImGui::TextDisabled(
                 "%s  Select    %s  Back    D-pad / Arrows  Navigate",
-                accept, back);]=] [=[            aria::ui::DrawMenuGlyph(aria::ui::menuInputFamily, true);
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", aria_text("Select"));
-            ImGui::SameLine();
-            aria::ui::DrawMenuGlyph(aria::ui::menuInputFamily, false);
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", aria_text("Back"));]=])
+                accept, back);]=] [=[            aria::ui::DrawMenuFooter(
+                aria::ui::menuInputFamily, aria_menu_portuguese);]=])
     replace_once(source [=[        value_text(ui, item, value, sizeof(value));]=]
         [=[        value_text(ui, item, value, sizeof(value));
         if (item->type != RECOMP_RUNTIME_UI_TEXT) {
@@ -257,6 +437,26 @@ const char* aria_text(const char* text) {
         [=[ImGui::TextUnformatted(aria_text(ui->status));]=])
     replace_once(source [=[const char *close_label = "Resume";]=]
         [=[const char *close_label = aria_text("Resume");]=])
+    replace_once(source [=[        ImGui::SameLine();
+        const char *close_label = aria_text("Resume");
+        const float close_w = touch_friendly
+            ? std::max(320.0f, ImGui::CalcTextSize(close_label).x +
+                                   theme.spacing_lg * 2.0f)
+            : ImGui::CalcTextSize(close_label).x + theme.spacing_lg * 2.0f;
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth() -
+                             ImGui::GetStyle().WindowPadding.x - close_w);
+        if (ImGui::Button(close_label, ImVec2(close_w, close_h)))
+            recomp_runtime_ui_close(ui);]=]
+        [=[        if (touch_friendly) {
+            ImGui::SameLine();
+            const char *close_label = aria_text("Resume");
+            const float close_w = std::max(320.0f, ImGui::CalcTextSize(close_label).x +
+                                                   theme.spacing_lg * 2.0f);
+            ImGui::SetCursorPosX(ImGui::GetWindowWidth() -
+                                 ImGui::GetStyle().WindowPadding.x - close_w);
+            if (ImGui::Button(close_label, ImVec2(close_w, close_h)))
+                recomp_runtime_ui_close(ui);
+        }]=])
     replace_once(source [=[ImGui::TextDisabled("Tap a section or setting");]=]
         [=[ImGui::TextDisabled("%s", aria_text("Tap a section or setting"));]=])
     replace_once(source [=[    LauncherTheme theme = launcher_theme_by_name(ui->config.theme);]=]
@@ -299,11 +499,23 @@ const char* aria_text(const char* text) {
                                  std::max(1.0f, display.x - margin_x * 2.0f));
     const float height = std::min(max_height,
                                   std::max(1.0f, display.y - margin_y * 2.0f));]=])
+    replace_once(source [=[    ImGui::GetBackgroundDrawList()->AddRectFilled(
+        ImVec2(0.0f, 0.0f), display, IM_COL32(0, 0, 0, 150));]=] [=[]=])
+    replace_once(source [=[    const bool wide = width >= (touch_friendly ? 900.0f : 640.0f);]=]
+        [=[    const bool wide = theme_variant == 0 ||
+        width >= (touch_friendly ? 900.0f : 640.0f);]=])
     replace_once(source [=[        ImGui::PushStyleColor(ImGuiCol_Text, col(theme.accent2));
-        ImGui::TextUnformatted(ui->config.title ? ui->config.title : "Settings");]=]
-        [=[        ImGui::PushStyleColor(ImGuiCol_Text,
-            col(theme_variant == 0 ? theme.accent : theme.accent2));
-        ImGui::TextUnformatted(ui->config.title ? ui->config.title : "Settings");]=])
+        ImGui::TextUnformatted(ui->config.title ? ui->config.title : "Settings");
+        ImGui::PopStyleColor();]=]
+        [=[        const float header_scale = 1.0f;
+        ImGui::SetWindowFontScale(1.08f);
+        ImGui::PushStyleColor(ImGuiCol_Text,
+            theme_variant == 0 ? ImVec4(.95f,.28f,.36f,1.0f) : col(theme.accent2));
+        ImGui::TextUnformatted("CASTLEVANIA");
+        ImGui::PopStyleColor();
+        ImGui::SameLine(0.0f, 8.0f);
+        ImGui::TextDisabled("%s", aria_text("· Static AOT recompile · Castlevania: Aria of Sorrow"));
+        ImGui::SetWindowFontScale(header_scale);]=])
     replace_once(source [=[    push_runtime_style(theme, touch_friendly);]=]
         [=[    push_runtime_style(theme, touch_friendly);
     const bool aria_dawn_style =
@@ -372,19 +584,28 @@ const char* aria_text(const char* text) {
             ImGui::SetCursorScreenPos(
                 ImVec2(start.x + theme.spacing_md,
                        end.y - theme.spacing_sm - ImGui::GetFrameHeight()));]=])
-    replace_once(source [=[            ImGui::SameLine();
+    replace_once(source [=[        if (ui->config.subtitle && ui->config.subtitle[0]) {
+            ImGui::SameLine();
             const float subtitle_w = ImGui::CalcTextSize(ui->config.subtitle).x;
             ImGui::SetCursorPosX(ImGui::GetWindowWidth() -
                                  ImGui::GetStyle().WindowPadding.x - subtitle_w);
-            ImGui::TextDisabled("%s", ui->config.subtitle);]=] [=[            if (wide) {
-                ImGui::SameLine();
-                const float subtitle_w = ImGui::CalcTextSize(aria_text(ui->config.subtitle)).x;
-                ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowWidth() -
-                                     ImGui::GetStyle().WindowPadding.x - subtitle_w));
-            }
-            ImGui::TextDisabled("%s", aria_text(ui->config.subtitle));]=])
+            ImGui::TextDisabled("%s", ui->config.subtitle);
+        }]=] [=[]=])
     replace_once(source [=[        const float content_h = ImGui::GetContentRegionAvail().y - footer_h;]=]
         [=[        const float content_h = std::max(1.0f, ImGui::GetContentRegionAvail().y - footer_h);]=])
+    replace_once(source [=[        const float footer_h = touch_friendly
+            ? close_h + theme.spacing_sm * 2.0f
+            : ImGui::GetTextLineHeightWithSpacing() + theme.spacing_lg + 2.0f;]=]
+        [=[        const float footer_h = touch_friendly
+            ? close_h + theme.spacing_sm * 2.0f
+            : 34.0f;]=])
+    replace_once(source [=[        ImGui::Separator();
+
+        const float close_h =]=]
+        [=[        ImGui::Separator();
+        ImGui::Spacing();
+
+        const float close_h =]=])
     replace_once(source [=[    if (ImGui::Begin("##recomp-runtime-ui", nullptr, flags)) {]=]
         [=[    if (ImGui::Begin("##recomp-runtime-ui", nullptr, flags)) {
         auto& search = aria::ui::menuSearchQuery;
@@ -395,10 +616,16 @@ const char* aria_text(const char* text) {
         static bool previously_in_section = false;
         static bool previous_wide = false;
         static int previous_theme_variant = -1;]=])
-    replace_once(source [=[        const float close_h = touch_friendly]=] [=[        ImGui::SetNextItemWidth(-1);
-        ImGui::InputTextWithHint("##aria-search", aria_text("Search settings..."), search, sizeof(search));
-        if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape)) search[0] = 0;
-        const bool searching = aria::ui::MenuSearchActive(search);
+    replace_once(source [=[        const float close_h = touch_friendly]=] [=[        if (aria::ui::menuSearchOpen) {
+            if (aria::ui::menuSearchNeedsFocus) ImGui::SetKeyboardFocusHere();
+            ImGui::SetNextItemWidth(-1);
+            ImGui::InputTextWithHint("##aria-search", aria_text("Search settings..."), search, sizeof(search));
+            if (ImGui::IsItemActive()) aria::ui::menuSearchNeedsFocus = false;
+            if (ImGui::IsItemActive() && ImGui::IsKeyPressed(ImGuiKey_Escape))
+                aria::ui::ResetMenuSearch();
+        }
+        const bool searching = aria::ui::menuSearchOpen &&
+            aria::ui::MenuSearchActive(search);
         const float close_h = touch_friendly]=])
     replace_once(source [=[        if (wide) {
             const float sidebar_w]=] [=[        if (searching) {
@@ -424,7 +651,7 @@ const char* aria_text(const char* text) {
                         // toggle a setting or execute a one-shot grant.
                         recomp_runtime_ui_enter_section(ui, section);
                         ui->row_index = row;
-                        search[0] = 0;
+                        aria::ui::ResetMenuSearch();
                         jump_to_result = true;
                         chosen = true;
                     }
@@ -502,7 +729,11 @@ const char* aria_text(const char* text) {
             if (section_changed && !reveal_selection) ImGui::SetNextWindowScroll(ImVec2(0, 0));
             ImGui::BeginChild(wide ? "##aria-tab-content" : "##aria-tab-cards",
                               ImVec2(0, items_h), true);
-            if (std::strcmp(ui->sections[ui->section_index], "Controls") == 0 &&
+            const bool is_home =
+                std::strcmp(ui->sections[ui->section_index], "Home") == 0;
+            if (is_home) {
+                aria::ui::DrawDawnHome(ui, aria_menu_portuguese);
+            } else if (std::strcmp(ui->sections[ui->section_index], "Controls") == 0 &&
                 ImGui::BeginTable("##aria-gameplay-bindings", 3, ImGuiTableFlags_RowBg)) {
                 ImGui::TableSetupColumn(aria_text("Action"));
                 ImGui::TableSetupColumn(aria_text("Keyboard"));
@@ -521,7 +752,8 @@ const char* aria_text(const char* text) {
                 }
                 ImGui::EndTable();
             }
-            draw_items(ui, theme, touch_friendly, reveal_selection, jump_to_result);
+            draw_items(ui, theme, touch_friendly, reveal_selection, jump_to_result,
+                       is_home);
             ImGui::EndChild();
             previous_ui = ui;
             previous_section = ui->section_index;
@@ -535,7 +767,16 @@ const char* aria_text(const char* text) {
 ]=] "${after_views}")
     replace_once(source [=[void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
                 bool touch_friendly) {]=] [=[void draw_items(RecompRuntimeUi *ui, const LauncherTheme &theme,
-                bool touch_friendly, bool reveal_selection, bool center_result) {]=])
+                bool touch_friendly, bool reveal_selection, bool center_result,
+                bool skip_home_cards) {]=])
+    replace_once(source [=[        const RecompRuntimeUiItem *item = recomp_runtime_ui_section_item(
+            ui, ui->section_index, index);
+        if (!item) continue;]=] [=[        const RecompRuntimeUiItem *item = recomp_runtime_ui_section_item(
+            ui, ui->section_index, index);
+        if (!item) continue;
+        if (skip_home_cards &&
+            std::strcmp(ui->sections[ui->section_index], "Home") == 0 &&
+            aria::ui::home_detail::is_home_card_item(item)) continue;]=])
     replace_once(source [=[        if (ImGui::IsItemHovered()) {
             ui->row_index = index;
             ui->in_section = 1;

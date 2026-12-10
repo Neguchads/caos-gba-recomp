@@ -15,17 +15,23 @@ Use the pinned upstream adapters and the typed config. For mods, prove that chan
 
 Game text localization is deferred until a compatible local translation mod is identified. The language selector applies to the F1 interface.
 
+### Slice 1 visual contract
+
+The visual reference is `assets/screenshots/imgui-menu-f1.png` in the sibling CDOS project. Match its centered 1120×760 window at 1920×1080, compact crimson header, 220 px left rail, navy bordered panels, cyan section headings, crimson selected controls, rounded buttons, vertical scroll and separate controller-hint footer. The reference shows only Home; use the shared component style for Aria's other tabs.
+
+Home order: session and language; quick state slots 1–5 as status-bearing rows with Save/Load; backup and F12 capture; additional SRAM import/export below. Keep slots 6–10 available through expansion and controller navigation. Aria retains eight tabs and its GBA-specific functions. See the [dated F1 port spec](superpowers/specs/2026-12-09-cdos-f1-menu-port.md) and the project [CDOS F1 parity skill](../.agents/skills/cdos-f1-parity/SKILL.md).
+
 ## Delivery status
 
 Implementation and review order: 1, 3, 2, 5, 4, 6. Finish the implementation and available automated verification of each slice before starting the next. Keep owner-run device and gameplay checks in the PR and collect them at the end.
 
 | Slice | Branch | Pull request | State |
 |---|---|---|---|
-| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | PT-BR catalog, gameplay glyphs, card scrolling and text-event handling verified. Default F1 appearance follows CDOS palette, rounded controls and left tab rail. Windows MinGW builds stage SDL2.dll and compiler runtime DLLs beside the executable; the local build passed. Owner visual inspection and physical input, focus/audio, and in-game RAM checks remain pending. |
-| 2 | `feature/cdos-sdlgpu` | Pending implementation | Planned |
-| 3 | `feature/cdos-controls` | Pending implementation | Planned |
-| 4 | `feature/cdos-mods` | Pending implementation | Planned |
-| 5 | `feature/cdos-audio` | Pending implementation | Planned |
-| 6 | `feature/cdos-launcher` | Pending implementation | Planned |
+| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | **Implementation and automated verification pass; PR update pending.** Home uses the CDOS single-panel hierarchy, live focus controls and per-row state availability; the runtime consumes focus pause in its responsive pause loop. Build passed; focused tests 5/5; full CTest 44/44; branch policy 4/4; independent source review found no remaining implementation blocker. Actual runtime screenshot activation failed, so visual fidelity is not yet verified. Physical controller, focus transition/audio, and gameplay/save checks remain owner-run at the end of all six slices. |
+| 2 | `feature/cdos-sdlgpu` | No PR | Local uncommitted work exists in the dedicated worktree; queued after slice 3. Preserve until its turn. |
+| 3 | `feature/cdos-controls` | [#23](https://github.com/Neguchads/caos-gba-recomp/pull/23) | Existing open draft PR and dedicated worktree; audit its current diff and verification after slice 1 before changing it. |
+| 4 | `feature/cdos-mods` | No PR | Local uncommitted work exists in the dedicated worktree; queued after slice 5. Preserve until its turn. |
+| 5 | `feature/cdos-audio` | No PR | Local uncommitted work exists in the dedicated worktree; queued after slice 2. Preserve until its turn. |
+| 6 | `feature/cdos-launcher` | No PR | Dedicated branch has one local commit ahead of `development`; queued last. Preserve until its turn. |
 
 Open each slice from the current development baseline and keep its implementation and evidence in its own PR. Governance is tracked separately in [#18](https://github.com/Neguchads/caos-gba-recomp/pull/18).

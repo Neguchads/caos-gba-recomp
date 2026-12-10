@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <ctime>
 #include <string>
+#include "ui/runtime_requests.hpp"
 
 namespace aria::ui {
 

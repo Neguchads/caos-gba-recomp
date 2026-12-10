@@ -112,3 +112,55 @@ The first Windows synthetic-link job compiled the executable and found that `Nat
 ## SDL2 runtime packaging fix - 2026-12-07
 
 The MinGW runtime staging helper supplied by pinned gbarecomp was defined but not called for aria_recomp, leaving the local executable without SDL2.dll. CMake now calls gbarecomp_stage_mingw_runtime(aria_recomp). The Windows MinGW build passed and staged SDL2.dll, libgcc_s_seh-1.dll, libstdc++-6.dll and libwinpthread-1.dll beside the executable. The profile launcher copies these colocated DLLs into isolated runs. Window startup was not confirmed: the shell policy rejected the child-process launch harness. Owner visual inspection and final slice 1 checks remain pending.
+
+
+## F1 CDOS visual-parity checkpoint — 2026-12-09
+
+- Goal: finish slice 1 to the CDOS F1 visual and functional contract before starting slice 3. Owner visual/physical checks stay deferred until all six slices are implemented.
+- Repository: `G:\Recomps e Mods\Nintendo\GBA\jogos\caos-gba-recomp`; branch `feature/cdos-f1-menu`; HEAD `5a26cb6`; PR #17 remains open/draft. No commit or push for the current local refinement yet.
+- Preserved local state: all current F1 edits and `.serena/` are local. Inspect `git status --short --branch` before editing; do not clean or replace the existing AOT build, personal saves or ignored files.
+- Readable design source: the CDOS Home capture is `G:\Recomps e Mods\Nintendo\Nintendo DS\castlevania-dos-recomp\assets\screenshots\imgui-menu-f1.png`. The project acceptance is in `docs/superpowers/specs/2026-12-09-cdos-f1-menu-port.md`, `docs/CDOS_PARITY.md`, `docs/UI_DESIGN_SYSTEM.md` and `.agents/skills/cdos-f1-parity/SKILL.md`.
+- Current working diff reshapes the Home hierarchy to match CDOS, keeps the ten Aria slots with 1–5 visible and 6–10 expandable, adds pause/mute toggles to Home, adjusts the compact header, expands PT-BR catalog coverage and adds focus pause to the runtime's existing responsive pause loop through the CMake source adapter. These changes have **not** been rebuilt or tested yet.
+- Confirmed earlier in this turn, before the latest UI edits: Windows MinGW target reported no work; `NativeMenuTest`, `SaveInteropTest` and `MenuSearchTest` passed 3/3 on the prior local source state. These results do not verify the current diff.
+- Current findings: SDL2 and MinGW runtime DLLs are staged beside the previous packaged exe; do not launch a bare exe outside its package folder. The source read confirmed `windowHasFocus` is refreshed from the host pump and the runtime has a pause loop that continues pumping/presenting while paused. A read-only reviewer identified that `PauseForFocus()` was not previously called; the current adapter change connects it but runtime behavior remains unverified.
+- Pending for this slice: compile current adapter; run NativeMenu, SaveInterop, MenuSearch and full CTest; verify full PT-BR catalog and generated runtime source; inspect a real window against the reference; check correct slot selection before save/load; audit `.sav` success/error status. Physical controls, focus transitions, and in-game EWRAM/savestate checks are owner-run at the end.
+- Next authorized slice: slice 3 (`feature/cdos-controls`) only after slice 1 implementation and automated checks are mature. Keep PR #17 open until the end-of-roadmap owner checks and required review/CI are complete.
+
+First command to resume:
+
+```powershell
+git status --short --branch
+. 'G:\Recomps e Mods\Nintendo\GBA\compiladores\env-gba.ps1' -Quiet
+cmake --build .local-build --parallel 6
+```
+
+## F1 CDOS implementation verification — 2026-12-09 (updated)
+
+- Goal/order: implement six CDOS parity slices in order 1, 3, 2, 5, 4, 6; defer the owner's combined physical/gameplay validation until all six are developed. Keep one PR per slice.
+- Repo/branch: `G:\Recomps e Mods\Nintendo\GBA\jogos\caos-gba-recomp`, `feature/cdos-f1-menu`, local HEAD before this checkpoint `5a26cb6`; PR #17 is open/draft against `development`, not merged. Current edits are not committed/pushed yet. Preserve `.serena/` and all other unrelated local state.
+- F1 changes now include: single scroll-panel Home with cyan section headings/separators; slot-specific Load availability; live focus pause/mute, with `PauseForFocus()` consumed by the runtime's responsive pause loop; expanded PT-BR choice/status translations; updated F1 interaction tests.
+- Verification: Windows MinGW Release `cmake --build .local-build --parallel 6` passed; focused NativeMenu/SaveInterop/SettingsRows/MenuSearch/CheatsQol CTest passed 5/5; full CTest passed 44/44; `python tests/test_branch_policy.py` passed 4/4; generated `.local-build/aria_runtime.cpp` contains `host_paused || aria::ui::PauseForFocus()`; `git diff --check` passed. Independent read-only review found no remaining implementation blocker in the slot Load and single-panel UI changes.
+- Window evidence: the built runtime process and game window were listed after launch with a unique disposable save path. The Computer Use helper failed twice to activate the returned window (`failed to activate captured window`); no screenshot or visual runtime comparison was obtained. The process was stopped after verifying its executable path, and the unique test save was removed. Keep appearance marked unverified until owner visual check.
+- Owner checks at end: compare F1 appearance; physical controller glyph/navigation; locale persistence after restart; focus pause/mute and recovery; F12 file; state save/load; `.sav` valid/invalid import/export and backups; bounded in-game EWRAM write; Normal/Training cheat profiles.
+- Local verification record: `logs/verification/2026-12-09-cdos-f1-menu/verification.md` (ignored/local). Continue updating PR #17 with current evidence after commit/push. Do not merge until final owner checks, CI, and project gates pass.
+- Next authorized implementation slice after F1 is mature: slice 3 (`feature/cdos-controls`). Create its own branch/worktree and PR per `docs/BRANCH_STRATEGY.md`; do not combine slice files into PR #17.
+
+Resume first with:
+
+```powershell
+git status --short --branch
+git fetch --prune origin
+git branch -vv
+```
+## Slice inventory discovered — 2026-12-09
+
+The repo already has dedicated worktrees for the later slices. Preserve them and use only when their position in the agreed order is reached:
+
+- Slice 3: `C:\Users\Desktop\.codex\worktrees\aria-controls\caos-gba-recomp`, branch `feature/cdos-controls` at `67002ec`; PR #23 is open/draft. Tracked worktree is clean; keep its untracked `.serena/` data.
+- Slice 2: `C:\Users\Desktop\.codex\worktrees\aria-sdlgpu\caos-gba-recomp`, branch at `origin/development`, with uncommitted CMake/config/graphics/shader/test changes and `.serena/`.
+- Slice 5: `C:\Users\Desktop\.codex\worktrees\aria-audio\caos-gba-recomp`, branch at `origin/development`, with uncommitted CMake/main/settings changes.
+- Slice 4: `C:\Users\Desktop\.codex\worktrees\aria-mods\caos-gba-recomp`, branch at `origin/development`, with uncommitted patch/manifest/test changes.
+- Slice 6: `C:\Users\Desktop\.codex\worktrees\aria-launcher\caos-gba-recomp`, branch `feature/cdos-launcher`, one local commit ahead of `origin/development`.
+- A detached integration candidate also exists at `C:\Users\Desktop\.codex\worktrees\aria-controls-integration\caos-gba-recomp` (`b55b1d9`); do not treat it as an integrated branch or delete it.
+
+The current open feature PRs are #17 and #23; #24 is governance-only. No PRs currently exist for slices 2, 4, 5 or 6. The delivery table in `docs/CDOS_PARITY.md` records the observed worktree state. Recheck each branch and PR immediately before resuming it.

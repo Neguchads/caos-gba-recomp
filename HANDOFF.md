@@ -164,3 +164,11 @@ The repo already has dedicated worktrees for the later slices. Preserve them and
 - A detached integration candidate also exists at `C:\Users\Desktop\.codex\worktrees\aria-controls-integration\caos-gba-recomp` (`b55b1d9`); do not treat it as an integrated branch or delete it.
 
 The current open feature PRs are #17 and #23; #24 is governance-only. No PRs currently exist for slices 2, 4, 5 or 6. The delivery table in `docs/CDOS_PARITY.md` records the observed worktree state. Recheck each branch and PR immediately before resuming it.
+## F1 CI and PR checkpoint — 2026-12-09
+
+- Current commit: `2ab0e4d` (`feat(f1): match CDOS Home and complete save controls`); pushed branch `feature/cdos-f1-menu` matches `origin/feature/cdos-f1-menu`.
+- PR #17 description now records current local evidence, review findings, and the visual-helper limitation. PR remains open/draft and unmerged.
+- CI at exact head `2ab0e4d`: Host CI 4/4 jobs pass; Runtime toolchain CI 2/2 pass; Security audit 3/3 pass. Local MinGW build, focused tests 5/5, full CTest 44/44, branch policy 4/4, launcher security 3/3 and repository audit (147 paths, 0 violations) pass.
+- F1 is developed and automated gates pass. Owner visual comparison, physical controls, focus transition/audio, actual save/screenshot/RAM/cheat gameplay checks remain for the end of all slices. Computer Use failed twice to activate the runtime window; do not claim a screenshot was reviewed.
+- Next in sequence is slice 3. PR #23 and its worktree already exist; audit them before changing anything. Preserve the later-slice worktrees inventoried above and do not begin slices 2, 5, 4 or 6 before completing slice 3.
+- Verification record: `logs/verification/2026-12-09-cdos-f1-menu/verification.md` (local/ignored).

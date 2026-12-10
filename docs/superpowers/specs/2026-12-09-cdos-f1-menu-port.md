@@ -34,7 +34,7 @@ The Home view should use this order: session and language; quick save slots 1–
 
 ## Verification and owner checks
 
-Automated verification (Windows MinGW Release, tested source `5a26cb6` plus the current working diff): full target build passed; focused NativeMenu, SaveInterop, SettingsRows, MenuSearch and CheatsQol tests passed 5/5; full CTest passed 44/44; branch policy passed 4/4; generated runtime source contains the focus-pause predicate; `git diff --check` passed. See `logs/verification/2026-12-09-cdos-f1-menu/verification.md` for commands, retries and limits.
+Automated verification (Windows MinGW Release, tested commit `2ab0e4d`): full target build passed; focused NativeMenu, SaveInterop, SettingsRows, MenuSearch and CheatsQol tests passed 5/5; full CTest passed 44/44; branch policy passed 4/4; launcher security tests passed 3/3; repository policy audit reported 147 tracked paths and zero violations; all nine GitHub CI jobs passed. Generated runtime source contains the focus-pause predicate; `git diff --check` passed. See `logs/verification/2026-12-09-cdos-f1-menu/verification.md` for commands, retries and limits.
 
 Owner checks deferred to the end of the six-slice roadmap: visual comparison in the real game window; physical controller glyphs/navigation; restart with persisted locale; F12 file; focus-loss pause/mute and recovery; save/load state; valid and invalid `.sav` import/export and backups; in-game bounded RAM write; Normal/Training profiles.
 

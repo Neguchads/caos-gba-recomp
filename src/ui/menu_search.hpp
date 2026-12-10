@@ -2,6 +2,35 @@
 #include <string>
 #include <string_view>
 namespace aria::ui {
+
+inline char menuSearchQuery[96]{};
+inline bool menuSearchOpen = false;
+inline bool menuSearchNeedsFocus = false;
+
+inline void ResetMenuSearch() {
+    menuSearchQuery[0] = 0;
+    menuSearchOpen = false;
+    menuSearchNeedsFocus = false;
+}
+
+inline void OpenMenuSearch() {
+    menuSearchQuery[0] = 0;
+    menuSearchOpen = true;
+    menuSearchNeedsFocus = true;
+}
+
+enum class SearchNavigation { Card, Back };
+
+inline bool MenuSearchActive(std::string_view query) {
+    return query.find_first_not_of(" \t\r\n") != std::string_view::npos;
+}
+
+inline bool ConsumeSearchNavigation(char* query, SearchNavigation navigation) {
+    if (!MenuSearchActive(query)) return false;
+    if (navigation == SearchNavigation::Back) query[0] = 0;
+    return true;
+}
+
 // Locale-independent ASCII plus common Latin-1 accents in UTF-8. Unknown
 // bytes remain intact; never apply locale-sensitive tolower to signed bytes.
 inline std::string FoldSearch(std::string_view input) {

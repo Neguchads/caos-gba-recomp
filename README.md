@@ -43,7 +43,9 @@ The generated game code remains local. Add `--save-path /private/game.sav` to is
 
 ## Native settings menu
 
-The native overlay uses the same Dear ImGui / component-based approach as the Dawn of Sorrow project, adapted to SDL2 and the single-screen GBA runtime. F1 is reserved for opening/closing settings when the UI is available. Esc and controller Guide retain their existing menu behavior. Ctrl+F1 loads slot 1; Shift+F1 saves slot 1; F2–F9 load their respective slots, with Shift to save. The engine's Display, Graphics, Audio, System and Assist Tools remain the authority for built-in controls. Game-owned HD Graphics, Gameplay & QoL and Assist & Cheats rows bind to existing settings callbacks. Visual/device testing with the real game remains required.
+The current F1 candidate follows the CDOS menu's compact header, single scrollable content panel, cyan section headings, crimson selection, left tab rail and controller-hint footer while keeping the GBA's eight tabs and ten state slots. It includes live EN/PT-BR settings, per-slot save/load, SRAM tools, F12 capture, focus pause/mute, RAM editing and quick cheat profiles. The Windows MinGW build and all 44 CTest cases pass on the current local changes; visual inspection in the real game window and physical/gameplay checks remain for the end-of-roadmap owner test. See the detailed [visual contract and acceptance checks](docs/superpowers/specs/2026-12-09-cdos-f1-menu-port.md) and [six-slice roadmap](docs/CDOS_PARITY.md).
+
+F1 opens or closes settings when the UI is available. Esc and controller Guide retain their existing menu behavior. Ctrl+F1 loads slot 1; Shift+F1 saves slot 1; F2–F9 load their respective slots, with Shift to save. The engine's built-in controls remain tied to existing callbacks. This work does not translate game ROM text or claim the SDL3/D3D12/Vulkan graphics slice.
 
 [UI design and implementation contract](docs/UI_DESIGN_SYSTEM.md)
 

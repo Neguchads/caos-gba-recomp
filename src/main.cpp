@@ -14,6 +14,7 @@
 #include "gameplay/qol_system.hpp"
 #include "symbols/cvaos_symbols.hpp"
 #include "ui/settings_rows.hpp"
+#include "ui/ram_editor.hpp"
 #include "runtime.h"
 #include "runtime_arm.h"
 
@@ -136,6 +137,11 @@ void AriaEwramFrameWrite(std::uint8_t* ewram, std::size_t ewramSize) {
     ++g_currentFrameCount;
     g_activeEwram = ewram;
     g_activeEwramSize = ewramSize;
+    const bool allowRamWrite = ewram && ewramSize > 0x10 &&
+        ewram[0x10] == static_cast<uint8_t>(aria::symbols::cvaos_us::GameMode::InGame) &&
+        aria::config::ConfigSystem::Get().GetConfig().cheats.enableCheats;
+    aria::ui::ramEditor.OnFrame(ewram ? std::span(ewram, ewramSize) : std::span<uint8_t>{},
+                                allowRamWrite);
     if (!ewram || ewramSize < 0x20000) {
         g_luckTemporarilyModified = false;
         return;
@@ -1004,6 +1010,8 @@ int main(int argc, char* argv[]) {
     opts.ui_get = aria::ui::AriaUiGet;
     opts.ui_set = aria::ui::AriaUiSet;
     opts.ui_action = aria::ui::AriaUiAction;
+    opts.ui_get_text = aria::ui::AriaUiGetText;
+    opts.ui_set_text = aria::ui::AriaUiSetText;
     opts.ui_enabled = aria::ui::AriaUiEnabled;
 #endif
 

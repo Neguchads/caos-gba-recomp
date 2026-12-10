@@ -25,6 +25,7 @@ if(NOT ARIA_HOST_TESTS_ONLY)
     add_subdirectory(third_party/gbarecomp EXCLUDE_FROM_ALL)
     include(cmake/AriaRuntimeMenu.cmake)
     aria_adapt_runtime_menu()
+    aria_adapt_runtime_sram()
     include(cmake/AriaSaveSafety.cmake)
     aria_adapt_runtime_save()
 endif()
@@ -115,10 +116,12 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     include("${GBARECOMP_RUNTIME_UI_ROOT}/recomp_ui.cmake")
     recomp_target_launcher_ui(aria_recomp CONSOLE gba)
     aria_adapt_ui_renderer(aria_recomp "${GBARECOMP_RUNTIME_UI_ROOT}")
+    aria_adapt_menu_catalog(aria_recomp "${GBARECOMP_RUNTIME_UI_ROOT}")
     # ROM-free test of the actual adapted Dear ImGui renderer and model.
     add_executable(test_native_menu
         tests/test_native_menu.cpp
         "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_ui_imgui.cpp"
+        "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_settings.c"
         "${RUI_SRC}/common/recomp_runtime_ui.c"
         "${RUI_IMGUI}/imgui.cpp"
         "${RUI_IMGUI}/imgui_draw.cpp"
@@ -131,12 +134,32 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     else()
         target_compile_options(test_native_menu PRIVATE -UNDEBUG)
     endif()
+    add_executable(test_save_interop tests/test_save_interop.cpp
+        src/core/save_runtime_bridge.cpp "${RUI_SRC}/common/sha256.c")
+    target_include_directories(test_save_interop PRIVATE src)
+    if(MSVC)
+        target_compile_options(test_save_interop PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(test_save_interop PRIVATE -UNDEBUG)
+    endif()
+    add_executable(test_settings_rows
+        tests/test_settings_rows.cpp
+        src/ui/settings_rows.cpp)
+    target_include_directories(test_settings_rows PRIVATE
+        src "${RUI_SRC}" "${RUI_SRC}/common")
+    target_link_libraries(test_settings_rows PRIVATE aria_core)
+    if(MSVC)
+        target_compile_options(test_settings_rows PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(test_settings_rows PRIVATE -UNDEBUG)
+    endif()
     # Aria's own Cheats/Quality-of-Life overlay rows. Needs recomp-ui's own
     # headers (RecompRuntimeUiItem), which recomp_target_launcher_ui just
     # added to this target -- kept out of aria_core so that library stays
     # buildable without an overlay checkout at all.
     target_sources(aria_recomp PRIVATE
         src/ui/settings_rows.cpp
+        src/core/save_runtime_bridge.cpp
         src/graphics/display_filters.cpp
         src/graphics/hd_ui_system.cpp
     )
@@ -162,6 +185,10 @@ add_custom_command(TARGET aria_recomp POST_BUILD
 if(WIN32)
     target_link_libraries(aria_recomp PRIVATE comdlg32)
 endif()
+
+# Keep the MinGW runtime next to the development executable so both direct
+# launches and isolated playtest profiles can resolve SDL2 and compiler DLLs.
+gbarecomp_stage_mingw_runtime(aria_recomp)
 
 # Increase stack size for recompiled call frames
 if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -222,6 +249,8 @@ endif()
 enable_testing()
 if(TARGET test_native_menu)
     add_test(NAME NativeMenuTest COMMAND test_native_menu)
+    add_test(NAME SaveInteropTest COMMAND test_save_interop)
+    add_test(NAME SettingsRowsTest COMMAND test_settings_rows)
 endif()
 
 # Unit Tests

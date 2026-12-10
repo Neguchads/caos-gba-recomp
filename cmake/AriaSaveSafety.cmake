@@ -6,6 +6,8 @@ function(aria_adapt_runtime_save)
     file(READ "${upstream}" source)
     replace_once(source [=[#include "runtime.h"]=] [=[#include "runtime.h"
 #include "core/save_transaction.hpp"
+#include "core/save_interop.hpp"
+#include "ui/focus_settings.hpp"
 #include "core/area_checkpoint.hpp"
 #include <cstdlib>]=])
     replace_once(source [=[        const std::string tmp = args.save_path + ".tmp";
@@ -158,12 +160,113 @@ function(aria_adapt_runtime_save)
             return false;
         }
         if (!debug::load_state_bytes(bytes.data(), bytes.size(), make_snapshot_ctx(), &e)) {]=])
+    replace_once(source [=[#include "recomp_runtime_ui.h"]=] [=[#include "recomp_runtime_ui.h"
+#include "recomp_runtime_ui_internal.h"]=])
+    replace_once(source [=[    bool pending_rewind = false;]=] [=[    bool pending_rewind = false;
+    bool sram_transfer_available = false;
+    bool import_sram = false;
+    bool export_sram = false;
+    std::string sram_transfer_path;]=])
+    replace_once(source [=[    if (c->opts && c->opts->ui_action) return c->opts->ui_action(item->key);]=]
+        [=[    if (std::strcmp(item->key, aria::core::kSaveImport) == 0 ||
+        std::strcmp(item->key, aria::core::kSaveExport) == 0) {
+        if (!c->sram_transfer_available || c->sram_transfer_path.empty()) return 0;
+        c->import_sram = std::strcmp(item->key, aria::core::kSaveImport) == 0;
+        c->export_sram = !c->import_sram;
+        return 1;
+    }
+    if (c->opts && c->opts->ui_action) return c->opts->ui_action(item->key);]=])
+    replace_once(source [=[    if (c->opts && c->opts->ui_get_text)]=] [=[    if (std::strcmp(item->key, aria::core::kSaveTransferPath) == 0) {
+        if (c->sram_transfer_path.size() >= buf_size) return 0;
+        std::memcpy(buf, c->sram_transfer_path.c_str(), c->sram_transfer_path.size() + 1);
+        return 1;
+    }
+    if (c->opts && c->opts->ui_get_text)]=])
+    replace_once(source [=[    if (c->opts && c->opts->ui_set_text)]=] [=[    if (std::strcmp(item->key, aria::core::kSaveTransferPath) == 0) {
+        c->sram_transfer_path = value;
+        return 1;
+    }
+    if (c->opts && c->opts->ui_set_text)]=])
+    replace_once(source [=[    if (c->opts && c->opts->ui_enabled) return c->opts->ui_enabled(item->key);]=]
+        [=[    if (std::strcmp(item->key, aria::core::kSaveTransferPath) == 0)
+        return c->sram_transfer_available;
+    if (std::strcmp(item->key, aria::core::kSaveImport) == 0 ||
+        std::strcmp(item->key, aria::core::kSaveExport) == 0)
+        return c->sram_transfer_available && !c->sram_transfer_path.empty();
+    if (c->opts && c->opts->ui_enabled) return c->opts->ui_enabled(item->key);]=])
+    replace_once(source [=[        runtime_ui_config.extra_items      = runtime_ui_extras.data();]=]
+        [=[        runtime_ui_context.sram_transfer_available =
+            bus.save().sram_enabled() && bus.save().sram_size() == aria::core::kAriaSramSize &&
+            !args.save_path.empty();
+        runtime_ui_config.extra_items      = runtime_ui_extras.data();]=])
+    replace_once(source [=[        // Fold a menu request into the hotkey path]=] [=[        if (runtime_ui_context.import_sram || runtime_ui_context.export_sram) {
+            const bool importing = runtime_ui_context.import_sram;
+            runtime_ui_context.import_sram = runtime_ui_context.export_sram = false;
+            namespace fs = std::filesystem;
+            const auto& input = runtime_ui_context.sram_transfer_path;
+            const auto transfer = fs::path(std::u8string(input.begin(), input.end()));
+            auto extension = transfer.extension().string();
+            std::transform(extension.begin(), extension.end(), extension.begin(),
+                [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            const auto battery = fs::path(args.save_path);
+            const auto rom_directory = fs::path(args.rom).parent_path();
+            const auto backups = rom_directory.filename() == "roms"
+                ? rom_directory.parent_path() / "backups" : battery.parent_path() / "backups";
+            const auto current = bus.save().sram_bytes();
+            std::string error;
+            bool ok = false;
+            if (extension != ".sav") {
+                error = "Use a .sav file.";
+            } else if (importing) {
+                ok = aria::core::ImportSram(transfer, battery, backups, current, error);
+            } else {
+                ok = aria::core::ExportSram(transfer, current, error);
+            }
+            if (ok && importing) {
+                // The game may cache save metadata in guest RAM. End the session
+                // before another frame or deferred flush can write stale data.
+                bus.save().clear_dirty();
+                std::printf("[aria] SRAM imported. Reopen AriaRecomp to use it.\n");
+                host_quit = true;
+                return;
+            }
+            if (!ok) std::fprintf(stderr, "[aria] SRAM transfer: %s\n", error.c_str());
+            auto* ui = runtime_ui_context.ui;
+            if (ui) {
+                std::snprintf(ui->status, sizeof(ui->status), "%s",
+                    ok ? "SRAM exported" : "SRAM transfer failed");
+                ui->status_frames = 180;
+            }
+        }
+        // Fold a menu request into the hotkey path]=])
+    replace_once(source [=[                pump_host_input();
+                // Present-in-place]=] [=[                pump_host_input();
+                if (aria::ui::PauseForFocus() && !host_quit) {
+                    while (aria::ui::PauseForFocus() && !host_quit) {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                        pump_host_input();
+                    }
+                    pacer_resync();
+                }
+                // Present-in-place]=])
+    replace_once(source [=[        while (host_paused && !host_quit && args.window) {
+            pump_host_input();
+            win.present(live_fb.data());
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }]=] [=[        const bool focus_paused = args.window && aria::ui::PauseForFocus();
+        while ((host_paused || aria::ui::PauseForFocus()) && !host_quit && args.window) {
+            pump_host_input();
+            win.present(live_fb.data());
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        if (focus_paused) pacer_resync();]=])
     file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_save.cpp"
         CONTENT "${source}" @ONLY)
     set_source_files_properties("${upstream}" TARGET_DIRECTORY gbarecomp_runtime
         PROPERTIES HEADER_FILE_ONLY TRUE)
     target_sources(gbarecomp_runtime PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/aria_runtime_save.cpp")
     target_include_directories(gbarecomp_runtime PRIVATE
-        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/third_party/gbarecomp/src/runtime")
+        "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/third_party/gbarecomp/src/runtime"
+        "${GBARECOMP_RUNTIME_UI_ROOT}/src/common")
     message(STATUS "Aria battery save safety adapter enabled")
 endfunction()

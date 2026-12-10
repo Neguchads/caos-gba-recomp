@@ -148,3 +148,15 @@ PRs #11–#13 integrated after all required checks passed. PR #15 updates the pu
 ## Local and GitHub organization
 
 The [development workflow](docs/DEVELOPMENT_WORKFLOW.md) is the canonical process for specs, directory ownership, verification, handoff and local-to-remote synchronization.
+
+## Dawn of Sorrow feature parity
+
+The [six-slice roadmap](docs/CDOS_PARITY.md) tracks the approved F1 menu, SDL3 SDL_GPU migration (D3D12 and Vulkan), controls, mods, audio and standalone launcher. Implementation starts with feature/cdos-f1-menu from development.
+
+PR #17 remains the single PR for F1 and local saves. At `2ab0e4d`, the Windows MinGW Release build, focused tests (5/5), full CTest (44/44), branch policy (4/4), repository audit and all nine GitHub CI jobs pass. The CDOS-style single-panel Home, focus pause hook, live translations and per-row slot availability have independent source review. Real-window visual capture failed because the Windows UI helper could not activate the app window; rendered fidelity, physical-input and gameplay checks stay deferred until all six slices are implemented. PR #17 remains open/draft. See the [F1 port spec](docs/superpowers/specs/2026-12-09-cdos-f1-menu-port.md), [visual contract](docs/UI_DESIGN_SYSTEM.md#cdos-f1-visual-parity-target), and [handoff](HANDOFF.md).
+
+At the end of all six slices, collect owner checks for the real-window appearance, physical controls, persisted locale, focus pause/mute, state slots, F12, SRAM round-trip/backups, EWRAM editing and quick cheat profiles. The scenario runner's frame-count issue and generated-BIOS handling remain in slice 6.
+
+Execution order confirmed on 2026-12-05: 1, 3, 2, 5, 4, 6. Complete implementation and available verification before moving between slices. Collect owner-run checks at the end and keep one PR per slice.
+
+Slice 3 already has draft PR #23 (`feature/cdos-controls`) and a dedicated worktree. Audit its current branch and evidence after slice 1; preserve the existing work and avoid creating a duplicate PR.

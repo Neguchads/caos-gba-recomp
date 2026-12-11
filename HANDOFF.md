@@ -61,3 +61,36 @@ PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs su
 ## Workspace synchronization handoff — 2026-12-03
 
 The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow setup is recorded in PRs #19 and #22, with the README-only verification in PR #21. The development workflow change is tracked in PR #20. Resume the F1 slice in PR #17 after the governance changes integrate.
+
+### Controls checkpoint - 2026-12-05
+
+Feature branch: feature/cdos-controls from development 1cf96c3. This slice edits the runtime Controls panel. Existing keybinds.ini mappings remain in force until the player customizes a binding, and Restore Defaults resumes inherited launcher/default bindings. Esc or Guide cancels capture. The mouse target uses window coordinates under SDL logical scaling. The left stick remains opt-in to preserve legacy gameplay.
+
+Windows Release built. 14 project CTest checks and 26 Python checks passed. ControlsRuntimeTest exercised keyboard and all mouse button numbers, virtual gamepad state, binding conflicts, rollback, clearing, and a software SDL renderer scaled 3x. NativeMenuTest exercised the actual rendered capture target. A real game window showed the table and saved a secondary keyboard key to the work profile. Desktop automation stopped before the corrected mouse path was repeated interactively. The exact input paths are covered by the SDL test. Still exercise mouse capture and a physical gamepad in the final owner playtest.
+
+Resume with git status on feature/cdos-controls and inspect the independent controls PR, including exact-head CI. Integrate this slice after F1. Graphics work follows controls.
+
+## Active CDOS slice checkpoint — 2026-12-09
+
+- Order remains 1, 3, 2, 5, 4, 6. Slice 1 PR #17 is open/draft and its exact head `1125c049` has 9/9 CI checks green; rendered visual parity and owner device/gameplay checks remain at the end.
+- Slice 3 PR #23 is open/draft at remote head `67002ec`. Independent review found SDL Guide was reserved by capture but still bindable/displayed; the fix and regression tests are currently local and uncommitted. Current modified tree passed MinGW Release build, focused CTest 4/4 and host-only MSVC Debug CTest 12/12. Follow-up review, push and exact-head CI remain pending.
+- Preserve `.serena/` and the controls worktree. The temporary host-only build directory was created for this checkpoint and is local-only.
+- First resume step: inspect `git status --short --branch` and `git diff --check` in the controls worktree, confirm the local patch/docs, get follow-up review, then commit/push PR #23 and verify exact-head CI before starting slice 2.
+
+See `logs/verification/2026-12-09-cdos-controls/verification.md` for commands, results and limits.
+- .local-build-host/ remains as generated untracked output; do not stage it.
+
+## Slice 3 completion checkpoint — 2026-12-11
+
+- Controls PR #23 is at `8d1659ffeca44eac3f4b3caa5698f9f4b0b52cc9`; exact-head GitHub CI passed 9/9. Local MinGW Release build and focused CTest 4/4 passed; host-only MSVC Debug CTest 12/12 and policy checks also passed.
+- Independent follow-up review found no P0–P2 findings. The Guide input is consistently reserved for host overlay control, rejected by direct and INI binding paths, and labeled as reserved. Tests cover the rejection, label, capture cancellation, Classic GBA preset and PC WASD preset.
+- Keep PR #23 draft and collect owner checks at the end: physical-controller navigation/remapping, mouse capture and glyph appearance in the real game window.
+- Preserve untracked `.serena/` and `.local-build-host/`; neither belongs in the PR.
+- The next authorized slice is 2 (SDL3 SDL_GPU). Its existing worktree is `C:\Users\Desktop\.codex\worktrees\aria-sdlgpu\caos-gba-recomp` on `feature/cdos-sdlgpu`, currently with uncommitted changes based on `origin/development` at `1cf96c3`. Inspect its diff before editing; do not touch other slice worktrees.
+
+Verification details remain in `logs/verification/2026-12-09-cdos-controls/verification.md`.
+## Controls CI confirmation — 2026-12-11
+
+- The documentation checkpoint `d938cca` on PR #23 also passed its exact-head GitHub CI: Host 4/4, Runtime toolchain 2/2, Security 3/3 (9/9 total). Controls behavior remains the tested source revision `8d1659f`.
+- The controls implementation is developed. PR #23 stays draft for the final physical-controller, mouse-capture and real-window glyph checks after all six slices.
+- Next slice remains graphics (2), in the existing `aria-sdlgpu` worktree. Audit that branch's current uncommitted diff before touching it.

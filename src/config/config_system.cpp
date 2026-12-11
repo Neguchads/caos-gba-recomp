@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <utility>
 #include <filesystem>
+#include <string_view>
 
 namespace aria::config {
 
@@ -65,6 +66,60 @@ bool ParseBool(const std::string& value) {
     if (value == "false" || value == "0") return false;
     throw std::invalid_argument("invalid boolean");
 }
+
+using aria::input::BindingDevice;
+using aria::input::GameplayBindings;
+
+struct BindingIniDevice {
+    BindingDevice device;
+    std::string_view prefix;
+};
+
+constexpr std::array<BindingIniDevice, aria::input::kBindingDeviceCount> kBindingDevices{{
+    {BindingDevice::Keyboard, "keyboard."},
+    {BindingDevice::Mouse, "mouse."},
+    {BindingDevice::Gamepad, "gamepad."},
+}};
+
+// IDs follow the ten GBA KEYINPUT bits, independent of the displayed labels.
+constexpr std::array<std::string_view, aria::input::kGameplayActionCount> kBindingActions{
+    "a", "b", "select", "start", "right", "left", "up", "down", "r", "l",
+};
+
+void ReadGameplayBinding(GameplayBindings& bindings, std::string_view key,
+                         const std::string& value) {
+    for (const auto& [device, prefix] : kBindingDevices) {
+        if (!key.starts_with(prefix)) continue;
+        const auto action = std::find(kBindingActions.begin(), kBindingActions.end(),
+                                      key.substr(prefix.size()));
+        if (action == kBindingActions.end()) return;
+
+        const auto comma = value.find(',');
+        if (comma == std::string::npos)
+            throw std::invalid_argument("expected primary and secondary bindings");
+
+        const auto bit = static_cast<std::size_t>(action - kBindingActions.begin());
+        const int limit = aria::input::BindingCodeLimit(device);
+        const int primary = ParseInt(Trim(value.substr(0, comma)), 0, limit);
+        const int secondary = ParseInt(Trim(value.substr(comma + 1)), 0, limit);
+        if (!bindings.SetLegacy(device, bit, 0, primary) || !bindings.SetLegacy(device, bit, 1, secondary))
+            throw std::invalid_argument("invalid gameplay binding");
+        return;
+    }
+}
+
+void WriteGameplayBindings(std::ostream& file, const GameplayBindings& bindings) {
+    file << "[GameplayBindings]\n";
+    for (const auto& [device, prefix] : kBindingDevices) {
+        for (std::size_t bit = 0; bit < kBindingActions.size(); ++bit) {
+            const int primary = bindings.Get(device, bit, 0);
+            const int secondary = bindings.Get(device, bit, 1);
+            if (primary == 0 && secondary == 0) continue;
+            file << prefix << kBindingActions[bit] << " = " << primary << ',' << secondary << '\n';
+        }
+    }
+    file << '\n';
+}
 } // namespace
 
 bool ConfigSystem::LoadFromFile(const std::string& configPath) {
@@ -74,6 +129,10 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
     }
 
     AriaConfig candidate = m_config;
+    // Old profiles continue to use the host's existing defaults and keybinds.ini.
+    // A GameplayBindings section is a complete override, even when empty.
+    candidate.controls.customized = false;
+    candidate.controls.gameplayBindings.Clear();
     std::string line;
     size_t lineNumber = 0;
     try {
@@ -86,6 +145,7 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
 
         if (trimmed.front() == '[' && trimmed.back() == ']') {
             currentSection = trimmed.substr(1, trimmed.size() - 2);
+            if (currentSection == "GameplayBindings") candidate.controls.customized = true;
             continue;
         }
 
@@ -124,6 +184,11 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
                 else if (key == "musicVolume") candidate.audio.musicVolume = ParseFloat(val, 0.0f, 1.0f);
                 else if (key == "sfxVolume") candidate.audio.sfxVolume = ParseFloat(val, 0.0f, 1.0f);
                 else if (key == "muteOnUnfocused") candidate.audio.muteOnUnfocused = ParseBool(val);
+            } else if (currentSection == "Controls") {
+                if (key == "analogToDpad") candidate.controls.analogToDpad = ParseBool(val);
+                else if (key == "analogDeadzone") candidate.controls.analogDeadzone = ParseFloat(val, 0.0f, 0.95f);
+            } else if (currentSection == "GameplayBindings") {
+                ReadGameplayBinding(candidate.controls.gameplayBindings, key, val);
             } else if (currentSection == "Gameplay") {
                 if (key == "enableQuickLoadouts") candidate.gameplay.enableQuickLoadouts = ParseBool(val);
                 else if (key == "quickLoadoutSlots") candidate.gameplay.quickLoadoutSlots = ParseInt(val, 2, 3);
@@ -218,6 +283,13 @@ bool ConfigSystem::SaveToFile(const std::string& configPath) const {
     file << "musicVolume = " << m_config.audio.musicVolume << "\n";
     file << "sfxVolume = " << m_config.audio.sfxVolume << "\n";
     file << "muteOnUnfocused = " << (m_config.audio.muteOnUnfocused ? "true" : "false") << "\n\n";
+
+    file << "[Controls]\n";
+    file << "analogToDpad = " << (m_config.controls.analogToDpad ? "true" : "false") << "\n";
+    file << "analogDeadzone = " << m_config.controls.analogDeadzone << "\n\n";
+
+    if (m_config.controls.customized)
+        WriteGameplayBindings(file, m_config.controls.gameplayBindings);
 
     file << "[Gameplay]\n";
     file << "enableQuickLoadouts = " << (m_config.gameplay.enableQuickLoadouts ? "true" : "false") << "\n";

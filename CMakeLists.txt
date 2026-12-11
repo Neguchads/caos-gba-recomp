@@ -127,9 +127,19 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     target_include_directories(test_native_menu PRIVATE
         "${RUI_SRC}" "${RUI_SRC}/common" "${RUI_IMGUI}")
     if(MSVC)
-        target_compile_options(test_native_menu PRIVATE /UNDEBUG)
+        target_compile_options(test_native_menu PRIVATE /UNDEBUG /utf-8)
     else()
         target_compile_options(test_native_menu PRIVATE -UNDEBUG)
+    endif()
+    get_target_property(runtime_definitions gbarecomp_runtime INTERFACE_COMPILE_DEFINITIONS)
+    if("GBARECOMP_HAVE_SDL2" IN_LIST runtime_definitions)
+        add_executable(test_controls_runtime tests/test_controls_runtime.cpp)
+        target_link_libraries(test_controls_runtime PRIVATE gbarecomp_runtime)
+        if(MSVC)
+            target_compile_options(test_controls_runtime PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(test_controls_runtime PRIVATE -UNDEBUG)
+        endif()
     endif()
     # Aria's own Cheats/Quality-of-Life overlay rows. Needs recomp-ui's own
     # headers (RecompRuntimeUiItem), which recomp_target_launcher_ui just
@@ -220,6 +230,9 @@ endif()
 
 # Enable testing
 enable_testing()
+if(TARGET test_controls_runtime)
+    add_test(NAME ControlsRuntimeTest COMMAND test_controls_runtime)
+endif()
 if(TARGET test_native_menu)
     add_test(NAME NativeMenuTest COMMAND test_native_menu)
 endif()

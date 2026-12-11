@@ -148,3 +148,7 @@ PRs #11–#13 integrated after all required checks passed. PR #15 updates the pu
 ## Local and GitHub organization
 
 The [development workflow](docs/DEVELOPMENT_WORKFLOW.md) is the canonical process for specs, directory ownership, verification, handoff and local-to-remote synchronization.
+
+### Controls candidate
+
+The F1 Controls panel edits two inputs per action for each of keyboard, mouse, and gamepad. It supports per-cell clearing, clearing all bindings, Classic GBA, WASD and mouse, and restoration of inherited launcher bindings. Changes take effect in the SDL gameplay polling path and are stored atomically. Left-stick directional movement is opt-in. The virtual controller, capture coordinates, persistence, presets, glyph labels and menu layout have local automated coverage. The system Guide button is reserved for overlay control and rejected in saved bindings. PR #23 commit `8d1659f` passed exact-head CI 9/9. Physical-controller navigation, mouse capture and rendered glyphs in the real window remain for the owner playtest at the end of the roadmap.

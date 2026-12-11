@@ -1,6 +1,8 @@
 #include "ui/settings_rows.hpp"
+#include "ui/gameplay_control_capture.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <iostream>
 
@@ -85,6 +87,12 @@ const char* const kDisplayFilterChoices[] = {
 
 const char* const kMenuThemes[] = {"Gothic", "Tech / Cyan", "High contrast"};
 const RecompRuntimeUiItem kItems[] = {
+    {"controls.analog_dpad", "Controls", "Left stick movement",
+     "Use the left analog stick for the GBA directional buttons.",
+     RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+    {"controls.analog_deadzone", "Controls", "Left stick dead zone (%)",
+     "Set the minimum deflection before the stick registers movement.",
+     RECOMP_RUNTIME_UI_INT, 0, 95, 5, nullptr, 0, nullptr},
     {"display.menu_theme", "Display", "Menu theme",
      "Live appearance of F1 settings; saved per profile.",
      RECOMP_RUNTIME_UI_CHOICE, 0, 2, 1, kMenuThemes, 3, nullptr},
@@ -247,7 +255,21 @@ const RecompRuntimeUiItem kItems[] = {
 
 } // namespace
 
-void SetConfigSavePath(std::string path) { ConfigSavePath() = std::move(path); }
+void SetConfigSavePath(std::string path) {
+    ConfigSavePath() = std::move(path);
+    saveGameplayBindings = [](const input::GameplayBindings& next, bool customized) {
+        auto& config = aria::config::ConfigSystem::Get();
+        auto& controls = config.GetConfig().controls;
+        const auto previous = controls.gameplayBindings;
+        const bool previouslyCustomized = controls.customized;
+        controls.gameplayBindings = next;
+        controls.customized = customized;
+        if (config.SaveToFile(ConfigSavePath())) return true;
+        controls.gameplayBindings = previous;
+        controls.customized = previouslyCustomized;
+        return false;
+    };
+}
 
 const void* AriaSettingsItems() { return kItems; }
 std::size_t AriaSettingsItemCount() { return sizeof(kItems) / sizeof(kItems[0]); }
@@ -255,6 +277,14 @@ std::size_t AriaSettingsItemCount() { return sizeof(kItems) / sizeof(kItems[0]);
 int AriaUiGet(const char* key, int* valueOut) {
     if (!key || !valueOut) return 0;
     const auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, "controls.analog_dpad") == 0) {
+        *valueOut = cfg.controls.analogToDpad;
+        return 1;
+    }
+    if (std::strcmp(key, "controls.analog_deadzone") == 0) {
+        *valueOut = static_cast<int>(std::lround(cfg.controls.analogDeadzone * 100));
+        return 1;
+    }
     if (std::strcmp(key, "display.menu_theme") == 0) {
         *valueOut = cfg.display.menuTheme;
         return 1;
@@ -357,6 +387,20 @@ int AriaUiGet(const char* key, int* valueOut) {
 int AriaUiSet(const char* key, int value) {
     if (!key) return 0;
     auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, "controls.analog_dpad") == 0) {
+        const bool previous = cfg.controls.analogToDpad;
+        cfg.controls.analogToDpad = value != 0;
+        if (aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath())) return 1;
+        cfg.controls.analogToDpad = previous;
+        return 0;
+    }
+    if (std::strcmp(key, "controls.analog_deadzone") == 0) {
+        const float previous = cfg.controls.analogDeadzone;
+        cfg.controls.analogDeadzone = std::clamp(value, 0, 95) / 100.0f;
+        if (aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath())) return 1;
+        cfg.controls.analogDeadzone = previous;
+        return 0;
+    }
     if (std::strcmp(key, "display.menu_theme") == 0) {
         cfg.display.menuTheme = std::clamp(value, 0, 2);
         SaveConfig();

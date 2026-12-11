@@ -89,3 +89,8 @@ See `logs/verification/2026-12-09-cdos-controls/verification.md` for commands, r
 - The next authorized slice is 2 (SDL3 SDL_GPU). Its existing worktree is `C:\Users\Desktop\.codex\worktrees\aria-sdlgpu\caos-gba-recomp` on `feature/cdos-sdlgpu`, currently with uncommitted changes based on `origin/development` at `1cf96c3`. Inspect its diff before editing; do not touch other slice worktrees.
 
 Verification details remain in `logs/verification/2026-12-09-cdos-controls/verification.md`.
+## Controls CI confirmation — 2026-12-11
+
+- The documentation checkpoint `d938cca` on PR #23 also passed its exact-head GitHub CI: Host 4/4, Runtime toolchain 2/2, Security 3/3 (9/9 total). Controls behavior remains the tested source revision `8d1659f`.
+- The controls implementation is developed. PR #23 stays draft for the final physical-controller, mouse-capture and real-window glyph checks after all six slices.
+- Next slice remains graphics (2), in the existing `aria-sdlgpu` worktree. Audit that branch's current uncommitted diff before touching it.

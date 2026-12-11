@@ -1,7 +1,9 @@
 #define SDL_MAIN_HANDLED
 #include "input/sdl_gameplay_bindings.hpp"
+#include "ui/gameplay_controls_panel.hpp"
 
 #include <cassert>
+#include <string_view>
 
 using namespace aria::input;
 using namespace aria::ui;
@@ -75,6 +77,13 @@ int main() {
     assert(!controlCapture);
     assert(persisted.Get(BindingDevice::Gamepad, 0, 1) == SDL_CONTROLLER_BUTTON_B + 1);
     assert(persisted.Get(BindingDevice::Gamepad, 1, 0) == 0);
+    const auto guideLabel = controls_panel::InputLabel(
+        BindingDevice::Gamepad, kReservedGamepadGuideCode, true);
+    assert(std::string_view(guideLabel.text) == "Guia (reservado)");
+    controlCapture = BindingCell{BindingDevice::Gamepad, 0, 1};
+    assert(CaptureControlEvent(pad(SDL_CONTROLLER_BUTTON_GUIDE, 6), 6));
+    assert(!controlCapture);
+    assert(persisted.Get(BindingDevice::Gamepad, 0, 1) == SDL_CONTROLLER_BUTTON_B + 1);
 
     controlCapture = BindingCell{BindingDevice::Keyboard, 1, 0};
     assert(CaptureControlEvent(key(SDL_SCANCODE_ESCAPE), 6));
@@ -108,6 +117,21 @@ int main() {
     controlsCommand = ControlsCommand::RestoreDefaults;
     ApplyControlsCommand(nullptr, persisted);
     assert(!isCustomized);
+
+    constexpr std::array<SDL_Scancode, kGameplayActionCount> classicKeyboard{
+        SDL_SCANCODE_Z, SDL_SCANCODE_X, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_RETURN,
+        SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN,
+        SDL_SCANCODE_A, SDL_SCANCODE_S,
+    };
+    controlsCommand = ControlsCommand::ClassicGba;
+    ApplyControlsCommand(classicKeyboard.data(), persisted);
+    assert(isCustomized);
+    assert(persisted.Get(BindingDevice::Keyboard, 0, 0) == SDL_SCANCODE_Z);
+    assert(persisted.Get(BindingDevice::Gamepad, 0, 0) == SDL_CONTROLLER_BUTTON_A + 1);
+    controlsCommand = ControlsCommand::PcWasd;
+    ApplyControlsCommand(classicKeyboard.data(), persisted);
+    assert(persisted.Get(BindingDevice::Keyboard, 6, 0) == SDL_SCANCODE_W);
+    assert(persisted.Get(BindingDevice::Mouse, 1, 0) == SDL_BUTTON_LEFT);
 
 #if SDL_VERSION_ATLEAST(2, 0, 14)
     assert(SDL_Init(SDL_INIT_GAMECONTROLLER) == 0);

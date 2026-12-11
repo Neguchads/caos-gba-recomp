@@ -9,6 +9,9 @@ enum class BindingDevice { Keyboard, Mouse, Gamepad };
 inline constexpr std::size_t kGameplayActionCount = 10;
 inline constexpr std::size_t kBindingSlots = 2;
 inline constexpr std::size_t kBindingDeviceCount = 3;
+// SDL2's Guide button is reserved for opening/canceling the host overlay.
+// Gamepad codes are stored as SDL_CONTROLLER_BUTTON + 1, with zero unbound.
+inline constexpr int kReservedGamepadGuideCode = 6;
 
 // Codes stored in the INI. Zero is unbound. Mouse uses the SDL button number
 // and gamepad uses the SDL2 controller button number plus one.
@@ -44,7 +47,8 @@ public:
 
     // Import a stored profile without moving bindings shared by legacy actions.
     constexpr bool SetLegacy(BindingDevice device, std::size_t bit, std::size_t slot, int code) {
-        if (!ValidCell(device, bit, slot) || code < 0 || code > BindingCodeLimit(device))
+        if (!ValidCell(device, bit, slot) || code < 0 || code > BindingCodeLimit(device) ||
+            (device == BindingDevice::Gamepad && code == kReservedGamepadGuideCode))
             return false;
         bindings_[static_cast<std::size_t>(device)][bit][slot] = code;
         return true;

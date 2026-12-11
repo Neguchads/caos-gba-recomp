@@ -69,3 +69,13 @@ Feature branch: feature/cdos-controls from development 1cf96c3. This slice edits
 Windows Release built. 14 project CTest checks and 26 Python checks passed. ControlsRuntimeTest exercised keyboard and all mouse button numbers, virtual gamepad state, binding conflicts, rollback, clearing, and a software SDL renderer scaled 3x. NativeMenuTest exercised the actual rendered capture target. A real game window showed the table and saved a secondary keyboard key to the work profile. Desktop automation stopped before the corrected mouse path was repeated interactively. The exact input paths are covered by the SDL test. Still exercise mouse capture and a physical gamepad in the final owner playtest.
 
 Resume with git status on feature/cdos-controls and inspect the independent controls PR, including exact-head CI. Integrate this slice after F1. Graphics work follows controls.
+
+## Active CDOS slice checkpoint — 2026-12-09
+
+- Order remains 1, 3, 2, 5, 4, 6. Slice 1 PR #17 is open/draft and its exact head `1125c049` has 9/9 CI checks green; rendered visual parity and owner device/gameplay checks remain at the end.
+- Slice 3 PR #23 is open/draft at remote head `67002ec`. Independent review found SDL Guide was reserved by capture but still bindable/displayed; the fix and regression tests are currently local and uncommitted. Current modified tree passed MinGW Release build, focused CTest 4/4 and host-only MSVC Debug CTest 12/12. Follow-up review, push and exact-head CI remain pending.
+- Preserve `.serena/` and the controls worktree. The temporary host-only build directory was created for this checkpoint and is local-only.
+- First resume step: inspect `git status --short --branch` and `git diff --check` in the controls worktree, confirm the local patch/docs, get follow-up review, then commit/push PR #23 and verify exact-head CI before starting slice 2.
+
+See `logs/verification/2026-12-09-cdos-controls/verification.md` for commands, results and limits.
+- .local-build-host/ remains as generated untracked output; do not stage it.

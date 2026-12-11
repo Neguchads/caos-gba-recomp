@@ -94,6 +94,8 @@ void TestGameplayBindingEdits() {
     assert(bindings.Set(BindingDevice::Keyboard, 2, 1, 5));
     assert(bindings.Set(BindingDevice::Mouse, 2, 1, 5));
     assert(bindings.Set(BindingDevice::Gamepad, 9, 1, 21));
+    assert(!bindings.Set(BindingDevice::Gamepad, 9, 1, kReservedGamepadGuideCode));
+    assert(!bindings.SetLegacy(BindingDevice::Gamepad, 9, 1, kReservedGamepadGuideCode));
     assert(!bindings.Set(BindingDevice::Keyboard, 2, 0, 512));
     assert(!bindings.Set(BindingDevice::Mouse, 2, 1, 6));
     assert(!bindings.Set(BindingDevice::Gamepad, 9, 1, 22));
@@ -148,7 +150,7 @@ void TestGameplayBindingPersistence() {
 
     for (const char* bad : {"keyboard.a = 29", "keyboard.a = 29,",
                             "keyboard.a = 29,512", "keyboard.a = 29,30,31",
-                            "mouse.right = 6,0", "gamepad.l = -1,0",
+                            "mouse.right = 6,0", "gamepad.a = 6,0", "gamepad.l = -1,0",
                             "gamepad.l = 0,21junk"}) {
         { std::ofstream out(path); out << "[GameplayBindings]\nmouse.select = 1,2\n" << bad << '\n'; }
         assert(!cfg.LoadFromFile(path));

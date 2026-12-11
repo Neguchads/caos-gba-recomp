@@ -9,6 +9,8 @@
 
 namespace aria::input {
 
+static_assert(kReservedGamepadGuideCode == SDL_CONTROLLER_BUTTON_GUIDE + 1);
+
 inline constexpr std::array<SDL_GameControllerButton, kGameplayActionCount> kClassicPad{
     SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_BACK,
     SDL_CONTROLLER_BUTTON_START, SDL_CONTROLLER_BUTTON_DPAD_RIGHT, SDL_CONTROLLER_BUTTON_DPAD_LEFT,

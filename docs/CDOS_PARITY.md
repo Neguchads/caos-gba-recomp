@@ -21,9 +21,9 @@ Implementation and review order: 1, 3, 2, 5, 4, 6. Finish the implementation and
 
 | Slice | Branch | Pull request | State |
 |---|---|---|---|
-| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | PT-BR catalog, gameplay glyphs, card scrolling and text-event handling verified. Slot restore observed in a real window. Owner checks pending for physical input, focus/audio, and in-game RAM writes. |
+| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | Current head `1125c049` passed CI 9/9. Menu and save implementation is ready; rendered visual parity and owner checks for physical input, focus/audio and in-game RAM writes remain pending for the end-of-roadmap playtest. |
 | 2 | `feature/cdos-sdlgpu` | Pending implementation | Planned |
-| 3 | `feature/cdos-controls` | Draft controls PR | Live binding, INI and SDL virtual controller verified. Physical-controller playtest pending. |
+| 3 | `feature/cdos-controls` | [#23](https://github.com/Neguchads/caos-gba-recomp/pull/23) | The existing remote head `67002ec` passed CI 9/9. Follow-up review found SDL Guide was reserved for overlay control but accepted by the binding model; the correction rejects it in direct and INI bindings and labels it reserved. Updated local tree passed focused tests 4/4, host-only tests 12/12, branch-policy/security checks and repository audit. Commit/push and exact-head CI remain; physical-controller and real-window glyph checks stay for the final owner pass. |
 | 4 | `feature/cdos-mods` | Pending implementation | Planned |
 | 5 | `feature/cdos-audio` | Pending implementation | Planned |
 | 6 | `feature/cdos-launcher` | Pending implementation | Planned |

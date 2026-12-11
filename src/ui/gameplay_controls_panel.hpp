@@ -49,6 +49,8 @@ inline const char* ActionName(size_t bit, bool portuguese) {
 
 inline PadLabel GamepadLabel(int code, bool portuguese) {
     // Binding codes are SDL controller buttons plus one. Zero is unbound.
+    if (code == input::kReservedGamepadGuideCode)
+        return {portuguese ? "Guia (reservado)" : "Guide (reserved)"};
     constexpr std::array xbox{
         "A", "B", "X", "Y", "View", "Xbox", "Menu", "LS", "RS", "LB", "RB",
         "^", "v", "<", ">", "Share", "P1", "P2", "P3", "P4", "Touchpad",

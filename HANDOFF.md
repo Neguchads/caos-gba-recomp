@@ -79,3 +79,13 @@ Resume with git status on feature/cdos-controls and inspect the independent cont
 
 See `logs/verification/2026-12-09-cdos-controls/verification.md` for commands, results and limits.
 - .local-build-host/ remains as generated untracked output; do not stage it.
+
+## Slice 3 completion checkpoint — 2026-12-11
+
+- Controls PR #23 is at `8d1659ffeca44eac3f4b3caa5698f9f4b0b52cc9`; exact-head GitHub CI passed 9/9. Local MinGW Release build and focused CTest 4/4 passed; host-only MSVC Debug CTest 12/12 and policy checks also passed.
+- Independent follow-up review found no P0–P2 findings. The Guide input is consistently reserved for host overlay control, rejected by direct and INI binding paths, and labeled as reserved. Tests cover the rejection, label, capture cancellation, Classic GBA preset and PC WASD preset.
+- Keep PR #23 draft and collect owner checks at the end: physical-controller navigation/remapping, mouse capture and glyph appearance in the real game window.
+- Preserve untracked `.serena/` and `.local-build-host/`; neither belongs in the PR.
+- The next authorized slice is 2 (SDL3 SDL_GPU). Its existing worktree is `C:\Users\Desktop\.codex\worktrees\aria-sdlgpu\caos-gba-recomp` on `feature/cdos-sdlgpu`, currently with uncommitted changes based on `origin/development` at `1cf96c3`. Inspect its diff before editing; do not touch other slice worktrees.
+
+Verification details remain in `logs/verification/2026-12-09-cdos-controls/verification.md`.

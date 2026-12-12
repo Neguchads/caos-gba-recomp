@@ -15,7 +15,19 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev ninja-build
+      - name: Install verified DXC with SPIR-V output
+        run: |
+          archive="$RUNNER_TEMP/linux_dxc.tar.gz"
+          curl -fL "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.10.2611/linux_dxc_2026_11_25.x86_x64.tar.gz" -o "$archive"
+          echo "71ee050836a94a9086dd8dfae37c7aa82e7bec55743f4601c3c38d6fb648f005  $archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/dxc"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/dxc"
+          dxc_path="$(find "$RUNNER_TEMP/dxc" -type f -name dxc -print -quit)"
+          dxc_lib="$(dirname "$(find "$RUNNER_TEMP/dxc" -type f -name libdxcompiler.so -print -quit)")"
+          test -x "$dxc_path" && test -n "$dxc_lib"
+          echo "$(dirname "$dxc_path")" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$dxc_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libsdl3-dev ninja-build
       - name: Configure pinned runtime
         run: cmake -S . -B build-runtime -G Ninja -DCMAKE_BUILD_TYPE=Release -DARIA_RECOMP_DIR="$PWD/build-runtime/synthetic-aot" -DGBARECOMP_ENABLE_MODS=OFF -DGBARECOMP_SELFHEAL_RECOMPILE_DEFAULT=OFF
       - name: Build recompiler
@@ -26,9 +38,9 @@ jobs:
           build-runtime/third_party/gbarecomp/gba_recompile --rom build-runtime/synthetic.gba --entry 0x08000000 --codegen-shards 2 --out build-runtime/synthetic-aot
       - name: Build desktop target against synthetic AOT
         run: |
-          cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON
-          cmake --build build-runtime --target aria_recomp test_graphics_suite test_native_menu mod_audio_tests audio_drc_tests --parallel 2
-          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest)$" --output-on-failure
+          cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON -DARIA_REQUIRE_SDL3_GPU=ON
+          cmake --build build-runtime --target aria_recomp aria_gpu_runtime_smoke test_graphics_suite test_native_menu test_gpu_settings_rows test_gpu_viewport test_gpu_sync_policy test_gpu_shader_bytes mod_audio_tests audio_drc_tests --parallel 2
+          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest|GpuSettingsRowsTest|GpuViewportTest|GpuSyncPolicyTest|GpuShaderBytesTest)$" --output-on-failure
           ctest --test-dir build-runtime/third_party/gbarecomp -R "^(mod_audio_tests|audio_drc_tests)$" --output-on-failure --no-tests=error
       - name: Verify explicit missing ROM fails without prompt
         run: |
@@ -57,8 +69,22 @@ jobs:
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ninja
             mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-sdl3
             mingw-w64-x86_64-python
             git
+      - name: Install verified DXC with SPIR-V output
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'dxc_2026_11_26.zip'
+          $destination = Join-Path $env:RUNNER_TEMP 'dxc'
+          Invoke-WebRequest -Uri 'https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.10.2611/dxc_2026_11_26.zip' -OutFile $archive
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne 'c3a3a2ae487b80907671eb2b141749a875fe316f50de228d1bf20eb96374f113') { throw "DXC SHA-256 mismatch: $actual" }
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination
+          $dxc = Join-Path $destination 'bin\x64\dxc.exe'
+          if (-not (Test-Path -LiteralPath $dxc)) { throw "Verified DXC was not extracted to $dxc" }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "ARIA_DXC_EXECUTABLE=$dxc"
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $destination 'bin\x64')
       - name: Configure and build pinned recompiler
         run: |
           cmake -S . -B build-runtime -G Ninja -DCMAKE_BUILD_TYPE=Release -DARIA_RECOMP_DIR="$(cygpath -m "$PWD/build-runtime/synthetic-aot")" -DGBARECOMP_ENABLE_MODS=OFF -DGBARECOMP_SELFHEAL_RECOMPILE_DEFAULT=OFF
@@ -69,9 +95,9 @@ jobs:
           build-runtime/third_party/gbarecomp/gba_recompile.exe --rom build-runtime/synthetic.gba --entry 0x08000000 --codegen-shards 2 --out build-runtime/synthetic-aot
       - name: Build desktop target and test linked graphics
         run: |
-          cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON
-          cmake --build build-runtime --target aria_recomp test_graphics_suite test_native_menu mod_audio_tests audio_drc_tests --parallel 2
-          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest)$" --output-on-failure
+          cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON -DARIA_REQUIRE_SDL3_GPU=ON -DSDL3_DIR=/mingw64/lib/cmake/SDL3 -DARIA_DXC_EXECUTABLE="$(cygpath -m "$ARIA_DXC_EXECUTABLE")"
+          cmake --build build-runtime --target aria_recomp aria_gpu_runtime_smoke test_graphics_suite test_native_menu test_gpu_settings_rows test_gpu_viewport test_gpu_sync_policy test_gpu_shader_bytes mod_audio_tests audio_drc_tests --parallel 2
+          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest|GpuSettingsRowsTest|GpuViewportTest|GpuSyncPolicyTest|GpuShaderBytesTest)$" --output-on-failure
           ctest --test-dir build-runtime/third_party/gbarecomp -R "^(mod_audio_tests|audio_drc_tests)$" --output-on-failure --no-tests=error
       - name: Verify explicit missing ROM fails without prompt
         run: |

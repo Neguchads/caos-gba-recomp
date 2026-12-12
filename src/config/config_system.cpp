@@ -7,6 +7,8 @@
 #include <stdexcept>
 #include <utility>
 #include <filesystem>
+#include <iomanip>
+#include <limits>
 
 namespace aria::config {
 
@@ -65,6 +67,54 @@ bool ParseBool(const std::string& value) {
     if (value == "false" || value == "0") return false;
     throw std::invalid_argument("invalid boolean");
 }
+using namespace aria::graphics;
+
+template <typename Enum>
+Enum ParseGpuOption(const std::string& value, Enum last) {
+    return static_cast<Enum>(ParseInt(value, 0, static_cast<int>(last)));
+}
+
+void ReadGpuVideoOption(GpuVideoConfig& video, const std::string& key, const std::string& value) {
+    if (key == "backend") video.backend = ParseGpuOption(value, GpuBackend::Legacy);
+    else if (key == "sync") video.sync = ParseGpuOption(value, GpuSync::Adaptive);
+    else if (key == "aspect") video.aspect = ParseGpuOption(value, GpuAspect::Integer);
+    else if (key == "filter") video.filter = ParseGpuOption(value, GpuScaleFilter::ScaleFxHybrid);
+    else if (key == "displayEffect") video.displayEffect = ParseGpuOption(value, GpuDisplayEffect::Lcd);
+    else if (key == "scale") video.scale = ParseInt(value, kGpuMinScale, kGpuMaxScale);
+    else if (key == "safeArea") video.safeArea = ParseInt(value, kGpuMinSafeArea, kGpuMaxSafeArea);
+    else if (key == "brightness") video.brightness = ParseFloat(value, 0.0f, 2.0f);
+    else if (key == "contrast") video.contrast = ParseFloat(value, 0.0f, 2.0f);
+    else if (key == "saturation") video.saturation = ParseFloat(value, 0.0f, 2.0f);
+    else if (key == "gamma") video.gamma = ParseFloat(value, 0.5f, 2.5f);
+    else if (key == "temperature") video.temperature = ParseFloat(value, -1.0f, 1.0f);
+    else if (key == "vignette") video.vignette = ParseFloat(value, 0.0f, 1.0f);
+    else if (key == "sharpness") video.sharpness = ParseFloat(value, 0.0f, 1.0f);
+    else if (key == "gdapt") video.gdapt = ParseFloat(value, 0.0f, 1.0f);
+    else if (key == "bloom") video.bloom = ParseFloat(value, 0.0f, 1.0f);
+}
+
+void WriteGpuVideo(std::ostream& file, const GpuVideoConfig& video) {
+    const auto oldPrecision = file.precision();
+    file << "[GpuVideo]\n"
+         << "backend = " << static_cast<int>(video.backend) << '\n'
+         << "sync = " << static_cast<int>(video.sync) << '\n'
+         << "aspect = " << static_cast<int>(video.aspect) << '\n'
+         << "filter = " << static_cast<int>(video.filter) << '\n'
+         << "displayEffect = " << static_cast<int>(video.displayEffect) << '\n'
+         << "scale = " << video.scale << '\n'
+         << "safeArea = " << video.safeArea << '\n'
+         << std::setprecision(std::numeric_limits<float>::max_digits10)
+         << "brightness = " << video.brightness << '\n'
+         << "contrast = " << video.contrast << '\n'
+         << "saturation = " << video.saturation << '\n'
+         << "gamma = " << video.gamma << '\n'
+         << "temperature = " << video.temperature << '\n'
+         << "vignette = " << video.vignette << '\n'
+         << "sharpness = " << video.sharpness << '\n'
+         << "gdapt = " << video.gdapt << '\n'
+         << "bloom = " << video.bloom << "\n\n";
+    file.precision(oldPrecision);
+}
 } // namespace
 
 bool ConfigSystem::LoadFromFile(const std::string& configPath) {
@@ -76,6 +126,8 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
     AriaConfig candidate = m_config;
     std::string line;
     size_t lineNumber = 0;
+    bool hasDisplayVsync = false;
+    bool hasGpuSync = false;
     try {
     std::string currentSection;
 
@@ -104,13 +156,19 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
                 else if (key == "windowHeight") candidate.display.windowHeight = ParseInt(val, 160, 16384);
                 else if (key == "fullscreen") candidate.display.fullscreen = ParseBool(val);
                 else if (key == "borderless") candidate.display.borderless = ParseBool(val);
-                else if (key == "vsync") candidate.display.vsync = ParseBool(val);
+                else if (key == "vsync") {
+                    candidate.display.vsync = ParseBool(val);
+                    hasDisplayVsync = true;
+                }
                 else if (key == "targetRefreshRate") candidate.display.targetRefreshRate = ParseInt(val, 30, 1000);
                 else if (key == "frameInterpolation") candidate.display.frameInterpolation = ParseBool(val);
                 else if (key == "integerScaling") candidate.display.integerScaling = ParseBool(val);
                 else if (key == "aspectRatio") candidate.display.aspectRatio = static_cast<AspectRatioMode>(ParseInt(val, 0, 4));
                 else if (key == "colorMode") candidate.display.colorMode = static_cast<ColorCorrectionMode>(ParseInt(val, 0, 2));
                 else if (key == "displayFilter") candidate.display.displayFilter = static_cast<DisplayFilter>(ParseInt(val, 0, 4));
+            } else if (currentSection == "GpuVideo") {
+                ReadGpuVideoOption(candidate.gpuVideo, key, val);
+                if (key == "sync") hasGpuSync = true;
             } else if (currentSection == "Graphics") {
                 if (key == "adaptiveWidescreen") candidate.graphics.adaptiveWidescreen = ParseBool(val);
                 else if (key == "hdBackgrounds") candidate.graphics.hdBackgrounds = ParseBool(val);
@@ -163,6 +221,8 @@ bool ConfigSystem::LoadFromFile(const std::string& configPath) {
         return false;
     }
     if (file.bad()) return false;
+    if (hasDisplayVsync && !hasGpuSync)
+        candidate.gpuVideo.sync = candidate.display.vsync ? GpuSync::Vsync : GpuSync::Immediate;
     m_config = std::move(candidate);
     return true;
 }
@@ -203,6 +263,8 @@ bool ConfigSystem::SaveToFile(const std::string& configPath) const {
     file << "aspectRatio = " << static_cast<int>(m_config.display.aspectRatio) << "\n";
     file << "colorMode = " << static_cast<int>(m_config.display.colorMode) << "\n";
     file << "displayFilter = " << static_cast<int>(m_config.display.displayFilter) << "\n\n";
+
+    WriteGpuVideo(file, m_config.gpuVideo);
 
     file << "[Graphics]\n";
     file << "adaptiveWidescreen = " << (m_config.graphics.adaptiveWidescreen ? "true" : "false") << "\n";

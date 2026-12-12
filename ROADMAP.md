@@ -148,3 +148,51 @@ PRs #11–#13 integrated after all required checks passed. PR #15 updates the pu
 ## Local and GitHub organization
 
 The [development workflow](docs/DEVELOPMENT_WORKFLOW.md) is the canonical process for specs, directory ownership, verification, handoff and local-to-remote synchronization.
+
+## Fatias CDOS - 2026-12-07
+
+Ordem acordada: 1 F1/saves, 3 Controles, 2 Graficos, 5 Audio/intro, 4 Mods, 6 Launcher/correcoes. F1 e Controles estao em rascunho nos PRs #17 e #23 com integracao local verificada. Graficos esta em andamento. Para avancar, concluir integracao dos shaders D3D12/Vulkan, apresentacao, filtros e medidas em 1080p e 4K. Os testes manuais do usuario ficam para o final. Veja o [handoff](HANDOFF.md#retomada-das-fatias---2026-12-07).
+
+## Checkpoint ativo — 2026-12-11
+
+A fatia 3 (controles) foi desenvolvida: PR #23 permanece draft, com o Guide reservado corrigido e CI 9/9 no HEAD `239ce3c`. Ficam para o teste final do proprietario navegação/remapeamento com gamepad fisico, captura do mouse e conferencia visual dos glifos.
+
+A fatia 2 (SDL3 SDL_GPU) e a proxima. Seu worktree existente `aria-sdlgpu/caos-gba-recomp`, branch `feature/cdos-sdlgpu`, continua em `1cf96c3` sobre `origin/development`, com alteracoes locais não commitadas. Nenhuma implementação foi iniciada nesta retomada devido ao checkpoint de cota de 84%. Auditoria da versão/API confirmou headers e DLL SDL3 3.4.20 no ambiente; as assinaturas usadas existem nessa versão. O presenter atual usa o renderer SDL3 GPU por meio da ponte SDL2-compat (`SDL_RenderCopy`), sem command buffers diretos SDL_GPU. `ARIA_HAVE_GPU_SHADER` e o header DXIL/SPIR-V gerado não existem, então os efeitos de cor/filtros do shader não chegam à imagem. A escala 2x–6x só opera no modo Integer; o aspecto Wide preserva 3:2; e faltam medidas reproduzíveis em 1080p/4K e prova de runtime D3D12/Vulkan. Há configurações e seis perfis em código/testes, mas a apresentação ainda precisa ser exercitada. Retomar pela integração dos shaders DXIL/SPIR-V, comprovar a apresentação e efeitos em janela real, esclarecer a rota SDL_GPU pedida, validar seis perfis/sincronização e medir antes de abrir a PR própria.
+
+## Checkpoint ativo — 2026-12-12
+
+A fatia 3 (controles) segue desenvolvida na PR #23 draft; navegação/remapeamento físico e glifos permanecem para o playtest final. A fatia atual é a 2, branch `feature/cdos-sdlgpu`, worktree `C:\Users\Desktop\.codex\worktrees\aria-sdlgpu\caos-gba-recomp`, base `1cf96c3` em `origin/development`; as alterações continuam locais, sem PR.
+
+Corrigido o bloco CMake que fechava o caminho SDL3/DXC antes do trecho que compila os shaders. Configuração opcional com SDL3 headers e sem DXC passa desabilitando GPU; a configuração obrigatória sem DXC falha com diagnóstico esperado. Com SDL3 3.4.20 e DXC 1.10.2611, o Release gera DXIL/SPIR-V e compila `aria_recomp.exe` e `aria_gpu_present_bench.exe`. Os 15 testes CTest do projeto passaram. A chamada CTest abrangente encontrou 27 alvos de testes do submódulo GBARecomp não compilados (`Not Run`); não foi uma falha de teste executado.
+
+O benchmark agora aceita baseline `authentic`, presets visuais, quatro modos de sincronização e exige foco em primeiro plano. Todas as medidas anteriores devem ser descartadas: a captura confirmou outro jogo em primeiro plano usando 99% da GPU, e a execução controlada recusou medir sem foco. O usuário foi consultado sobre liberar a GPU por 1–2 minutos; aguardar a resposta antes de ativar outra janela. Retomar com benchmark D3D12/Vulkan em 1080p/4K, depois medir cadência do jogo e confirmar shader/efeitos; revisão independente e CI exato ainda pendentes.
+
+Primeiro comando de retomada: `git status --short --branch; git diff --check` no worktree acima. Manter `.serena/` e não tocar no save original. Não iniciar áudio, mods ou launcher até a fatia gráfica estar desenvolvida e só restarem os testes manuais finais do proprietário.
+
+### Complemento de checkpoint — 2026-12-12
+
+Foram aplicadas as correções da revisão no benchmark: foco é revalidado antes/depois dos frames e durante a drenagem; sync efetivo fica desconhecido até confirmação SDL; Adaptive usa intervalo de atualização do monitor com histerese, coberta por teste para 60/120/144 Hz. A saída distingue sync solicitado/efetivo e registra transições. A UI esclarece que o ajuste Wide preserva 3:2 quando a origem não foi expandida; a documentação agora descreve p50/p95 corretamente. O CMake verifica DXC 1.8+. O `GpuSettingsRowsTest` novo exercita as seis ações de preset do F1, leitura/gravação dos valores, limites, preservação de backend/sync e round-trip do INI; `GpuViewportTest` confirma a semântica do fator de escala. Rebuild dos dois testes passou; CTest do projeto 17/17 e `git diff --check` passaram. Medições continuam bloqueadas pela pergunta pendente sobre liberar o primeiro plano/GPU. Próxima ação após resposta: benchmark D3D12/Vulkan em 1080p e 4K; depois prova de cadência/efeitos no jogo, revisão exata e CI antes do PR da fatia 2.
+
+### Atualizacao de runtime — 2026-12-12
+
+O smoke headless do jogo passou no build SDL3 atual com ROM validada, `--no-window --frames 470` e save temporario isolado: 455 chamadas VBlank, intervalo mediano 280894 ciclos (periodo 280896) e deriva -0.00 linhas/quadro. `aria_config.ini` permaneceu byte a byte igual. Isso valida a fase do VBlank do jogo, mas nao a apresentacao GPU, efeitos visiveis ou 60 FPS em janela. O shader esta integrado ao CMake e os artefatos DXIL/SPIR-V/header foram gerados; a auditoria independente do diff atualizado esta pendente.
+
+### Atualizacao — smoke GPU oculto — 2026-12-12
+
+Foi adicionado `aria_gpu_runtime_smoke`, compilado no CI e executado localmente sem mostrar ou focar janela. SDL3 3.4.20 selecionou `direct3d12` e `vulkan`; em ambos, o shader CRT foi aplicado a textura streaming RGB24. Immediate, VSync e Mailbox foram aceitos; Adaptive iniciou em VSync. As quatro submissões esperaram a fila da GPU ficar ociosa. Revisão independente do smoke ampliado não encontrou bloqueadores. O teste unitário cobre thresholds adaptativos, mas a transição de Adaptive para Immediate ainda não foi observada em runtime. CTest do projeto passou 17/17 e `git diff --check` passou. Isso nao comprova saida visual nem desempenho. Seguem pendentes medicoes validas em 1080p/4K e cadencia/efeitos no jogo em janela real; nao iniciar a fatia seguinte ate fechar esses gates automatizaveis. Testes fisicos e comparacao visual do usuario ficam para o fim.
+
+PR draft #25 aberto de `feature/cdos-sdlgpu` para `development`. O commit de código é `1d3d5e2`; o commit documental atual é `bd27ade`. Sem merge. A transição adaptativa em runtime, saída visual/cadência e benchmark 1080p/4K continuam pendentes; não iniciar a fatia seguinte.
+
+### Checkpoint de CI — PR #25 — 2026-12-12
+
+O head atual `bd27ade` tem 7 checks verdes e 2 falhas. `windows-synthetic-link` para na instalação MSYS2: o nome `mingw-w64-x86_64-SDL3` não existe; o nome oficial é `mingw-w64-x86_64-sdl3`. `synthetic-link` para porque `cmake/EmbedGpuShaders.cmake` é ignorado por `*.cmake` e não foi enviado, embora o arquivo exista localmente e seja dependência do build. Retomar incluindo o helper com `git add -f cmake/EmbedGpuShaders.cmake` e corrigindo a capitalização no workflow, depois fazer push e aguardar CI do novo head. Os outros 7 checks passaram. Revisão encontrou também que a transição adaptativa após 120 amostras, saída visual/cadência e medições 1080p/4K ainda não estão comprovadas.
+
+### Retomada apos o checkpoint de CI — 2026-12-12
+
+As duas causas do CI no head bd27ade foram corrigidas localmente: o helper CMake foi incluído no índice apesar do ignore global *.cmake, e o pacote SDL3 do MSYS2 foi corrigido para mingw-w64-x86_64-sdl3. Build Release dos alvos aria_recomp e aria_gpu_runtime_smoke confirmou a arvore atual (sem recompilacao necessaria); CTest do projeto passou 17/17 e git diff --check passou. O PR ainda mostra o resultado antigo 7/9 ate publicar o novo head. Aguardar CI exato depois do push; saida visual, transicao adaptativa em runtime e benchmark 1080p/4K continuam pendentes.
+### Prova de transicao Adaptive e diagnostico CI — 2026-12-12
+
+O smoke oculto agora percorre a troca VSync -> Immediate -> VSync no presenter SDL_GPU com 120 atualizacoes lentas e 120 rapidas. Passou em D3D12 e Vulkan; a janela permaneceu oculta e sem foco. Os intervalos foram simulados entre chamadas a UpdateSync, portanto isso prova a alteracao do modo efetivo no runtime, nao cadencia ou FPS do gameplay. O CI do head 0556f36 passou 8/9: o job Windows encontrou o SDL3 mas nao achou DXC no shell MSYS2, embora o instalador PowerShell tenha concluido. A correcao local passa ARIA_DXC_EXECUTABLE pelo GITHUB_ENV e o caminho convertido via cygpath ao CMake. Conversao e execucao local de DXC pelo MSYS2 foram confirmadas; falta novo CI exato.
+### Graficos prontos para a rodada final — 2026-12-12
+
+O commit de codigo 1b7b229 passou CI exato 9/9: host Windows/Linux Debug/Release, link sintetico Linux/Windows, sanitizer e auditorias de repositorio/workflow. Build Release local e CTest de projeto passaram 17/17. O smoke oculto aplicou o shader e confirmou a transicao Adaptive VSync -> Immediate -> VSync em D3D12 e Vulkan usando intervalos controlados; nao mede cadencia ou FPS real do jogo. Ficam para o teste final do proprietario a imagem/efeitos visiveis, cadencia do gameplay e as medidas 1080p/4K. Pelo fluxo do projeto, a proxima implementacao e audio (fatia 5), mantendo mods e launcher para depois.

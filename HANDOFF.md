@@ -167,3 +167,12 @@ Official references checked: `https://wiki.libsdl.org/SDL3/SDL_CreateGPURenderer
 - Workflow/smoke changes are local and require read-only review, commit/push, and exact-head CI. No merge.
 - Game-visible output/cadence and valid clean-foreground D3D12/Vulkan 1080p/4K measurements remain unverified. Do not disturb the other foreground game.
 - First resume command: git status --short --branch; git diff --check; git diff --stat.
+## Graphics slice acceptance checkpoint - 2026-12-12
+
+- Controls PR #23 is implemented and passed exact-head CI 9/9; owner physical controller and real-window mouse/glyph checks remain for the final playtest.
+- Graphics code commit 1b7b229 on PR #25 passed exact-head CI 9/9. The fix tracks cmake/EmbedGpuShaders.cmake, installs the lowercase MSYS2 SDL3 package, and passes DXC explicitly into the MSYS2 CMake configuration.
+- Windows MinGW Release build and project CTest 17/17 passed. Hidden D3D12 and Vulkan smoke passed shader application and Adaptive VSync -> Immediate -> VSync after controlled slow/fast UpdateSync intervals. The window stayed hidden/unfocused; this does not prove gameplay cadence or FPS.
+- Graphics implementation and automated verification are complete. Defer visible shader/effect review, actual game cadence and 1080p/4K measurements to the final owner test. Do not claim 60 FPS based on this smoke.
+- PR #25 remains open/draft; no merge.
+- Next implementation slice per project order: audio, branch feature/cdos-audio, worktree C:\Users\Desktop\.codex\worktrees\aria-audio\caos-gba-recomp. Check its status and local instructions before editing.
+- Preserve untracked .serena/ in this worktree.

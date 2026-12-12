@@ -3,11 +3,8 @@
 #include <cstddef>
 #include <string>
 
-// The in-game settings overlay's game-owned row catalog: Cheats and Quality
-// of Life sections, appended to the engine's own Display/Graphics/Audio/
-// System/Assist Tools catalog via RunOptions::ui_extra_items. Every key here
-// is namespaced ("cheats.*", "gameplay.*") so it can never collide with the
-// engine's own "display.*"/"graphics.*"/"assist.*" keys.
+// Game-owned graphics, cheats and quality-of-life rows, appended to the
+// engine's settings catalog via RunOptions::ui_extra_items.
 //
 // Only rows backed by a real, working implementation are ever enabled (see
 // AriaUiEnabled) -- a row with no implementation behind it reports disabled

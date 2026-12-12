@@ -136,3 +136,9 @@ Official references checked: `https://wiki.libsdl.org/SDL3/SDL_CreateGPURenderer
 - Current project CTest passed 17/17 and `git diff --check` passed. Independent review of the complete graphics diff and latest smoke extension found no P0-P2 blocker. Adaptive transition after its sampling window remains unverified at runtime; policy thresholds are unit-tested.
 - Developer-owned gates remain: valid D3D12/Vulkan timing at 1080p and 4K, plus actual-game visible shader/cadence checks. Do not foreground or minimize the other game. Owner visual comparison and physical controller/mouse checks remain for the end.
 - One draft PR for slice 2 is being prepared on `feature/cdos-sdlgpu` from `origin/development` at `1cf96c3`; no merge. Once opened, record its number and exact-head CI state here. Preserve `.serena/`; keep `logs/verification` unstaged.
+## Handoff update - PR #25 opened
+
+- Draft PR: https://github.com/Neguchads/caos-gba-recomp/pull/25, base `development`, head `feature/cdos-sdlgpu`, base SHA `1cf96c3d7257d2e13f6bb7c10edfc69db13827e4`, tested commit `1d3d5e24e47e43cce6352baec980750d8c624f7b`.
+- Exact-head CI has 9 checks queued/in progress as of 2026-12-12 21:49 UTC. PR stays draft; no merge.
+- Open gates: runtime Adaptive transition after its sampling window; visible shader/effect and actual-game cadence; valid foreground measurements on D3D12/Vulkan at 1080p/4K. User visual/controller playtest remains deferred until all slices finish.
+- Next: refresh `git status --short --branch`, monitor PR #25 exact-head checks, then close only independent graphics gates that do not require foreground access. Do not begin audio/mods/launcher yet.

@@ -159,3 +159,11 @@ Official references checked: `https://wiki.libsdl.org/SDL3/SDL_CreateGPURenderer
 - Open graphics gates: Adaptive transition after its sampling window; visible output and game cadence; valid D3D12/Vulkan measurements at 1080p/4K. Do not focus, minimize, or close the other foreground game.
 - Preserve untracked .serena/; do not stage ignored verification logs.
 - First resume command: git status --short --branch; git diff --cached --check; git diff --cached --stat.
+## Adaptive runtime smoke and Windows DXC CI - 2026-12-12
+
+- Hidden runtime smoke now checks Adaptive VSync -> Immediate -> VSync through the SDL_GPU presenter. D3D12 and Vulkan both passed with 120 slow and 120 fast UpdateSync samples; window remained hidden and unfocused. This uses simulated intervals and does not prove game pacing or FPS.
+- PR #25 head 0556f36 CI: 8/9 checks passed. Windows synthetic link now installs SDL3, but configure failed because DXC was absent from the later MSYS2 shell environment.
+- Local workflow correction validates the extracted bin/x64/dxc.exe, exports ARIA_DXC_EXECUTABLE through GITHUB_ENV, and passes the cygpath-converted path to CMake. Local MSYS2 conversion and dxc --version succeeded.
+- Workflow/smoke changes are local and require read-only review, commit/push, and exact-head CI. No merge.
+- Game-visible output/cadence and valid clean-foreground D3D12/Vulkan 1080p/4K measurements remain unverified. Do not disturb the other foreground game.
+- First resume command: git status --short --branch; git diff --check; git diff --stat.

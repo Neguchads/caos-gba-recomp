@@ -2,8 +2,10 @@
 
 #include <SDL.h>
 
+#include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <thread>
 #include <vector>
 
 #if defined(_WIN32)
@@ -182,6 +184,7 @@ int main(int argc, char** argv) {
         aria::graphics::GpuSync::Mailbox,
         aria::graphics::GpuSync::Adaptive,
     };
+    bool immediatePresentEffective = false;
     for (const auto requested : syncModes) {
         presenter.UpdateSync(requested);
         const auto effective = presenter.EffectiveSync();
@@ -193,6 +196,18 @@ int main(int argc, char** argv) {
             SDL_DestroyWindow(window);
             SDL_Quit();
             return 13;
+        }
+        if (requested == aria::graphics::GpuSync::Immediate)
+            immediatePresentEffective = *effective == aria::graphics::GpuSync::Immediate;
+        if (requested == aria::graphics::GpuSync::Adaptive &&
+            *effective != aria::graphics::GpuSync::Vsync) {
+            std::fprintf(stderr, "Adaptive sync did not start in its safe VSync mode.\n");
+            SDL_DestroyTexture(texture);
+            presenter.Detach();
+            SDL_DestroyRenderer(renderer);
+            SDL_DestroyWindow(window);
+            SDL_Quit();
+            return 14;
         }
         if (!presenter.BeginScene(video, 240, 160, 640, 480)) {
             std::fprintf(stderr, "SDL_GPU video shader could not be applied.\n");
@@ -236,8 +251,71 @@ int main(int argc, char** argv) {
         std::printf("sync_requested=%s sync_effective=%s\n", SyncName(requested), SyncName(*effective));
     }
 
+    if (immediatePresentEffective) {
+        constexpr int kMaximumAdaptiveUpdates = 180;
+        int slowUpdates = 0;
+        while (slowUpdates < kMaximumAdaptiveUpdates) {
+            const auto effective = presenter.EffectiveSync();
+            if (effective && *effective == aria::graphics::GpuSync::Immediate) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            presenter.UpdateSync(aria::graphics::GpuSync::Adaptive);
+            ++slowUpdates;
+            if (!hiddenAndUnfocused()) {
+                std::fprintf(stderr, "Adaptive transition made its window visible or focused.\n");
+                SDL_DestroyTexture(texture);
+                presenter.Detach();
+                SDL_DestroyRenderer(renderer);
+                SDL_DestroyWindow(window);
+                SDL_Quit();
+                return 5;
+            }
+        }
+        const auto slowEffective = presenter.EffectiveSync();
+        if (!slowEffective || *slowEffective != aria::graphics::GpuSync::Immediate) {
+            std::fprintf(stderr, "Adaptive sync did not enter Immediate after slow samples.\n");
+            SDL_DestroyTexture(texture);
+            presenter.Detach();
+            SDL_DestroyRenderer(renderer);
+            SDL_DestroyWindow(window);
+            SDL_Quit();
+            return 15;
+        }
+
+        int fastUpdates = 0;
+        while (fastUpdates < kMaximumAdaptiveUpdates) {
+            const auto effective = presenter.EffectiveSync();
+            if (effective && *effective == aria::graphics::GpuSync::Vsync) break;
+            presenter.UpdateSync(aria::graphics::GpuSync::Adaptive);
+            ++fastUpdates;
+            if (!hiddenAndUnfocused()) {
+                std::fprintf(stderr, "Adaptive return made its window visible or focused.\n");
+                SDL_DestroyTexture(texture);
+                presenter.Detach();
+                SDL_DestroyRenderer(renderer);
+                SDL_DestroyWindow(window);
+                SDL_Quit();
+                return 5;
+            }
+        }
+        const auto fastEffective = presenter.EffectiveSync();
+        if (!fastEffective || *fastEffective != aria::graphics::GpuSync::Vsync) {
+            std::fprintf(stderr, "Adaptive sync did not return to VSync after fast samples.\n");
+            SDL_DestroyTexture(texture);
+            presenter.Detach();
+            SDL_DestroyRenderer(renderer);
+            SDL_DestroyWindow(window);
+            SDL_Quit();
+            return 16;
+        }
+        std::printf("adaptive_transition=vsync->immediate->vsync slow_updates=%d fast_updates=%d\n",
+                    slowUpdates, fastUpdates);
+    } else {
+        std::printf("adaptive_transition=unverified reason=immediate_not_effective\n");
+    }
+
     std::printf("SDL_GPU runtime smoke passed: backend=%s texture=RGB24-streaming shader=CRT "
-                "sync_modes=4 gpu_idle=true hidden_window=true\n", argv[1]);
+                "sync_modes=4 adaptive_transition=%s gpu_idle=true hidden_window=true\n",
+                argv[1], immediatePresentEffective ? "verified" : "unverified");
     SDL_DestroyTexture(texture);
     presenter.Detach();
     SDL_DestroyRenderer(renderer);

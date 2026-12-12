@@ -142,3 +142,20 @@ Official references checked: `https://wiki.libsdl.org/SDL3/SDL_CreateGPURenderer
 - Exact-head CI has 9 checks queued/in progress as of 2026-12-12 21:49 UTC. PR stays draft; no merge.
 - Open gates: runtime Adaptive transition after its sampling window; visible shader/effect and actual-game cadence; valid foreground measurements on D3D12/Vulkan at 1080p/4K. User visual/controller playtest remains deferred until all slices finish.
 - Next: refresh `git status --short --branch`, monitor PR #25 exact-head checks, then close only independent graphics gates that do not require foreground access. Do not begin audio/mods/launcher yet.
+## Quota checkpoint - 2026-12-12 80 percent
+
+- Stop point: Codex usage reached 80%; implementation paused as instructed. PR #25 remains draft, not merged. Code commit is `1d3d5e2`; documentation-only PR-head commit is `bd27ade`.
+- Exact-head CI at `bd27ade`: 7 checks passed, 2 failed. `windows-synthetic-link` failed before configure because MSYS2 could not find package `mingw-w64-x86_64-SDL3`; official package spelling is lowercase `mingw-w64-x86_64-sdl3`. `synthetic-link` failed before compilation because `cmake/EmbedGpuShaders.cmake` is required by CMake but ignored by `.gitignore:8` (`*.cmake`). The helper exists locally, is not tracked, and must be force-added.
+- The other seven checks passed: repository-policy, workflow-audit, sanitizer-host, host-tests Linux Debug/Release, host-tests Windows Debug/Release. No code error has been shown by either failed job; both stopped before compilation.
+- Local last-known verification before these doc-only checkpoint edits: Release build of `aria_gpu_runtime_smoke`; D3D12 and Vulkan passed, with Immediate/VSync/Mailbox accepted and Adaptive resolving initially to VSync; project CTest 17/17; `git diff --check` passed. Independent review found no P0-P2 bug. Runtime Adaptive transition after sampling, visible shader output/cadence, and 1080p/4K measurements remain open.
+- Working tree now has local ROADMAP.md and docs/CDOS_PARITY.md checkpoint updates plus ignored `.serena/`; `logs/verification` stays ignored. Preserve all. The missing shader embed file is also ignored and not staged.
+- Resume first: `git status --short --branch; git diff --check; git check-ignore -v cmake/EmbedGpuShaders.cmake`. Then inspect the helper, `git add -f cmake/EmbedGpuShaders.cmake`, correct the MSYS2 package spelling in `.github/workflows/runtime-ci.yml`, update the verification docs, commit and push to PR #25, and check exact-head CI. Do not start audio/mods/launcher or foreground/minimize the other game.
+## Graphics CI repair - 2026-12-12
+
+- Controls slice is complete in PR #23; only owner physical controller and real-window mouse/glyph checks remain for the final playtest.
+- On graphics PR #25, fixed the two pre-build CI failures locally: included cmake/EmbedGpuShaders.cmake despite the *.cmake ignore and corrected the MSYS2 SDL3 package to mingw-w64-x86_64-sdl3.
+- Current Windows MinGW Release build targets aria_recomp and aria_gpu_runtime_smoke: passed (ninja: no work to do). Project CTest filter: 17/17 passed. git diff --check: passed.
+- PR #25 exact-head checks still describe the old head bd27ade (7/9 passed); the new staged commit/push must trigger the CI rerun. No merge.
+- Open graphics gates: Adaptive transition after its sampling window; visible output and game cadence; valid D3D12/Vulkan measurements at 1080p/4K. Do not focus, minimize, or close the other foreground game.
+- Preserve untracked .serena/; do not stage ignored verification logs.
+- First resume command: git status --short --branch; git diff --cached --check; git diff --cached --stat.

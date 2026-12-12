@@ -28,4 +28,8 @@ Implementation and review order: 1, 3, 2, 5, 4, 6. Finish the implementation and
 | 5 | `feature/cdos-audio` | Pending implementation | Planned |
 | 6 | `feature/cdos-launcher` | Pending implementation | Planned |
 
+PR #25 (graphics) is an open draft at head `bd27ade`: 7/9 exact-head checks passed, while `synthetic-link` and `windows-synthetic-link` failed before compilation. The Linux failure is a missing tracked shader embed helper; Windows uses an invalid MSYS2 package spelling. Resume with those two fixes, rerun CI, then continue the visible-output, cadence and 1080p/4K gates. No next slice or merge yet.
+
 Open each slice from the current development baseline and keep its implementation and evidence in its own PR. Governance is tracked separately in [#18](https://github.com/Neguchads/caos-gba-recomp/pull/18).
+
+Retomada em 2026-12-12: as correcoes para as duas falhas de CI do PR #25 estao aplicadas e staged localmente; o build Release dos alvos do jogo/smoke nao precisou recompilar, CTest passou 17/17 e git diff --check passou. O novo head ainda precisa ser publicado para reexecutar os dois jobs. Os gates de runtime/medicao listados acima seguem abertos.

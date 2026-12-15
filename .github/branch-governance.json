@@ -7,7 +7,7 @@
   ],
   "integration": "development",
   "publication": "master",
-  "targetActiveTopics": 3,
+  "targetActiveTopics": 2,
   "reviewAfterDays": 7,
   "allowedPrefixes": [
     "feature/",
@@ -24,5 +24,6 @@
   ],
   "agentMayDeleteRefs": false,
   "administrativeEnforcement": "owner-managed",
-  "publicationScope": "existing-public-documentation-only"
+  "publicationScope": "existing-public-documentation-only",
+  "targetTotalBranches": 4
 }

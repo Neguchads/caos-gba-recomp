@@ -20,8 +20,10 @@ def validate(policy):
     permanent = policy.get("permanent")
     if not isinstance(permanent, list) or len(permanent) != 2 or public not in permanent or "development" not in permanent:
         errors.append("expected two distinct permanent branches")
-    if type(policy.get("targetActiveTopics")) is not int or policy["targetActiveTopics"] != 3:
-        errors.append("expected topic target of three")
+    if type(policy.get("targetActiveTopics")) is not int or policy["targetActiveTopics"] != 2:
+        errors.append("CAOS expects at most two active topics")
+    if type(policy.get("targetTotalBranches")) is not int or policy["targetTotalBranches"] != 4:
+        errors.append("CAOS expects a total branch target of four")
     if type(policy.get("reviewAfterDays")) is not int or policy["reviewAfterDays"] != 7:
         errors.append("expected seven-day inactivity review")
     prefixes = policy.get("allowedPrefixes")
@@ -62,6 +64,7 @@ def audit(policy, refs):
             "topics": topics, "legacy": legacy, "nonExemptTopics": count,
             "aboveTarget": count > policy["targetActiveTopics"],
             "aboveExceptionalTotal": len(present) + count > 7,
+            "totalRefs": len(refs), "aboveTotalTarget": len(refs) > policy["targetTotalBranches"],
             "advisory": True, "cleanupAuthorized": False}
 
 

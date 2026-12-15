@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from branch_governance import audit, validate
+from audit_branches import squash_equivalent
 
 
 class BranchGovernanceTests(unittest.TestCase):
@@ -23,11 +24,19 @@ class BranchGovernanceTests(unittest.TestCase):
         report = audit(policy, ["master", "development", "feature/f1"])
         self.assertFalse(report["missingPermanent"])
         self.assertFalse(report["aboveTarget"])
+        self.assertFalse(report["aboveTotalTarget"])
+        two = audit(policy, ["master", "development", "feature/f1", "docs/branches"])
+        self.assertFalse(two["aboveTarget"])
+        self.assertFalse(two["aboveTotalTarget"])
+        three = audit(policy, ["master", "development", "feature/f1", "docs/branches", "feature/audio"])
+        self.assertTrue(three["aboveTarget"])
+        self.assertTrue(three["aboveTotalTarget"])
 
     def test_state_and_bot_refs(self):
         self.policy["exceptions"] = sorted(set(self.policy["exceptions"]) | {"automation/cdos-state", "release-please--branches--main"})
         result = audit(self.policy, self.policy["permanent"] + ["automation/cdos-state", "release-please--branches--main", "dependabot/pip/x", "archive/recovery", "docs/branches"])
         self.assertEqual(len(result["exempt"]), 4)
+        self.assertTrue(result["aboveTotalTarget"])
         self.assertEqual(result["nonExemptTopics"], 1)
         self.assertFalse(result["cleanupAuthorized"])
 
@@ -43,10 +52,23 @@ class BranchGovernanceTests(unittest.TestCase):
         self.assertEqual(audit(self.policy, [self.policy["publication"]])["missingPermanent"], ["development"])
 
     def test_invalid_authority_and_schema(self):
-        for changes in ({"agentMayDeleteRefs": True}, {"targetActiveTopics": True}, {"permanent": ["main", "main"]}, {"publication": []}, {"allowedPrefixes": ["FIX/"]}, {"exceptions": [None]}, {"version": "2"}):
+        for changes in ({"agentMayDeleteRefs": True}, {"targetActiveTopics": True}, {"targetActiveTopics": 3}, {"targetTotalBranches": 5}, {"targetTotalBranches": True}, {"permanent": ["main", "main"]}, {"publication": []}, {"allowedPrefixes": ["FIX/"]}, {"exceptions": [None]}, {"version": "2"}):
             with self.subTest(changes=changes):
                 self.assertTrue(validate({**self.policy, **changes}))
         self.assertTrue(validate([]))
+
+    def test_squash_equivalence(self):
+        pr = {"head": {"sha": "h"}, "merged_at": "date", "merge_commit_sha": "m"}
+        records = {"git/commits/h": {"tree": {"sha": "tree"}},
+                   "git/commits/m": {"tree": {"sha": "tree"}},
+                   "compare/m...development": {"behind_by": 0}}
+        self.assertTrue(squash_equivalent(pr, "h", "development", records.__getitem__))
+        self.assertFalse(squash_equivalent(pr, "different", "development", records.__getitem__))
+        records["compare/m...development"]["behind_by"] = 1
+        self.assertFalse(squash_equivalent(pr, "h", "development", records.__getitem__))
+        records["compare/m...development"]["behind_by"] = 0
+        records["git/commits/m"]["tree"]["sha"] = "other"
+        self.assertFalse(squash_equivalent(pr, "h", "development", records.__getitem__))
 
     def test_duplicate_inventory_rejected(self):
         with self.assertRaises(ValueError):
@@ -55,3 +77,4 @@ class BranchGovernanceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

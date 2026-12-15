@@ -1,4 +1,4 @@
-# CAOS definitive edition handoff â€” 2026-12-01
+# CAOS definitive edition handoff — 2026-12-01
 
 Baseline: `f00abd91ee8338b4378e279e1aa4a5a3a8ab8525` (master). Integration: development; topic: hardening/definitive-foundation.
 No prior Actions runs or open PRs/issues were returned at intake.
@@ -58,7 +58,7 @@ Branch audit: 14 initial refs, 10 integrated, 2 permanent, 2 active. PR #11 merg
 
 PR #13 merged at 2c82627883a3b07e06317a593b8f0627dfefa99e after all nine jobs succeeded. PR #15 merged at 4db1075e4ad6ffff75fcc5199e6fc0a7644ea1c3 as README-only publication. Reconcile these parents in chore/consolidation without restoring historical runtime/assets or replacing current generated cards. See docs/CONSOLIDATION_AUDIT.md for the exact branch inventory, conflict decisions, CI evidence and administrative limitations. Correct cleanup safeguards, missing local branch tests, zero-test CI acceptance, state diagnostic line breaks and misleading corruption wording; no feature expansion. Fresh candidate CI required. Next work is validation and administrative cleanup only; no new features or release until all existing gates close.
 
-## Workspace synchronization handoff â€” 2026-12-03
+## Workspace synchronization handoff — 2026-12-03
 
 The development workflow now records the specification, verification and folder conventions. Local verification evidence is ignored by Git. Publication workflow setup is recorded in PRs #19 and #22, with the README-only verification in PR #21. The development workflow change is tracked in PR #20. Resume the F1 slice in PR #17 after the governance changes integrate.
 
@@ -76,3 +76,7 @@ Source: CHAD `06bcd5f3694ee05420798760f80ec03824482c86`; previous candidate `fb1
 ## Consumer fixture compatibility
 
 The common validator is unchanged. Adapt unit-test fixtures to local master publication, permitted prefixes and configured exceptions. Keep all seven assertions and existing checks. New-head CI pending.
+
+## Branch budget consolidation — 2026-12-14
+
+Owner requested three to four total branches. PR #24 is reused to enforce the advisory two-topic/four-ref budget, record the five exact squash tree equivalence proofs, and add read-only squash reporting. Existing runtime drafts #17/#25/#23 have green exact-head CI but require owner acceptance and sequential integration; no new feature work. No ref deletion or master change. Fresh CI and review for this updated PR are required. See docs/BRANCHES.md for the ordered closure plan.

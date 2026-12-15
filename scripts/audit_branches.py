@@ -27,6 +27,17 @@ def eligible(branch, history):
                  and p["head"]["sha"] == sha and p["base"]["ref"] in PERMANENT), None)
 
 
+def squash_equivalent(pr, sha, base, read):
+    """Exact tree equivalence and target ancestry only; no patch heuristics."""
+    merge_sha = pr.get("merge_commit_sha")
+    if not merge_sha or pr.get("head", {}).get("sha") != sha or not pr.get("merged_at"):
+        return False
+    head = read(f"git/commits/{sha}")
+    merged = read(f"git/commits/{merge_sha}")
+    return (head["tree"]["sha"] == merged["tree"]["sha"]
+            and read(f"compare/{merge_sha}...{quote(base, safe='')}")["behind_by"] == 0)
+
+
 def candidates():
     branches = api("branches?per_page=100", True)
     prs = api("pulls?state=all&per_page=100", True)
@@ -41,7 +52,12 @@ def candidates():
             print(f"KEEP {name}: permanent, protected, open or no exact merged PR")
             continue
         if api(f"compare/{quote(base, safe='')}...{sha}")["ahead_by"] != 0:
-            print(f"KEEP {name}: exclusive commits")
+            pr = next(p for p in by_head[name] if p.get("merged_at") and
+                      p["head"]["sha"] == sha and p["base"]["ref"] == base)
+            if squash_equivalent(pr, sha, base, api):
+                print(f"SQUASH-EQUIVALENT {name} {sha}: PR #{pr['number']}; owner review, recovery backup and dependency check required; never auto-delete")
+            else:
+                print(f"KEEP {name}: exclusive or unproven commits")
             continue
         yield name, sha, base
 

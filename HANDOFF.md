@@ -3,7 +3,7 @@
 Baseline: `f00abd91ee8338b4378e279e1aa4a5a3a8ab8525` (master). Integration: development; topic: hardening/definitive-foundation.
 No prior Actions runs or open PRs/issues were returned at intake.
 
-## PR workflow handoff � 2026-12-03
+## PR workflow handoff — 2026-12-03
 
 The PR workflow change is isolated on `chore/pr-workflow`, based on development at `2784ac0`. PR #17 remains the F1 and local-save slice. Subsequent slices start from the integrated development base and use the topic names in [branch strategy](docs/BRANCH_STRATEGY.md#cdos-parity-pull-requests). Carry forward status, verification and the next open item in the roadmap and handoff. GitHub rulesets 28698675 and 28698676 are active. Local branch-policy tests cover the six allowed slice names and the three required tracking files.
 
@@ -257,3 +257,27 @@ git branch -vv
 - Research and adoption priorities are in `docs/ECOSYSTEM_RESEARCH.md`. No external source, patches or assets were copied. Public game release remains blocked by the documented legal gate.
 
 Next: validate the statue save and cold reload with rc.4, then review PR #17 and its CI. Continue the remaining slices in the documented order.
+
+## Branch governance adoption — 2026-12-07
+
+Docs/config candidate from development `1cf96c3d7257d2e13f6bb7c10edfc69db13827e4`. Retain master, active slice PRs #17/#23 and all existing gates; no code or release changes. Review exact candidate CI before development integration; rollback by reviewed revert. No settings or refs removed.
+
+
+## Read-only validator adoption
+
+Source: CHAD `06bcd5f3694ee05420798760f80ec03824482c86`; previous candidate `fb1db781b9f103ad13ec46476efdb03c1f6f35cf`. Existing CI runs contract tests; no new workflow, permissions, cleanup or runtime change. Exact-head CI pending. Rollback by reviewed revert.
+
+
+## Consumer fixture compatibility
+
+The common validator is unchanged. Adapt unit-test fixtures to local master publication, permitted prefixes and configured exceptions. Keep all seven assertions and existing checks. New-head CI pending.
+
+## Branch budget consolidation — 2026-12-14
+
+Owner requested three to four total branches. PR #24 is reused to enforce the advisory two-topic/four-ref budget, record the five exact squash tree equivalence proofs, and add read-only squash reporting. Existing runtime drafts #17/#25/#23 have green exact-head CI but require owner acceptance and sequential integration; no new feature work. No ref deletion or master change. Fresh CI and review for this updated PR are required. See docs/BRANCHES.md for the ordered closure plan.
+
+## Integration checkpoint
+
+PR #24 merged into development at `4251ad2`. The local development ref matches origin. The F1 branch now includes that base. Both histories were preserved in HANDOFF and ROADMAP during the merge. After building the excluded upstream test targets, Windows CTest passed 44/44. SRAM, audit encoding and governance tests passed; repository audit reported zero violations.
+
+The #24 original tip is archived in `.local-build/branch-archive/pr24-05c8a8b.bundle`. Follow the newly integrated branch policy for future cleanup. PR #17 still requires the owner gameplay checks. The public game release remains gated.

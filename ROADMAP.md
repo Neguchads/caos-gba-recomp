@@ -217,3 +217,22 @@ PR #17 segue draft com a fatia F1 e a candidata local; a atualização do README
 
 - Corrected the reversed SRAM IWRAM copies and Thumb seeds in `game.toml`. The local 600-frame boot confirmed the copied bytes and pointers. Windows Release build, 13 selected CTest checks and the private rc.4 package startup passed.
 - Pending: in-game statue save, cold restart and slot reload. The local launcher entry still points to rc.3. See `docs/ECOSYSTEM_RESEARCH.md` for external project comparisons and `release/0.1.0-rc.4/NOTES.md` for the candidate identity.
+
+## Branch governance adoption
+
+- [x] Prepare repository-specific policy and recovery inventory.
+- [ ] Review CI, current rulesets and owner-approved cleanup; preserve runtime slice sequence.
+
+
+- [x] Vendor the read-only CHAD governance validator and seven contract tests.
+- [ ] Verify exact new-head CI and independent review.
+
+## Branch consolidation priority — 2026-12-14
+
+- [x] Audit all current refs and record five exact squash tree matches in docs/BRANCHES.md.
+- [ ] Complete PR #24 review and CI; owner backs up and cleans merged refs.
+- [ ] Complete existing runtime acceptance and sequentially merge #17, #25, #23, rerunning CI on each current base; no new slices while above four total refs.
+
+## Integration checkpoint
+
+Governance PR #24 merged at `4251ad2`. F1 includes the updated development base. After explicitly building the excluded test targets, Windows CTest passed 44/44, focused Python checks passed and the repository audit found no violations. PR #17 remains draft pending owner checks.

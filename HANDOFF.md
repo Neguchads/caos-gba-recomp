@@ -226,7 +226,7 @@ CSV local em .local-build/cadence-rc3-8ec3dca9a5aa48f4a181358c1855aaba/cadence.c
 - PR #17 continua aberto/draft, base `development`; sua descrição registra o pacote rc.3 e o Add a build local. O Play no launcher e as verificações do proprietário seguem pendentes.
 - PR #26 foi integrado por squash em `master` no commit `1a6410031e3398c5f57a2c35c08d9e86aa48622c`; altera somente `README.md`, sem download ou promoção do runtime.
 - O RecompLauncher 0.95.0-beta.2 está aberto. A candidata rc.3 consta apenas na biblioteca local. A tela informa quatro itens para conferir e nenhum save. O SHA-1 da ROM USA confere. A sessão Play não foi iniciada.
-- Nenhum pacote, ROM ou código gerado foi enviado ao RecompLauncher. Não há publicação pública. O gate legal segue bloqueado e o de distribuição pendente em `docs/DEFINITIVE_RELEASE.md`.
+- Nenhum pacote, ROM ou código gerado foi enviado ao RecompLauncher. A homepage pública foi atualizada apenas com documentação pelo PR #26; não há release pública do jogo. O gate legal segue bloqueado e o de distribuição pendente em `docs/DEFINITIVE_RELEASE.md`.
 - `fix/gameplay-dispatch` foi integrada por fast-forward ao head F1 e removida local/remotamente; `b112ad6` continua alcançável por `feature/cdos-f1-menu`.
 
 ### Worktrees preservados

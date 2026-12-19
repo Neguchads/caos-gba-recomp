@@ -30,6 +30,8 @@ jobs:
         run: python tests/test_build_local.py
       - name: Scenario oracle unit tests
         run: python tests/test_scenario.py
+      - name: SRAM mapping regression
+        run: python tests/test_sram_mapping.py
       - name: Verify generated project dashboards
         run: node tools/quality/generate-dashboard.mjs --check
       - name: Isolated local profile tests

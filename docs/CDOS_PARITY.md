@@ -35,3 +35,7 @@ Implementation and review order: 1, 3, 2, 5, 4, 6. Finish the implementation and
 | 6 | `feature/cdos-launcher` | No PR | Dedicated branch has one local commit ahead of `development`; queued last. Preserve until its turn. |
 
 Open each slice from the current development baseline and keep its implementation and evidence in its own PR. Governance is tracked separately in [#18](https://github.com/Neguchads/caos-gba-recomp/pull/18).
+
+## SRAM regression follow-up
+
+PR #17 corrects the read and verify IWRAM mappings discovered during the external project review. The Windows Release build, mapping regression and 600-frame live IWRAM check passed. The owner still needs to save at a statue, restart and load the slot using the new private candidate.

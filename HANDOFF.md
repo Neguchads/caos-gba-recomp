@@ -246,3 +246,14 @@ git status --short --branch
 git fetch --prune origin
 git branch -vv
 ```
+
+## SRAM and repository review checkpoint
+
+- Review of AriaOfSorrow-recomp v0.9.3 exposed reversed SRAM IWRAM mappings. Local cvaos and ROM disassembly confirmed the issue. `game.toml` and Thumb seeds now match the routines.
+- Windows MinGW Release build and 13 selected CTest cases passed. The new mapping test passed. `scripts/verify_sram_mapping.py` checked both copied routines and pointers after a 600-frame boot with the local USA ROM.
+- Private candidate `.local-build/release-0.1.0-rc.4` passed standalone startup and the disposable 32 KiB save check. Saving at a statue, restarting and loading remain unverified. The previous launcher library entry still points to rc.3.
+- Five merged topic refs were archived in `.local-build/branch-archive/merged-20261219-022613.bundle` and removed after matching their squash patches and verifying target ancestry. The bundle preserves the original commits.
+- PR #24 now includes a UTF-8 decoding fix for the Windows branch audit. Its focused test and the live dry-run passed. Other worktrees remain untouched.
+- Research and adoption priorities are in `docs/ECOSYSTEM_RESEARCH.md`. No external source, patches or assets were copied. Public game release remains blocked by the documented legal gate.
+
+Next: validate the statue save and cold reload with rc.4, then review PR #17 and its CI. Continue the remaining slices in the documented order.

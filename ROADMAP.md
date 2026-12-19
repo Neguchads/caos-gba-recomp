@@ -212,3 +212,8 @@ CSV local em .local-build/cadence-rc3-8ec3dca9a5aa48f4a181358c1855aaba/cadence.c
 A candidata `release-0.1.0-rc.3` foi adicionada somente à biblioteca local do RecompLauncher. A ROM USA confere com o SHA-1 do projeto. O fluxo **Play** não foi iniciado; a tela do app ainda informa quatro itens para revisão e nenhum save. Não houve listing público, upload nem pacote publicado. O gate legal de distribuição continua bloqueado.
 
 PR #17 segue draft com a fatia F1 e a candidata local; a atualização do README público foi integrada em `master` pelo PR #26, commit `1a6410031e3398c5f57a2c35c08d9e86aa48622c`. A implementação F1 e o registro do launcher local estão no commit `9bbb18f`; a branch permanece sincronizada; áudio, mods e launcher preservam work in progress local não commitado. Seguir a ordem das fatias em `docs/BRANCH_STRATEGY.md`.
+
+## SRAM review follow-up
+
+- Corrected the reversed SRAM IWRAM copies and Thumb seeds in `game.toml`. The local 600-frame boot confirmed the copied bytes and pointers. Windows Release build, 13 selected CTest checks and the private rc.4 package startup passed.
+- Pending: in-game statue save, cold restart and slot reload. The local launcher entry still points to rc.3. See `docs/ECOSYSTEM_RESEARCH.md` for external project comparisons and `release/0.1.0-rc.4/NOTES.md` for the candidate identity.

@@ -7,3 +7,8 @@ No ROMs, BIOS dumps, generated game code, extracted game assets, personal saves 
 ## Branch lifecycle
 
 See [branch strategy](docs/BRANCH_STRATEGY.md). The PR routing gate checks the actual merge diff; permanent branches are never cleanup targets. Administrative settings require maintainer action.
+
+
+## Chad Branch Governance v1.0
+
+Apply [the portfolio lifecycle](docs/BRANCHES.md) with existing CAOS branch strategy and stricter publication/runtime gates unchanged.

@@ -129,6 +129,8 @@ Each CDOS parity slice has one topic branch and one PR into development. PR #17 
 
 - Ecosystem reuse: private incremental AOT generation, F1 global setting search, serialized save-state/replay verification. Local profile/mod/audio/launcher candidates prioritized in docs/ECOSYSTEM_RESEARCH.md; engine and license boundaries apply.
 
+- External AriaRecomp review refreshed against GitHub on 2026-12-19: `v0.9.3` (`ae0ec3e`) remains latest; root license is unreported. Reuse regression scenarios and packaging practices only; do not copy code/assets without explicit rights. See local evidence in `logs/verification/2026-12-19-aria-external-review/analysis.md`. Definitive public release gate remains authoritative.
+
 - Ecosystem reuse PR #8 merged. Local playtest profiles and data-only HD background packs: independent settings/saves/states, safe imports, explicit opt-in. Full native mod manager and audio pack support remain future work.
 
 - RecompLauncher local staging and manifest; workflow security, host sanitizers, issue forms; experimental developer area checkpoint bank. Next: actual SDK application test, named areas/native warp proof, runtime status tiles and persistent controls, device QA.
@@ -217,6 +219,25 @@ PR #17 segue draft com a fatia F1 e a candidata local; a atualização do README
 
 - Corrected the reversed SRAM IWRAM copies and Thumb seeds in `game.toml`. The local 600-frame boot confirmed the copied bytes and pointers. Windows Release build, 13 selected CTest checks and the private rc.4 package startup passed.
 - Pending: in-game statue save, cold restart and slot reload. The local launcher entry still points to rc.3. See `docs/ECOSYSTEM_RESEARCH.md` for external project comparisons and `release/0.1.0-rc.4/NOTES.md` for the candidate identity.
+
+## Sync and release checkpoint — 2026-12-19
+
+- Public homepage update PR #26 is merged to `master`; no game release is published on GitHub (`gh release list` returned none). Local `release/` has rc.2–rc.4 notes; rc.4 is a private test candidate, not a public package.
+- `development` is synchronized at `4251ad2`; F1 PR #17 is open draft/CLEAN with 9/9 GitHub checks at `ba9bbc1`. A disposable rc.4 launch reached the ROM picker without the SDL2 missing-DLL error, but window automation could not activate it; no F1 screenshot or visual comparison was captured. Physical/gameplay tests are reserved for the final owner pass. See local record `logs/verification/2026-12-19-f1-visual-smoke/verification.md`.
+- Controls PR #23 and graphics PR #25 remain drafts/DIRTY against the advanced development base. Preserve the required slice order; do not merge or rebase them before F1 acceptance and current diff/check review.
+- Implementation order in `docs/CDOS_PARITY.md` is 1,3,2,5,4,6; integration order in `docs/BRANCHES.md` is #17, #25, #23 after owner acceptance. Reconcile with the owner's latest instruction before changing a branch base.
+- Local audio/mods/launcher worktrees contain uncommitted changes. Preserve them and inspect before any sync or cleanup. The branch/worktree inventory is recorded in `HANDOFF.md`.
+- Legal gate remains Blocked; no public executable release until legal, distribution and remaining runtime gates are closed. `docs/RECOMPLAUNCHER.md` now identifies local rc.4 as the private candidate and records that the installed app still points to rc.3. Do not publish to RecompLauncher per owner instruction.
+- Usage reached 88% of the 300-minute window; the owner then requested saving progress and finishing later. The disposable copy is configured with the USA ROM and a separate save directory, but relaunch still opens the ROM picker. The owner stopped Computer Use with Escape; a follow-up process inventory found no running `aria_recomp.exe`. No ROM boot or F1 capture occurred. The goal is paused; resume steps are in `HANDOFF.md` and the ignored verification record.
+
+## Branch and documentation checkpoint — 2026-12-19
+
+- Owner resumed sync/configuration work and explicitly said not to open the game in this stage.
+- Live local/remote baselines match: `master` `1a64100`, `development` `4251ad2`, F1 `ba9bbc1`, controls `239ce3c`, SDL_GPU `fcaf45a`. PR #17 is draft/CLEAN with nine green checks at its current head; #23 and #25 are draft/DIRTY because they target the older `1cf96c3` base. Keep the prescribed slice order; no rebase or merge was performed.
+- PR #26 already completed the public homepage update. The README on `master` matches `origin/master` and points the Roadmap link to `development/ROADMAP.md`.
+- Local-only audio, mods, and launcher worktrees remain intact. Cleared only their misleading `origin/development` tracking metadata; no WIP was committed or pushed. Five remote refs remain above the policy budget; ref deletion is owner-controlled.
+- Documentation edits are prepared on the current F1 branch but not committed/pushed yet. See current HANDOFF for exact file scope and next command.
+- No game window was opened, no GitHub release was created, and RecompLauncher was not touched. Legal clearance and runtime/device release gates still block public distribution.
 
 ## Branch governance adoption
 

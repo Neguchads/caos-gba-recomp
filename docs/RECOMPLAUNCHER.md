@@ -37,3 +37,9 @@ python scripts/verify_launcher_candidate.py --candidate .local-build/release-0.1
 A candidata rc.3 foi adicionada pelo botão **Adicionar build local** ao RecompLauncher 0.95.0-beta.2 instalado neste PC. A biblioteca mostra **Castlevania: Aria of Sorrow Recomp (local developer build)**. O launcher indica quatro itens para conferir e nenhum save. A ROM USA local confere com o SHA-1 esperado. Não cliquei em **Jogar**; o fluxo Play segue pendente.
 
 Esta operação só criou uma entrada na biblioteca local. Não houve upload, envio de arquivos, cadastro público nem publicação no catálogo RecompLauncher. A distribuição continua bloqueada pela revisão jurídica em docs/DEFINITIVE_RELEASE.md.
+
+## Candidata privada atual — rc.4
+
+A candidata Windows mais recente está em `.local-build/release-0.1.0-rc.4` e suas notas versionadas ficam em `release/0.1.0-rc.4/NOTES.md`. O pacote contém código de jogo gerado localmente e não pode ser distribuído enquanto os gates legais e de release estiverem abertos. Não anexar ao GitHub nem publicar no catálogo.
+
+O manifesto `recomplauncher.json` continua sem versão embutida; ele descreve somente o fluxo local de ROM e save. A entrada já existente na biblioteca do aplicativo ainda corresponde à rc.3. Esta atualização documental não adiciona a rc.4 ao aplicativo e não executa **Jogar**. A validação de salvar na estátua, reiniciar a aplicação e carregar o slot continua pendente.

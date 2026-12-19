@@ -27,7 +27,7 @@ Development baseline 1cf96c3d7257d2e13f6bb7c10edfc69db13827e4. All refs retained
 
 Vendored from CHAD reference commit `06bcd5f3694ee05420798760f80ec03824482c86`. Run `python scripts/branch_governance.py .github/branch-governance.json`; optional `--inventory` accepts a JSON list of unique branch names. Existing CI runs eight contract tests, including the CAOS-specific two-topic/four-total budget and squash-equivalence proof. The local validator adapts the CHAD reference target without granting new authority. Reports are advisory, not deletion approval, equivalence proof or settings enforcement. Keep local exceptions and stronger gates.
 
-## Closure plan — 2026-12-14
+## Historical cleanup plan — snapshot from 2026-12-14
 
 Reuse PR #24; no new governance branch. Current inventory: 11 refs, four open draft PRs (#17, #23, #24, #25), two protected permanent refs. The five previously merged topic heads below are byte-for-byte tree-equivalent to their squash merge commits, which are ancestors of their actual PR target. They have no open PR of their own. This is content preservation, not original-commit ancestry; owner must preserve a recovery bundle and confirm no open PR or local work depends on the ref before deletion. The existing cleanup script now reports this case separately and does not apply deletion to squash-only candidates.
 
@@ -46,3 +46,19 @@ For owner recovery, fetch all refs in a trusted clone, create and verify an offl
 ## Integration update
 
 PR #24 merged into development at `4251ad2` after local host checks, independent review and green CI. The original tip `05c8a8b` was archived in a local recovery bundle before its merged ref was removed. The integrated policy requires owner-only cleanup for future refs.
+
+## Live synchronization audit — 2026-12-19
+
+The old 11-ref / four-open-PR inventory above is historical. Current GitHub has five heads: permanent `master` at `1a64100`, permanent `development` at `4251ad2`, and three open topic heads. The local `master` and `development` refs match their upstreams.
+
+| PR | Topic head | Local/remote | Status against base |
+| --- | --- | --- | --- |
+| [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | `feature/cdos-f1-menu` at `ba9bbc1` | synchronized | Draft, CLEAN; 9/9 checks were green at this head |
+| [#23](https://github.com/Neguchads/caos-gba-recomp/pull/23) | `feature/cdos-controls` at `239ce3c` | synchronized | Draft, DIRTY against current `development`; defer base sync until the required slice gate |
+| [#25](https://github.com/Neguchads/caos-gba-recomp/pull/25) | `feature/cdos-sdlgpu` at `fcaf45a` | synchronized | Draft, DIRTY against current `development`; defer base sync until the required slice gate |
+
+PR #24 is merged and is not an open PR. The audio, mods, and launcher topic worktrees contain local uncommitted changes with no corresponding remote topic refs. Their local branches previously tracked `origin/development` despite being topic work; that tracking metadata is misleading and should be cleared until a safe publication slot exists. Preserve each worktree and its WIP.
+
+The five remote refs exceed the normal four-ref maximum. Policy forbids new topic refs until the count is below the limit, and only the owner may delete refs after recovery and dependency checks. Do not push local-only slices, rebase #23/#25, or delete refs in this audit. The public README is already aligned with the house style; PR #26 merged it into `master` at `1a64100`, and its Roadmap link correctly targets `development/ROADMAP.md`. The local `master` matches `origin/master`, so no homepage follow-up branch is needed.
+
+No game window was opened during this synchronization stage. No release, tag, asset, or RecompLauncher entry was created or published.

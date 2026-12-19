@@ -42,3 +42,7 @@ Reuse PR #24; no new governance branch. Current inventory: 11 refs, four open dr
 Owner cleanup brings 11 refs to 6 without discarding active code. Merge #24 only after its fresh exact-head CI and review; clean its topic after proof, leaving 5. Then finish owner runtime acceptance and integrate #17 (F1/local saves), #25 (GPU), #23 (controls) sequentially, synchronizing each existing topic to the updated development base, resolving overlapping UI/config/build/docs changes, and rerunning all nine checks. After #17's approved merge and cleanup, four refs remain; then three, then two idle permanent refs. Do not close or delete a draft merely to hit the count. Keep the existing independent-review/release gates and exact owner checks; no further slices or new feature branches until budget and acceptance are satisfied. No changes to server rulesets, permissions, master, or game code.
 
 For owner recovery, fetch all refs in a trusted clone, create and verify an offline bundle with the five exact topic refs before deleting, then use the GitHub branch UI or exact-ref lease cleanup after rechecking tip and PR dependencies. The squash result is not sufficient to authorize deletion of original history. No automated deletion is performed by this PR.
+
+## Integration update
+
+PR #24 merged into development at `4251ad2` after local host checks, independent review and green CI. The original tip `05c8a8b` was archived in a local recovery bundle before its merged ref was removed. The integrated policy requires owner-only cleanup for future refs.

@@ -66,7 +66,7 @@ The public `master` branch is documentation-only while the project works through
 | Players and testers | Developers |
 | --- | --- |
 | [Build and local setup](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/BUILD.md) | [Development workflow](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/DEVELOPMENT_WORKFLOW.md) |
-| [Local acceptance scenarios](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/LOCAL_SCENARIOS.md) | [CDOS parity roadmap](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/CDOS_PARITY.md) |
+| [Local acceptance scenarios](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/LOCAL_SCENARIOS.md) | [CDOS parity roadmap](https://github.com/Neguchads/caos-gba-recomp/blob/development/ROADMAP.md) |
 | [Save and profile guide](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/LOCAL_PROFILES.md) | [RecompLauncher developer guide](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/RECOMPLAUNCHER.md) |
 | [Feature status dashboard](https://github.com/Neguchads/caos-gba-recomp/blob/development/quality/features.json) | [Branch and PR policy](https://github.com/Neguchads/caos-gba-recomp/blob/development/docs/BRANCH_STRATEGY.md) |
 

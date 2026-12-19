@@ -218,3 +218,31 @@ O smoke test reproduzível foi adicionado em scripts/verify_launcher_candidate.p
 A janela apresentou 16.500 frames com replay local e instrumentação SDL_PRESENT_CADENCE. O CSV reteve os últimos 16.384 presents. Os intervalos entre entradas de SDL_RenderPresent deram 59,538 FPS na janela do anel, média 16,796 ms, p50 16,744 ms, p95 17,377 ms e p99 18,577 ms. Houve 10 intervalos acima de 33,4 ms, máximo 102,845 ms. Nos últimos 1.500 presents a taxa foi 59,649 FPS, média 16,765 ms, p95 17,118 ms, p99 17,447 ms, máximo 31,323 ms e zero acima de 33,4 ms. O DWM reportou avanço de uma atualização em 1.496 dos 1.500 intervalos. Medição instrumentada em Windows 1080p/60 Hz, com entrada simulada. A instrumentação consulta DWM por frame e pode afetar a cadência. Não mede scanout físico.
 
 CSV local em .local-build/cadence-rc3-8ec3dca9a5aa48f4a181358c1855aaba/cadence.csv, SHA256 3662848802C7222D40A573641196F0FE3F9B30FC3A589D02568F6FCAFCD2128C. O analisador do GBARecomp confirmou a taxa do anel. A validação de Add a build e Play no aplicativo continua aguardando autorização para executar o software baixado.
+## Preparação de release e sincronização — 2026-12-19
+
+### Estado confirmado
+
+- Branch ativa: `feature/cdos-f1-menu`, local e `origin` no commit `b112ad69be6ab9278e8781271ea7dee53d6e5457`.
+- PR #17 continua aberto/draft, base `development`; sua descrição registra o pacote rc.3 e o Add a build local. O Play no launcher e as verificações do proprietário seguem pendentes.
+- PR #26 foi aberto/draft para `docs/public-homepage-standard` → `master`; altera somente `README.md`, sem download ou promoção do runtime.
+- O RecompLauncher 0.95.0-beta.2 está aberto. A candidata rc.3 consta apenas na biblioteca local. A tela informa quatro itens para conferir e nenhum save. O SHA-1 da ROM USA confere. A sessão Play não foi iniciada.
+- Nenhum pacote, ROM ou código gerado foi enviado ao RecompLauncher. Não há publicação pública. O gate legal segue bloqueado e o de distribuição pendente em `docs/DEFINITIVE_RELEASE.md`.
+- `fix/gameplay-dispatch` foi integrada por fast-forward ao head F1 e removida local/remotamente; `b112ad6` continua alcançável por `feature/cdos-f1-menu`.
+
+### Worktrees preservados
+
+- Controles: `feature/cdos-controls` em `239ce3c`, PR #23 draft.
+- SDL3 GPU: `feature/cdos-sdlgpu` em `fcaf45a`, PR #25 draft.
+- Áudio, mods e launcher mantêm alterações locais ainda não commitadas; sem novos PRs enquanto as fatias anteriores permanecem abertas.
+- O worktree de integração de controls segue detached em `b55b1d9`. Preserve `.serena/` e builds locais.
+- Esses diffs foram inspecionados e permanecem intactos. Seguir a ordem documentada antes de avançar as próximas fatias.
+
+### Próximo passo
+
+Revisar os checks do PR #26 e manter #17 atualizado com o estado real do launcher. Não publicar o jogo no catálogo RecompLauncher nem criar release/tag pública enquanto o gate legal estiver bloqueado. Primeiros comandos:
+
+```powershell
+git status --short --branch
+git fetch --prune origin
+git branch -vv
+```

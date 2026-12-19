@@ -31,3 +31,9 @@ the following with your local ROM path. The test leaves the candidate intact.
 ```powershell
 python scripts/verify_launcher_candidate.py --candidate .local-build/release-0.1.0-rc.3 --rom "G:/path/to/your.gba"
 ```
+
+## Validação local da aplicação — 2026-12-19
+
+A candidata rc.3 foi adicionada pelo botão **Adicionar build local** ao RecompLauncher 0.95.0-beta.2 instalado neste PC. A biblioteca mostra **Castlevania: Aria of Sorrow Recomp (local developer build)**. O launcher indica quatro itens para conferir e nenhum save. A ROM USA local confere com o SHA-1 esperado. Não cliquei em **Jogar**; o fluxo Play segue pendente.
+
+Esta operação só criou uma entrada na biblioteca local. Não houve upload, envio de arquivos, cadastro público nem publicação no catálogo RecompLauncher. A distribuição continua bloqueada pela revisão jurídica em docs/DEFINITIVE_RELEASE.md.

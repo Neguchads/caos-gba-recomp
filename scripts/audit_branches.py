@@ -13,7 +13,7 @@ def api(path, paginate=False):
     cmd = ["gh", "api", f"repos/{REPO}/{path}"]
     if paginate:
         cmd += ["--paginate", "--slurp"]
-    result = json.loads(subprocess.check_output(cmd, text=True))
+    result = json.loads(subprocess.check_output(cmd, text=True, encoding="utf-8"))
     return [item for page in result for item in page] if paginate else result
 
 

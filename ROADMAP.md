@@ -211,4 +211,4 @@ CSV local em .local-build/cadence-rc3-8ec3dca9a5aa48f4a181358c1855aaba/cadence.c
 
 A candidata `release-0.1.0-rc.3` foi adicionada somente à biblioteca local do RecompLauncher. A ROM USA confere com o SHA-1 do projeto. O fluxo **Play** não foi iniciado; a tela do app ainda informa quatro itens para revisão e nenhum save. Não houve listing público, upload nem pacote publicado. O gate legal de distribuição continua bloqueado.
 
-PR #17 contém a fatia F1 e a candidata local; PR #26 contém a atualização do README público para `master`. Ambos seguem draft. A branch F1 sincroniza no commit `9bbb18f` (inclui registro local de release/launcher); áudio, mods e launcher preservam work in progress local não commitado. Seguir a ordem das fatias em `docs/BRANCH_STRATEGY.md`.
+PR #17 contém a fatia F1 e a candidata local; PR #26 contém a atualização do README público para `master`. Ambos seguem draft. A implementação F1 e o registro do launcher local estão no commit `9bbb18f`; a branch permanece sincronizada; áudio, mods e launcher preservam work in progress local não commitado. Seguir a ordem das fatias em `docs/BRANCH_STRATEGY.md`.

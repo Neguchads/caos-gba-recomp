@@ -222,7 +222,7 @@ CSV local em .local-build/cadence-rc3-8ec3dca9a5aa48f4a181358c1855aaba/cadence.c
 
 ### Estado confirmado
 
-- Branch ativa: `feature/cdos-f1-menu`, local e `origin` no commit `9bbb18f3613ffa9714d745794bacc66ff7b4a8cf` (inclui registro local de release/launcher).
+- Branch ativa: `feature/cdos-f1-menu`, local e `origin` sincronizadas; o commit de implementação F1 e registro do launcher local é `9bbb18f`, seguido por commits de checkpoint.
 - PR #17 continua aberto/draft, base `development`; sua descrição registra o pacote rc.3 e o Add a build local. O Play no launcher e as verificações do proprietário seguem pendentes.
 - PR #26 foi aberto/draft para `docs/public-homepage-standard` → `master`; altera somente `README.md`, sem download ou promoção do runtime.
 - O RecompLauncher 0.95.0-beta.2 está aberto. A candidata rc.3 consta apenas na biblioteca local. A tela informa quatro itens para conferir e nenhum save. O SHA-1 da ROM USA confere. A sessão Play não foi iniciada.

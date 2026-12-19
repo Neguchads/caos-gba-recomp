@@ -2613,3 +2613,54 @@ format       = "abs32"
 entries_mode = "thumb"
 name         = "jt_code08050A3C_0805DAEC"
 note         = "Interactive castle puzzle object step switch in asm/code/code_08050A3C.s"
+
+# Verified cvaos function entries reached by the gameplay replay.
+[[extra_func]]
+addr = 0x0800744C
+mode = "thumb"
+name = "sub_0800744C"
+
+[[extra_func]]
+addr = 0x080074C0
+mode = "thumb"
+name = "sub_080074C0"
+
+[[extra_func]]
+addr = 0x08014628
+mode = "thumb"
+name = "sub_08014628"
+
+[[extra_func]]
+addr = 0x0801B0D8
+mode = "thumb"
+name = "sub_0801B0D8"
+
+[[extra_func]]
+addr = 0x0804F6E4
+mode = "thumb"
+name = "Object07Create"
+
+[[extra_func]]
+addr = 0x0804F770
+mode = "thumb"
+name = "Object07Update"
+
+[[extra_func]]
+addr = 0x0805B42C
+mode = "thumb"
+name = "Object20Create"
+
+[[extra_func]]
+addr = 0x0805B510
+mode = "thumb"
+name = "Object20Update"
+
+[[extra_func]]
+addr = 0x0805CED0
+mode = "thumb"
+name = "sub_0805ced0"
+
+[[extra_func]]
+addr = 0x080221CC
+mode = "thumb"
+name = "sub_080221CC"

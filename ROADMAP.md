@@ -236,7 +236,7 @@ PR #17 segue draft com a fatia F1 e a candidata local; a atualização do README
 - Live local/remote baselines match: `master` `1a64100`, `development` `4251ad2`, F1 `ba9bbc1`, controls `239ce3c`, SDL_GPU `fcaf45a`. PR #17 is draft/CLEAN with nine green checks at its current head; #23 and #25 are draft/DIRTY because they target the older `1cf96c3` base. Keep the prescribed slice order; no rebase or merge was performed.
 - PR #26 already completed the public homepage update. The README on `master` matches `origin/master` and points the Roadmap link to `development/ROADMAP.md`.
 - Local-only audio, mods, and launcher worktrees remain intact. Cleared only their misleading `origin/development` tracking metadata; no WIP was committed or pushed. Five remote refs remain above the policy budget; ref deletion is owner-controlled.
-- Documentation edits are prepared on the current F1 branch but not committed/pushed yet. See current HANDOFF for exact file scope and next command.
+- The documentation update was pushed to the existing F1 PR as `13d67ca`; its nine refreshed GitHub checks were queued/in progress immediately after push. Check live CI before considering integration. See HANDOFF for exact scope.
 - No game window was opened, no GitHub release was created, and RecompLauncher was not touched. Legal clearance and runtime/device release gates still block public distribution.
 
 ## Branch governance adoption

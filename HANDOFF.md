@@ -224,7 +224,7 @@ CSV local em .local-build/cadence-rc3-8ec3dca9a5aa48f4a181358c1855aaba/cadence.c
 
 - Branch ativa: `feature/cdos-f1-menu`, local e `origin` sincronizadas; o commit de implementação F1 e registro do launcher local é `9bbb18f`, seguido por commits de checkpoint.
 - PR #17 continua aberto/draft, base `development`; sua descrição registra o pacote rc.3 e o Add a build local. O Play no launcher e as verificações do proprietário seguem pendentes.
-- PR #26 foi aberto/draft para `docs/public-homepage-standard` → `master`; altera somente `README.md`, sem download ou promoção do runtime.
+- PR #26 foi integrado por squash em `master` no commit `1a6410031e3398c5f57a2c35c08d9e86aa48622c`; altera somente `README.md`, sem download ou promoção do runtime.
 - O RecompLauncher 0.95.0-beta.2 está aberto. A candidata rc.3 consta apenas na biblioteca local. A tela informa quatro itens para conferir e nenhum save. O SHA-1 da ROM USA confere. A sessão Play não foi iniciada.
 - Nenhum pacote, ROM ou código gerado foi enviado ao RecompLauncher. Não há publicação pública. O gate legal segue bloqueado e o de distribuição pendente em `docs/DEFINITIVE_RELEASE.md`.
 - `fix/gameplay-dispatch` foi integrada por fast-forward ao head F1 e removida local/remotamente; `b112ad6` continua alcançável por `feature/cdos-f1-menu`.
@@ -239,7 +239,7 @@ CSV local em .local-build/cadence-rc3-8ec3dca9a5aa48f4a181358c1855aaba/cadence.c
 
 ### Próximo passo
 
-Revisar os checks do PR #26 e manter #17 atualizado com o estado real do launcher. Não publicar o jogo no catálogo RecompLauncher nem criar release/tag pública enquanto o gate legal estiver bloqueado. Primeiros comandos:
+Acompanhar os checks restantes de #17 e manter o estado do launcher atualizado. Não publicar o jogo no catálogo RecompLauncher nem criar release/tag pública enquanto o gate legal estiver bloqueado. Primeiros comandos:
 
 ```powershell
 git status --short --branch

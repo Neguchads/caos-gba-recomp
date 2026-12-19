@@ -316,3 +316,9 @@ The documentation edits were committed as `13d67ca` and pushed to the existing P
 Release and launcher gates remain open: no GitHub release/package is published; legal clearance and multiple runtime/device acceptance items remain pending. Keep rc.4 private and do not publish it to RecompLauncher. The existing local launcher library entry remains rc.3. No Play action is authorized or performed.
 
 Next step: refresh PR #17's head and checks after the documentation push; preserve the current CI run and leave the PR open/draft. Do not merge the PR, create or delete refs, publish a release, or launch the game in this stage.
+
+## PR metadata synchronization checkpoint — 2026-12-19
+
+Verified PR #17 at head `7ee4db9`: all nine GitHub checks pass and the PR is CLEAN/draft. Updated its description to distinguish those checks from the prior local Windows CTest 44/44 at `2ab0e4d`, and to state that menu capture and owner gameplay checks remain pending.
+
+Updated descriptions on #23 and #25 with their original base (`1cf96c3`), current development (`4251ad2`), synchronized local/remote topic heads, and DIRTY integration state. Both remain draft; no branch commits, rebases, merges, or game launches occurred. No GitHub release exists. `git diff --check` passed for the preceding docs update. The next docs-only checkpoint is being recorded in this branch; after its push, verify the refreshed PR #17 CI before any integration.

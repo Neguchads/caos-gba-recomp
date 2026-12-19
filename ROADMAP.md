@@ -239,6 +239,12 @@ PR #17 segue draft com a fatia F1 e a candidata local; a atualização do README
 - The documentation update was pushed to the existing F1 PR as `13d67ca`; its nine refreshed GitHub checks were queued/in progress immediately after push. Check live CI before considering integration. See HANDOFF for exact scope.
 - No game window was opened, no GitHub release was created, and RecompLauncher was not touched. Legal clearance and runtime/device release gates still block public distribution.
 
+## PR synchronization checkpoint — 2026-12-19
+
+- PR #17's synchronized head `7ee4db9` passed all nine GitHub checks and remains CLEAN/draft. Its description now separates current CI from older local full-CTest evidence and lists visual/owner checks as pending.
+- PR #23 and #25 descriptions now identify their source base (`1cf96c3`), current target (`4251ad2`), matching local/remote topic heads and DIRTY integration state. No rebase was performed.
+- No public release exists. Current docs-only update will move the F1 PR head; verify the refreshed CI before integration. The game remains unopened in this stage.
+
 ## Branch governance adoption
 
 - [x] Prepare repository-specific policy and recovery inventory.

@@ -53,7 +53,7 @@ The old 11-ref / four-open-PR inventory above is historical. Current GitHub has 
 
 | PR | Topic head | Local/remote | Status against base |
 | --- | --- | --- | --- |
-| [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | `feature/cdos-f1-menu` | synchronized | Draft. At audit start `ba9bbc1` was CLEAN with 9/9 green; documentation commit `13d67ca` was then pushed and its refreshed checks must complete before integration |
+| [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | `feature/cdos-f1-menu` | synchronized | Draft/CLEAN. At `7ee4db9`, all nine GitHub checks passed; its description distinguishes that run from the older local full-CTest result |
 | [#23](https://github.com/Neguchads/caos-gba-recomp/pull/23) | `feature/cdos-controls` at `239ce3c` | synchronized | Draft, DIRTY against current `development`; defer base sync until the required slice gate |
 | [#25](https://github.com/Neguchads/caos-gba-recomp/pull/25) | `feature/cdos-sdlgpu` at `fcaf45a` | synchronized | Draft, DIRTY against current `development`; defer base sync until the required slice gate |
 

@@ -39,8 +39,8 @@ jobs:
       - name: Build desktop target against synthetic AOT
         run: |
           cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON -DARIA_REQUIRE_SDL3_GPU=ON
-          cmake --build build-runtime --target aria_recomp aria_gpu_runtime_smoke test_graphics_suite test_native_menu test_gpu_settings_rows test_gpu_viewport test_gpu_sync_policy test_gpu_shader_bytes mod_audio_tests audio_drc_tests --parallel 2
-          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest|GpuSettingsRowsTest|GpuViewportTest|GpuSyncPolicyTest|GpuShaderBytesTest)$" --output-on-failure
+          cmake --build build-runtime --target aria_recomp aria_gpu_runtime_smoke test_graphics_suite test_native_menu test_gpu_settings_rows test_gpu_viewport test_gpu_sync_policy test_gpu_shader_bytes test_save_interop test_settings_rows mod_audio_tests audio_drc_tests --parallel 2
+          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest|GpuSettingsRowsTest|GpuViewportTest|GpuSyncPolicyTest|GpuShaderBytesTest|SaveInteropTest|SettingsRowsTest)$" --output-on-failure
           ctest --test-dir build-runtime/third_party/gbarecomp -R "^(mod_audio_tests|audio_drc_tests)$" --output-on-failure --no-tests=error
       - name: Verify explicit missing ROM fails without prompt
         run: |
@@ -96,8 +96,8 @@ jobs:
       - name: Build desktop target and test linked graphics
         run: |
           cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON -DARIA_REQUIRE_SDL3_GPU=ON -DSDL3_DIR=/mingw64/lib/cmake/SDL3 -DARIA_DXC_EXECUTABLE="$(cygpath -m "$ARIA_DXC_EXECUTABLE")"
-          cmake --build build-runtime --target aria_recomp aria_gpu_runtime_smoke test_graphics_suite test_native_menu test_gpu_settings_rows test_gpu_viewport test_gpu_sync_policy test_gpu_shader_bytes mod_audio_tests audio_drc_tests --parallel 2
-          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest|GpuSettingsRowsTest|GpuViewportTest|GpuSyncPolicyTest|GpuShaderBytesTest)$" --output-on-failure
+          cmake --build build-runtime --target aria_recomp aria_gpu_runtime_smoke test_graphics_suite test_native_menu test_gpu_settings_rows test_gpu_viewport test_gpu_sync_policy test_gpu_shader_bytes test_save_interop test_settings_rows mod_audio_tests audio_drc_tests --parallel 2
+          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest|GpuSettingsRowsTest|GpuViewportTest|GpuSyncPolicyTest|GpuShaderBytesTest|SaveInteropTest|SettingsRowsTest)$" --output-on-failure
           ctest --test-dir build-runtime/third_party/gbarecomp -R "^(mod_audio_tests|audio_drc_tests)$" --output-on-failure --no-tests=error
       - name: Verify explicit missing ROM fails without prompt
         run: |

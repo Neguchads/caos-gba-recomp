@@ -1,3 +1,4 @@
+#include "ui/ram_editor.hpp"
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -696,6 +697,28 @@ int main() {
         GrantSystem g; // SetGrowthTables never called
         ApplyOne(g, mem, GrantKind::LevelUpOne);
         CHECK(mem[kPlayerCurrentLevel] == 1);
+    }
+
+    {
+        auto mem = FreshEwram();
+        aria::ui::RamEditor editor;
+        CHECK(!editor.SetAddress("01FFFFFF"));
+        CHECK(!editor.SetAddress("02040000"));
+        CHECK(editor.SetAddress("0x0203FFFF"));
+        CHECK(!editor.SetValue("12"));
+        editor.OnFrame(mem, true);
+        CHECK(!editor.SetValue("100"));
+        CHECK(editor.SetValue("A5"));
+        CHECK(editor.QueueWrite());
+        CHECK(!editor.QueueWrite());
+        editor.OnFrame(mem, false);
+        CHECK(mem.back() != 0xA5);
+        editor.OnFrame(mem, true);
+        CHECK(editor.SetValue("A5"));
+        CHECK(editor.QueueWrite());
+        editor.OnFrame(mem, true);
+        CHECK(mem.back() == 0xA5);
+        CHECK(editor.Value() == 0xA5);
     }
 
     std::cout << "[SUCCESS] CheatSystem, QolSystem & GrantSystem Unit Tests Passed!\n";

@@ -129,6 +129,8 @@ Each CDOS parity slice has one topic branch and one PR into development. PR #17 
 
 - Ecosystem reuse: private incremental AOT generation, F1 global setting search, serialized save-state/replay verification. Local profile/mod/audio/launcher candidates prioritized in docs/ECOSYSTEM_RESEARCH.md; engine and license boundaries apply.
 
+- External AriaRecomp review refreshed against GitHub on 2026-12-19: `v0.9.3` (`ae0ec3e`) remains latest; root license is unreported. Reuse regression scenarios and packaging practices only; do not copy code/assets without explicit rights. See local evidence in `logs/verification/2026-12-19-aria-external-review/analysis.md`. Definitive public release gate remains authoritative.
+
 - Ecosystem reuse PR #8 merged. Local playtest profiles and data-only HD background packs: independent settings/saves/states, safe imports, explicit opt-in. Full native mod manager and audio pack support remain future work.
 
 - RecompLauncher local staging and manifest; workflow security, host sanitizers, issue forms; experimental developer area checkpoint bank. Next: actual SDK application test, named areas/native warp proof, runtime status tiles and persistent controls, device QA.
@@ -149,50 +151,122 @@ PRs #11–#13 integrated after all required checks passed. PR #15 updates the pu
 
 The [development workflow](docs/DEVELOPMENT_WORKFLOW.md) is the canonical process for specs, directory ownership, verification, handoff and local-to-remote synchronization.
 
-## Fatias CDOS - 2026-12-07
+## Dawn of Sorrow feature parity
 
-Ordem acordada: 1 F1/saves, 3 Controles, 2 Graficos, 5 Audio/intro, 4 Mods, 6 Launcher/correcoes. F1 e Controles estao em rascunho nos PRs #17 e #23 com integracao local verificada. Graficos esta em andamento. Para avancar, concluir integracao dos shaders D3D12/Vulkan, apresentacao, filtros e medidas em 1080p e 4K. Os testes manuais do usuario ficam para o final. Veja o [handoff](HANDOFF.md#retomada-das-fatias---2026-12-07).
+The [six-slice roadmap](docs/CDOS_PARITY.md) tracks the approved F1 menu, SDL3 SDL_GPU migration (D3D12 and Vulkan), controls, mods, audio and standalone launcher. Implementation starts with feature/cdos-f1-menu from development.
 
-## Checkpoint ativo — 2026-12-11
+PR #17 remains the single PR for F1 and local saves. At `2ab0e4d`, the Windows MinGW Release build, focused tests (5/5), full CTest (44/44), branch policy (4/4), repository audit and all nine GitHub CI jobs pass. The CDOS-style single-panel Home, focus pause hook, live translations and per-row slot availability have independent source review. Real-window visual capture failed because the Windows UI helper could not activate the app window; rendered fidelity, physical-input and gameplay checks stay deferred until all six slices are implemented. PR #17 remains open/draft. See the [F1 port spec](docs/superpowers/specs/2026-12-09-cdos-f1-menu-port.md), [visual contract](docs/UI_DESIGN_SYSTEM.md#cdos-f1-visual-parity-target), and [handoff](HANDOFF.md).
 
-A fatia 3 (controles) foi desenvolvida: PR #23 permanece draft, com o Guide reservado corrigido e CI 9/9 no HEAD `239ce3c`. Ficam para o teste final do proprietario navegação/remapeamento com gamepad fisico, captura do mouse e conferencia visual dos glifos.
+At the end of all six slices, collect owner checks for the real-window appearance, physical controls, persisted locale, focus pause/mute, state slots, F12, SRAM round-trip/backups, EWRAM editing and quick cheat profiles. The scenario runner's frame-count issue and generated-BIOS handling remain in slice 6.
 
-A fatia 2 (SDL3 SDL_GPU) e a proxima. Seu worktree existente `aria-sdlgpu/caos-gba-recomp`, branch `feature/cdos-sdlgpu`, continua em `1cf96c3` sobre `origin/development`, com alteracoes locais não commitadas. Nenhuma implementação foi iniciada nesta retomada devido ao checkpoint de cota de 84%. Auditoria da versão/API confirmou headers e DLL SDL3 3.4.20 no ambiente; as assinaturas usadas existem nessa versão. O presenter atual usa o renderer SDL3 GPU por meio da ponte SDL2-compat (`SDL_RenderCopy`), sem command buffers diretos SDL_GPU. `ARIA_HAVE_GPU_SHADER` e o header DXIL/SPIR-V gerado não existem, então os efeitos de cor/filtros do shader não chegam à imagem. A escala 2x–6x só opera no modo Integer; o aspecto Wide preserva 3:2; e faltam medidas reproduzíveis em 1080p/4K e prova de runtime D3D12/Vulkan. Há configurações e seis perfis em código/testes, mas a apresentação ainda precisa ser exercitada. Retomar pela integração dos shaders DXIL/SPIR-V, comprovar a apresentação e efeitos em janela real, esclarecer a rota SDL_GPU pedida, validar seis perfis/sincronização e medir antes de abrir a PR própria.
+Execution order confirmed on 2026-12-05: 1, 3, 2, 5, 4, 6. Complete implementation and available verification before moving between slices. Collect owner-run checks at the end and keep one PR per slice.
 
-## Checkpoint ativo — 2026-12-12
+Slice 3 already has draft PR #23 (`feature/cdos-controls`) and a dedicated worktree. Audit its current branch and evidence after slice 1; preserve the existing work and avoid creating a duplicate PR.
 
-A fatia 3 (controles) segue desenvolvida na PR #23 draft; navegação/remapeamento físico e glifos permanecem para o playtest final. A fatia atual é a 2, branch `feature/cdos-sdlgpu`, worktree `C:\Users\Desktop\.codex\worktrees\aria-sdlgpu\caos-gba-recomp`, base `1cf96c3` em `origin/development`; as alterações continuam locais, sem PR.
+## Playable build checkpoint 2026-12-18
 
-Corrigido o bloco CMake que fechava o caminho SDL3/DXC antes do trecho que compila os shaders. Configuração opcional com SDL3 headers e sem DXC passa desabilitando GPU; a configuração obrigatória sem DXC falha com diagnóstico esperado. Com SDL3 3.4.20 e DXC 1.10.2611, o Release gera DXIL/SPIR-V e compila `aria_recomp.exe` e `aria_gpu_present_bench.exe`. Os 15 testes CTest do projeto passaram. A chamada CTest abrangente encontrou 27 alvos de testes do submódulo GBARecomp não compilados (`Not Run`); não foi uma falha de teste executado.
+Built revision 1125c049 with the private USA ROM. Selected CTest 13/13 and Python 26/26 passed. The private RecompLauncher folder .local-build/launcher-7955ccfd05ac413dbfdc40f8cf6c7bc9 starts in a real window and presents 600 frames. Total process time was 29.77 seconds including startup, so steady 60 FPS remains unproven. BIOS vector dispatch misses at 0x18 and 0x44 were observed. Next investigate boot/IRQ progress and measure frame times during actual gameplay. RecompLauncher application and physical controls remain unverified. See local logs/verification/2026-12-18-playable-launcher/verification.md.
+## Progression probe 2026-12-18
 
-O benchmark agora aceita baseline `authentic`, presets visuais, quatro modos de sincronização e exige foco em primeiro plano. Todas as medidas anteriores devem ser descartadas: a captura confirmou outro jogo em primeiro plano usando 99% da GPU, e a execução controlada recusou medir sem foco. O usuário foi consultado sobre liberar a GPU por 1–2 minutos; aguardar a resposta antes de ativar outra janela. Retomar com benchmark D3D12/Vulkan em 1080p/4K, depois medir cadência do jogo e confirmar shader/efeitos; revisão independente e CI exato ainda pendentes.
+A local screenshot at frame 1800 showed the title screen. A loopback input probe using active-low Start and A progressed from title (mode 1) through main menu (mode 2) and intro (mode 7) to InGame (mode 4), as defined by cvaos/include/constants/main.h. The run reached frame 5709 and remained in mode 4. Area and room bytes stayed zero throughout, so movement and a playable room were not demonstrated. The probe script is .local-build/play-probe.py. It uses a disposable save and simulated inputs.
+## Gameplay dispatch correction 2026-12-18
 
-Primeiro comando de retomada: `git status --short --branch; git diff --check` no worktree acima. Manter `.serena/` e não tocar no save original. Não iniciar áudio, mods ou launcher até a fatia gráfica estar desenvolvida e só restarem os testes manuais finais do proprietário.
+Branch fix/gameplay-dispatch is based on 1125c049. The game.toml change adds nine Thumb function entries verified against cvaos assembly. A 10,000 frame input replay reduced interpreted instructions from 50,750,108 to 80,032 and distinct misses from 10 to 2. The remaining addresses 0x18 and 0x44 are BIOS IRQ vectors. Release build, 13 selected CTest checks and 26 Python checks passed. The corrected private launcher folder is .local-build/launcher-dispatch-83f19a74e564417c9917db643944f5fc. The instrumented window run presented 10,000 frames. Its median gap was 16.745 ms, with severe stalls, many at the cadence logger's 360 frame interval. A phase only run is in progress to assess observer overhead. Stable 60 FPS and actual RecompLauncher application operation remain unverified.
+## Pausa — candidata jogável e RecompLauncher — 2026-12-18
 
-### Complemento de checkpoint — 2026-12-12
+Objetivo ativo: trecho jogável próximo de 60 FPS e pacote utilizável no RecompLauncher.
+Branch fix/gameplay-dispatch, base 1125c049. Alterações locais em game.toml e scripts/make_gameplay_probe.py. Preservar .serena/ e dados pessoais.
 
-Foram aplicadas as correções da revisão no benchmark: foco é revalidado antes/depois dos frames e durante a drenagem; sync efetivo fica desconhecido até confirmação SDL; Adaptive usa intervalo de atualização do monitor com histerese, coberta por teste para 60/120/144 Hz. A saída distingue sync solicitado/efetivo e registra transições. A UI esclarece que o ajuste Wide preserva 3:2 quando a origem não foi expandida; a documentação agora descreve p50/p95 corretamente. O CMake verifica DXC 1.8+. O `GpuSettingsRowsTest` novo exercita as seis ações de preset do F1, leitura/gravação dos valores, limites, preservação de backend/sync e round-trip do INI; `GpuViewportTest` confirma a semântica do fator de escala. Rebuild dos dois testes passou; CTest do projeto 17/17 e `git diff --check` passaram. Medições continuam bloqueadas pela pergunta pendente sobre liberar o primeiro plano/GPU. Próxima ação após resposta: benchmark D3D12/Vulkan em 1080p e 4K; depois prova de cadência/efeitos no jogo, revisão exata e CI antes do PR da fatia 2.
+O replay local chegou a uma sala com HUD e personagens em 16.500 frames. Movimento por controle físico ainda não foi validado. A janela apresentou 16.500 frames com entrada simulada. Nos últimos 1.500 frames, a soma das fases teve mediana 16,688 ms, média 16,770 ms (estimativa 59,63 FPS), p95 17,140 ms e p99 17,736 ms. Medição instrumentada em Windows/SDL2 D3D11, 1080p/60 Hz. Não mede diretamente intervalos de apresentação. Ainda houve três endereços de dispatch distintos, incluindo vetores BIOS e 0x080221CC.
 
-### Atualizacao de runtime — 2026-12-12
+Build Release passou 13/13 CTest selecionados e 26 testes Python. A pasta privada .local-build/release-0.1.0-rc.1 foi criada com executável, DLLs e manifesto. SHA256 do executável 80F17DE1A231C570776FB3367484833DC47EEE188793754C6B42975BB770719B. A abertura de uma cópia exibiu diálogo Error e não produziu logs. A causa ainda não foi identificada. A pasta anterior launcher-dispatch-83f19a74e564417c9917db643944f5fc abriu no teste longo. As DLLs das duas pastas têm hashes iguais. O aplicativo RecompLauncher ainda não foi validado.
 
-O smoke headless do jogo passou no build SDL3 atual com ROM validada, `--no-window --frames 470` e save temporario isolado: 455 chamadas VBlank, intervalo mediano 280894 ciclos (periodo 280896) e deriva -0.00 linhas/quadro. `aria_config.ini` permaneceu byte a byte igual. Isso valida a fase do VBlank do jogo, mas nao a apresentacao GPU, efeitos visiveis ou 60 FPS em janela. O shader esta integrado ao CMake e os artefatos DXIL/SPIR-V/header foram gerados; a auditoria independente do diff atualizado esta pendente.
+Retomada: verificar o texto do diálogo Error e as dependências de execução fora do PATH de compilação. Depois validar a candidata limpa e a abertura pelo RecompLauncher, testar controles físicos e registrar limites de publicação. Nenhum release externo foi publicado. Código gerado e ROM permanecem locais por restrições de licença.
 
-### Atualizacao — smoke GPU oculto — 2026-12-12
+Primeiro comando na raiz do repositório:
+git status --short --branch
+## Candidata rc.3 — 2026-12-18
 
-Foi adicionado `aria_gpu_runtime_smoke`, compilado no CI e executado localmente sem mostrar ou focar janela. SDL3 3.4.20 selecionou `direct3d12` e `vulkan`; em ambos, o shader CRT foi aplicado a textura streaming RGB24. Immediate, VSync e Mailbox foram aceitos; Adaptive iniciou em VSync. As quatro submissões esperaram a fila da GPU ficar ociosa. Revisão independente do smoke ampliado não encontrou bloqueadores. O teste unitário cobre thresholds adaptativos, mas a transição de Adaptive para Immediate ainda não foi observada em runtime. CTest do projeto passou 17/17 e `git diff --check` passou. Isso nao comprova saida visual nem desempenho. Seguem pendentes medicoes validas em 1080p/4K e cadencia/efeitos no jogo em janela real; nao iniciar a fatia seguinte ate fechar esses gates automatizaveis. Testes fisicos e comparacao visual do usuario ficam para o fim.
+Branch fix/gameplay-dispatch, base 1125c049. Alterações locais em game.toml, scripts de replay e empacotamento, testes e documentação. A entrada Thumb 0x080221CC foi confirmada no cvaos e adicionada. Build Release passou 13/13 CTest e 26 testes Python antes da correção de empacotamento. O teste adicional de empacotamento passou.
 
-PR draft #25 aberto de `feature/cdos-sdlgpu` para `development`. O commit de código é `1d3d5e2`; o commit documental atual é `bd27ade`. Sem merge. A transição adaptativa em runtime, saída visual/cadência e benchmark 1080p/4K continuam pendentes; não iniciar a fatia seguinte.
+A candidata privada .local-build/release-0.1.0-rc.3 contém SDL3.dll e libiconv-2.dll, carregadas dinamicamente pelo SDL2 de compatibilidade do MSYS2. A ausência delas causava falha de inicialização fora do PATH MinGW. O manifesto passou no esquema oficial do SDK fixado. O executável SHA256 é 8053321F9976CB65DA305540859130F6E6DC9D07274507CE93FBB2BDF2E4E45D.
 
-### Checkpoint de CI — PR #25 — 2026-12-12
+Teste direto em janela, PATH limitado a System32, replay de entrada local, 16.500 frames apresentados e saída 0. Nos últimos 1.500 frames, soma das fases média 16,762 ms (59,66 FPS estimados), mediana 16,735 ms, p95 17,146 ms, p99 17,793 ms. Zero amostras acima de 33,4 ms nessa janela. Uma máquina Windows 1080p/60 Hz. São tempos de fases, não intervalos independentes de apresentação. Restam dois vetores BIOS de dispatch interpretados, 0x18 e 0x44.
 
-O head atual `bd27ade` tem 7 checks verdes e 2 falhas. `windows-synthetic-link` para na instalação MSYS2: o nome `mingw-w64-x86_64-SDL3` não existe; o nome oficial é `mingw-w64-x86_64-sdl3`. `synthetic-link` para porque `cmake/EmbedGpuShaders.cmake` é ignorado por `*.cmake` e não foi enviado, embora o arquivo exista localmente e seja dependência do build. Retomar incluindo o helper com `git add -f cmake/EmbedGpuShaders.cmake` e corrigindo a capitalização no workflow, depois fazer push e aguardar CI do novo head. Os outros 7 checks passaram. Revisão encontrou também que a transição adaptativa após 120 amostras, saída visual/cadência e medições 1080p/4K ainda não estão comprovadas.
+O aplicativo RecompLauncher ainda não foi validado em Add a build/Play. O pacote local não deve ser publicado, pois contém código gerado da ROM. Publicação exige revisão de licenças e autorização. Controles físicos permanecem pendentes.
 
-### Retomada apos o checkpoint de CI — 2026-12-12
+Retomada: abrir a pasta da candidata em Add a build no RecompLauncher, selecionar a ROM própria e validar Play, controles e save isolado. Primeiro comando na raiz:
+git status --short --branch
+## Verificação visual e de pacote — rc.3
 
-As duas causas do CI no head bd27ade foram corrigidas localmente: o helper CMake foi incluído no índice apesar do ignore global *.cmake, e o pacote SDL3 do MSYS2 foi corrigido para mingw-w64-x86_64-sdl3. Build Release dos alvos aria_recomp e aria_gpu_runtime_smoke confirmou a arvore atual (sem recompilacao necessaria); CTest do projeto passou 17/17 e git diff --check passou. O PR ainda mostra o resultado antigo 7/9 ate publicar o novo head. Aguardar CI exato depois do push; saida visual, transicao adaptativa em runtime e benchmark 1080p/4K continuam pendentes.
-### Prova de transicao Adaptive e diagnostico CI — 2026-12-12
+Duas execuções headless com o pacote rc.3, PATH apenas System32 e o mesmo replay terminaram com saída 0. Capturas nos frames 16000 e 16500 mostram deslocamento do personagem e da câmera na sala. O gerador reproduziu o SHA256 do replay de referência 706E812A01013109ACFF939618460109B0D4013CF476A6EEDBFC79248508D52B. A suíte Python passou 27/27 após a correção do pacote. O esquema oficial do SDK fixado aceitou o manifesto. A interface do RecompLauncher ainda não foi testada. O instalador oficial foi baixado e teve SHA256 verificado, com o executável extraído localmente sem instalação.
+## Verificação adicional do contrato do launcher
 
-O smoke oculto agora percorre a troca VSync -> Immediate -> VSync no presenter SDL_GPU com 120 atualizacoes lentas e 120 rapidas. Passou em D3D12 e Vulkan; a janela permaneceu oculta e sem foco. Os intervalos foram simulados entre chamadas a UpdateSync, portanto isso prova a alteracao do modo efetivo no runtime, nao cadencia ou FPS do gameplay. O CI do head 0556f36 passou 8/9: o job Windows encontrou o SDL3 mas nao achou DXC no shell MSYS2, embora o instalador PowerShell tenha concluido. A correcao local passa ARIA_DXC_EXECUTABLE pelo GITHUB_ENV e o caminho convertido via cygpath ao CMake. Conversao e execucao local de DXC pelo MSYS2 foram confirmadas; falta novo CI exato.
-### Graficos prontos para a rodada final — 2026-12-12
+Foi executado um teste local com as funções de validação de entradas e expansão de argumentos extraídas do código da versão 0.95.0-beta.2 do RecompLauncher. O teste usou estruturas mínimas de suporte, aceitou o manifesto e rejeitou um identificador de entrada inválido. A expansão preservou o caminho da ROM com espaços. Uma cópia da candidata rc.3 iniciou com os argumentos do manifesto e criou recompdata/saves/player.sav com 32.768 bytes, saída 0 e PATH limitado ao System32. A interface gráfica do launcher permanece sem validação. A autorização para abrir o aplicativo baixado foi solicitada.
+O smoke test reproduzível foi adicionado em scripts/verify_launcher_candidate.py. Ele usa uma cópia temporária apenas dos arquivos de execução, limita PATH ao System32 e verifica o save de 32 KiB. O teste passou na rc.3. A suíte Python passou 28/28.
+## Cadência medida na rc.3
 
-O commit de codigo 1b7b229 passou CI exato 9/9: host Windows/Linux Debug/Release, link sintetico Linux/Windows, sanitizer e auditorias de repositorio/workflow. Build Release local e CTest de projeto passaram 17/17. O smoke oculto aplicou o shader e confirmou a transicao Adaptive VSync -> Immediate -> VSync em D3D12 e Vulkan usando intervalos controlados; nao mede cadencia ou FPS real do jogo. Ficam para o teste final do proprietario a imagem/efeitos visiveis, cadencia do gameplay e as medidas 1080p/4K. Pelo fluxo do projeto, a proxima implementacao e audio (fatia 5), mantendo mods e launcher para depois.
+A janela apresentou 16.500 frames com replay local e instrumentação SDL_PRESENT_CADENCE. O CSV reteve os últimos 16.384 presents. Os intervalos entre entradas de SDL_RenderPresent deram 59,538 FPS na janela do anel, média 16,796 ms, p50 16,744 ms, p95 17,377 ms e p99 18,577 ms. Houve 10 intervalos acima de 33,4 ms, máximo 102,845 ms. Nos últimos 1.500 presents a taxa foi 59,649 FPS, média 16,765 ms, p95 17,118 ms, p99 17,447 ms, máximo 31,323 ms e zero acima de 33,4 ms. O DWM reportou avanço de uma atualização em 1.496 dos 1.500 intervalos. Medição instrumentada em Windows 1080p/60 Hz, com entrada simulada. A instrumentação consulta DWM por frame e pode afetar a cadência. Não mede scanout físico.
+
+CSV local em .local-build/cadence-rc3-8ec3dca9a5aa48f4a181358c1855aaba/cadence.csv, SHA256 3662848802C7222D40A573641196F0FE3F9B30FC3A589D02568F6FCAFCD2128C. O analisador do GBARecomp confirmou a taxa do anel. A validação de Add a build e Play no aplicativo continua aguardando autorização para executar o software baixado.
+## Release e launcher checkpoint — 2026-12-19
+
+A candidata `release-0.1.0-rc.3` foi adicionada somente à biblioteca local do RecompLauncher. A ROM USA confere com o SHA-1 do projeto. O fluxo **Play** não foi iniciado; a tela do app ainda informa quatro itens para revisão e nenhum save. Não houve listing público, upload nem pacote publicado. O gate legal de distribuição continua bloqueado.
+
+PR #17 segue draft com a fatia F1 e a candidata local; a atualização do README público foi integrada em `master` pelo PR #26, commit `1a6410031e3398c5f57a2c35c08d9e86aa48622c`. A implementação F1 e o registro do launcher local estão no commit `9bbb18f`; a branch permanece sincronizada; áudio, mods e launcher preservam work in progress local não commitado. Seguir a ordem das fatias em `docs/BRANCH_STRATEGY.md`.
+
+## SRAM review follow-up
+
+- Corrected the reversed SRAM IWRAM copies and Thumb seeds in `game.toml`. The local 600-frame boot confirmed the copied bytes and pointers. Windows Release build, 13 selected CTest checks and the private rc.4 package startup passed.
+- Pending: in-game statue save, cold restart and slot reload. The local launcher entry still points to rc.3. See `docs/ECOSYSTEM_RESEARCH.md` for external project comparisons and `release/0.1.0-rc.4/NOTES.md` for the candidate identity.
+
+## Sync and release checkpoint — 2026-12-19
+
+- Public homepage update PR #26 is merged to `master`; no game release is published on GitHub (`gh release list` returned none). Local `release/` has rc.2–rc.4 notes; rc.4 is a private test candidate, not a public package.
+- `development` is synchronized at `4251ad2`; F1 PR #17 is open draft/CLEAN with 9/9 GitHub checks at `ba9bbc1`. A disposable rc.4 launch reached the ROM picker without the SDL2 missing-DLL error, but window automation could not activate it; no F1 screenshot or visual comparison was captured. Physical/gameplay tests are reserved for the final owner pass. See local record `logs/verification/2026-12-19-f1-visual-smoke/verification.md`.
+- Controls PR #23 and graphics PR #25 remain drafts/DIRTY against the advanced development base. Preserve the required slice order; do not merge or rebase them before F1 acceptance and current diff/check review.
+- Implementation order in `docs/CDOS_PARITY.md` is 1,3,2,5,4,6; integration order in `docs/BRANCHES.md` is #17, #25, #23 after owner acceptance. Reconcile with the owner's latest instruction before changing a branch base.
+- Local audio/mods/launcher worktrees contain uncommitted changes. Preserve them and inspect before any sync or cleanup. The branch/worktree inventory is recorded in `HANDOFF.md`.
+- Legal gate remains Blocked; no public executable release until legal, distribution and remaining runtime gates are closed. `docs/RECOMPLAUNCHER.md` now identifies local rc.4 as the private candidate and records that the installed app still points to rc.3. Do not publish to RecompLauncher per owner instruction.
+- Usage reached 88% of the 300-minute window; the owner then requested saving progress and finishing later. The disposable copy is configured with the USA ROM and a separate save directory, but relaunch still opens the ROM picker. The owner stopped Computer Use with Escape; a follow-up process inventory found no running `aria_recomp.exe`. No ROM boot or F1 capture occurred. The goal is paused; resume steps are in `HANDOFF.md` and the ignored verification record.
+
+## Branch and documentation checkpoint — 2026-12-19
+
+- Owner resumed sync/configuration work and explicitly said not to open the game in this stage.
+- Live local/remote baselines match: `master` `1a64100`, `development` `4251ad2`, F1 `ba9bbc1`, controls `239ce3c`, SDL_GPU `fcaf45a`. PR #17 is draft/CLEAN with nine green checks at its current head; #23 and #25 are draft/DIRTY because they target the older `1cf96c3` base. Keep the prescribed slice order; no rebase or merge was performed.
+- PR #26 already completed the public homepage update. The README on `master` matches `origin/master` and points the Roadmap link to `development/ROADMAP.md`.
+- Local-only audio, mods, and launcher worktrees remain intact. Cleared only their misleading `origin/development` tracking metadata; no WIP was committed or pushed. Five remote refs remain above the policy budget; ref deletion is owner-controlled.
+- The documentation update was pushed to the existing F1 PR as `13d67ca`; its nine refreshed GitHub checks were queued/in progress immediately after push. Check live CI before considering integration. See HANDOFF for exact scope.
+- No game window was opened, no GitHub release was created, and RecompLauncher was not touched. Legal clearance and runtime/device release gates still block public distribution.
+
+## PR synchronization checkpoint — 2026-12-19
+
+- PR #17's synchronized head `7ee4db9` passed all nine GitHub checks and remains CLEAN/draft. Its description now separates current CI from older local full-CTest evidence and lists visual/owner checks as pending.
+- PR #23 and #25 descriptions now identify their source base (`1cf96c3`), current target (`4251ad2`), matching local/remote topic heads and DIRTY integration state. No rebase was performed.
+- No public release exists. Current docs-only update will move the F1 PR head; verify the refreshed CI before integration. The game remains unopened in this stage.
+
+## Branch governance adoption
+
+- [x] Prepare repository-specific policy and recovery inventory.
+- [ ] Review CI, current rulesets and owner-approved cleanup; preserve runtime slice sequence.
+
+
+- [x] Vendor the read-only CHAD governance validator and seven contract tests.
+- [ ] Verify exact new-head CI and independent review.
+
+## Branch consolidation priority — 2026-12-14
+
+- [x] Audit all current refs and record five exact squash tree matches in docs/BRANCHES.md.
+- [ ] Complete PR #24 review and CI; owner backs up and cleans merged refs.
+- [ ] Complete existing runtime acceptance and sequentially merge #17, #25, #23, rerunning CI on each current base; no new slices while above four total refs.
+
+## Integration checkpoint
+
+Governance PR #24 merged at `4251ad2`. F1 includes the updated development base. After explicitly building the excluded test targets, Windows CTest passed 44/44, focused Python checks passed and the repository audit found no violations. PR #17 remains draft pending owner checks.
+
+## Integration checkpoint — 2026-12-21
+
+- PR #17 merged into `development` at `e456f6f` after exact-head GitHub CI (9/9), a full local Release build, CTest and Python checks. No game window was launched.
+- PR #25 has been synchronized locally with `origin/development` at `e456f6f`. Merge conflicts were resolved by retaining the F1/save coverage and SDL_GPU work together. The local build compiled `aria_recomp.exe` with DXIL/SPIR-V shaders. The project build script's CTest selection passed 13/13; the focused integration selection passed 8/8, including native menu, save interop, settings rows, GPU settings, viewport, sync policy, shader bytes and graphics.
+- The independent review of the staged merge found no P0–P2 issues. A hidden D3D12 runtime smoke did not return within 60 seconds and was stopped; Vulkan runtime smoke was not attempted. Backend startup/presentation remains unverified in this session. Visible visual and 1080p/4K performance checks remain for the owner's final test.
+- Next: commit and push the normal merge update to `feature/cdos-sdlgpu`, check CI for the exact new head, then merge PR #25 with a head-SHA match. After that synchronize PR #23 with the current development, review the exact diff and rerun the checks before merging.

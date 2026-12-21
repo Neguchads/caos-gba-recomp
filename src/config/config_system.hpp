@@ -46,6 +46,8 @@ enum class GlyphStyle {
 };
 
 struct DisplayConfig {
+    bool menuPortuguese = false;
+    bool pauseOnUnfocused = false;
     int menuTheme = 0; // Gothic, Tech, High contrast
     int windowWidth = 960;
     int windowHeight = 640;

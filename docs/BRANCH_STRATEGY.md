@@ -46,3 +46,12 @@ Dry-run is default. Apply checks exact merged PR ancestry, no open PR, and an ex
 ## Development workflow
 
 See [specification, verification and directory ownership](DEVELOPMENT_WORKFLOW.md).
+
+
+## Portfolio adoption
+
+See [Chad Branch Governance v1.0](BRANCHES.md). Existing slice routing, naming and public-scope rules remain authoritative; the topic budget is advisory and agents may not run cleanup in apply mode.
+
+## CAOS branch budget
+
+Three total refs preferred, four maximum in normal operation. Follow the ordered closure plan in [BRANCHES.md](BRANCHES.md#closure-plan--2026-12-14). The audit reports exact squash tree equivalence separately; apply mode remains ancestry-only and owner-only. No new topics while over budget.

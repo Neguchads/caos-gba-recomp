@@ -10,9 +10,17 @@ Reference: Dawn of Sorrow main at 0162a160caaca1f5082f5b5409c056822339df35, docs
 - Game-owned setting groups: HD Graphics, Gameplay & QoL, Assist & Cheats; stable keys retained. Engine built-in sections remain authoritative. Experimental features remain experimental.
 - Public-facing SVG cards (light/dark) and responsive local HTML portal generated from quality/features.json. No screenshot fabricated.
 
+## CDOS F1 visual parity target
+
+The Home layout is being ported from the local CDOS native-menu reference in `assets/screenshots/imgui-menu-f1.png` in the sibling CDOS project. At 1920×1080, target a centered 1120×760 window with a compact crimson header, 220 px left rail, one navy bordered scroll panel, cyan section headings separated by rules, crimson selection/actions, rounded dark controls, a vertical scroll bar and a distinct footer. Home sections must not add nested bordered cards. This is a visual target; it does not authorize DS-only content or reuse of game assets.
+
+Preserve Aria/GBA functions within the same hierarchy: eight tabs; live EN/PT-BR; ten state slots (1–5 shown first, 6–10 expandable); 32 KiB SRAM import/export with pre-write backup; F12 capture; pause/mute on focus loss; bounded EWRAM editor; quick cheat profiles. The first viewport keeps session/language, five slot rows and backup/capture in the reference order; import/export tools follow below. See the [dated spec](superpowers/specs/2026-12-09-cdos-f1-menu-port.md) and [slice roadmap](CDOS_PARITY.md).
+
+Keep the host UI in the existing SDL2/ImGui runtime for slice 1. Generate narrow adapters from pinned sources in `.local-build`; do not edit `third_party/` or generated ROM code. The original image shows only the Home tab, so secondary-tab parity requires review against the described shared component style rather than a pixel comparison to this single capture.
+
 ## Follow-up acceptance
 
-Test 480×320, 640×480, 960×640 and fullscreen; keyboard, mouse, controller Guide/navigation and focus, F1 hold/repeat, save/load shortcuts, no guest input while open, setting reload and save compatibility. Verify card readability, focus and appearance visually; the renderer applies the tokens before its own style stack. Native Home cards, independent language selector, expanded remapping, additional platform adapters, audio replacement and mod manager are future work. Do not claim DS-only dual-screen layouts, Direct3D 12 or Vulkan for this SDL2 GBA runtime.
+Test 480×320, 640×480, 960×640 and fullscreen; keyboard, mouse, controller Guide/navigation and focus, F1 hold/repeat, save/load shortcuts, no guest input while open, setting reload and save compatibility. Verify card readability, focus and appearance visually; the renderer applies the tokens before its own style stack. Expanded remapping, additional platform adapters, audio replacement and mod manager remain separate slices. Do not claim DS-only dual-screen layouts, Direct3D 12 or Vulkan for this SDL2 GBA runtime.
 
 ## Portal maintenance
 

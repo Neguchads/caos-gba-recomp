@@ -27,8 +27,8 @@ jobs:
       - name: Build desktop target against synthetic AOT
         run: |
           cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON
-          cmake --build build-runtime --target aria_recomp test_graphics_suite test_native_menu mod_audio_tests audio_drc_tests --parallel 2
-          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest)$" --output-on-failure
+          cmake --build build-runtime --target aria_recomp test_graphics_suite test_native_menu test_save_interop mod_audio_tests audio_drc_tests --parallel 2
+          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest|SaveInteropTest)$" --output-on-failure
           ctest --test-dir build-runtime/third_party/gbarecomp -R "^(mod_audio_tests|audio_drc_tests)$" --output-on-failure --no-tests=error
       - name: Verify explicit missing ROM fails without prompt
         run: |
@@ -70,8 +70,8 @@ jobs:
       - name: Build desktop target and test linked graphics
         run: |
           cmake -S . -B build-runtime -DARIA_REQUIRE_GAME=ON
-          cmake --build build-runtime --target aria_recomp test_graphics_suite test_native_menu mod_audio_tests audio_drc_tests --parallel 2
-          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest)$" --output-on-failure
+          cmake --build build-runtime --target aria_recomp test_graphics_suite test_native_menu test_save_interop mod_audio_tests audio_drc_tests --parallel 2
+          ctest --test-dir build-runtime -R "^(GraphicsSuiteTest|NativeMenuTest|SaveInteropTest)$" --output-on-failure
           ctest --test-dir build-runtime/third_party/gbarecomp -R "^(mod_audio_tests|audio_drc_tests)$" --output-on-failure --no-tests=error
       - name: Verify explicit missing ROM fails without prompt
         run: |

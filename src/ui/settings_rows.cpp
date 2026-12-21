@@ -1,7 +1,14 @@
+#include "core/save_interop.hpp"
 #include "ui/settings_rows.hpp"
+#include "ui/aria_i18n.hpp"
+#include "ui/focus_settings.hpp"
+#include "ui/ram_editor.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
+#include <cstdio>
+#include <filesystem>
 #include <iostream>
 
 #include "config/config_system.hpp"
@@ -19,12 +26,19 @@ std::string& ConfigSavePath() {
     return path;
 }
 
+std::string& SaveTransferPath() {
+    static std::string path = "aria.sav";
+    return path;
+}
+
 // Pushes the live config into the systems that read it once per frame.
 // ui_set's write-through has to reach these directly: gbarecomp never wires
 // recomp-ui's own `save` callback (runtime.cpp only sets get/set/action/
 // is_enabled and the text pair), so nothing else re-synchronizes them.
 void PushConfigToSystems() {
     auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    focusSettings = {cfg.display.pauseOnUnfocused, cfg.audio.muteOnUnfocused};
+    if (!cfg.cheats.enableCheats) ramEditor.OnFrame({}, false);
     aria::gameplay::CheatSystem::Get().SetConfig(cfg.cheats);
     aria::gameplay::QolSystem::Get().SetConfig(cfg.gameplay);
 }
@@ -44,6 +58,8 @@ constexpr const char* kKeyCheatsInfiniteMp = "cheats.infinite_mp";
 constexpr const char* kKeyCheatsLevelUpOne    = "cheats.level_up_one";
 constexpr const char* kKeyCheatsTargetLevel   = "cheats.target_level";
 constexpr const char* kKeyCheatsSetLevel      = "cheats.set_level";
+constexpr const char* kKeySettingsDefaults    = "aria.settings.defaults";
+constexpr const char* kKeySaveBackup          = "aria.sram.backup";
 
 // One-shot grants. These are action rows, not toggles: activating one queues
 // a single edit of the save block, applied on the next game frame.
@@ -83,8 +99,49 @@ const char* const kDisplayFilterChoices[] = {
     "CRT Aperture Grille",
 };
 
-const char* const kMenuThemes[] = {"Gothic", "Tech / Cyan", "High contrast"};
+const char* const kMenuThemes[] = {
+    "CDOS / Blue & Crimson", "Tech / Cyan", "High contrast"};
+const char* const kLanguages[] = {"English", "Português (Brasil)"};
 const RecompRuntimeUiItem kItems[] = {
+    {"cheats.profile_normal", "Assist & Cheats", "Normal gameplay",
+     "Turn the cheat master switch off.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {"cheats.profile_training", "Assist & Cheats", "Training profile",
+     "Enable infinite HP and MP. This replaces the current cheat settings.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {"cheats.ram_address", "Assist & Cheats", "EWRAM address",
+     "Enter a hex address from 02000000 to 0203FFFF.",
+     RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
+    {"cheats.ram_byte", "Assist & Cheats", "EWRAM byte",
+     "View the current byte or stage a hex value from 00 to FF.",
+     RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
+    {"cheats.ram_write", "Assist & Cheats", "Write EWRAM byte",
+     "Write the staged byte on the next gameplay frame.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {"display.pause_unfocused", "Display", "Pause when unfocused",
+     "Pause gameplay while another window has focus.",
+     RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+    {"audio.mute_unfocused", "Audio", "Mute when unfocused",
+     "Silence game audio while another window has focus.",
+     RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+    {aria::core::kSaveTransferPath, "System", "SRAM file path",
+     "Enter a local .sav path. Import requires exactly 32 KiB; export needs a new file.",
+     RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
+    {kKeySaveBackup, "System", "Backup SRAM",
+     "Create a timestamped backup and SHA-256 manifest for the live and disk saves.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {aria::core::kSaveImport, "System", "Import SRAM",
+     "Back up the active save and replace the live 32 KiB SRAM contents.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {aria::core::kSaveExport, "System", "Export SRAM",
+     "Write current SRAM to the new .sav path.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {kKeySettingsDefaults, "System", "Restore defaults",
+     "Restore AriaRecomp menu and gameplay settings to their defaults.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {kMenuLanguageKey, "Display", "Menu language",
+     "Choose the language for F1 settings.",
+     RECOMP_RUNTIME_UI_CHOICE, 0, 1, 1, kLanguages, 2, nullptr},
     {"display.menu_theme", "Display", "Menu theme",
      "Live appearance of F1 settings; saved per profile.",
      RECOMP_RUNTIME_UI_CHOICE, 0, 2, 1, kMenuThemes, 3, nullptr},
@@ -247,7 +304,10 @@ const RecompRuntimeUiItem kItems[] = {
 
 } // namespace
 
-void SetConfigSavePath(std::string path) { ConfigSavePath() = std::move(path); }
+void SetConfigSavePath(std::string path) {
+    ConfigSavePath() = std::move(path);
+    PushConfigToSystems();
+}
 
 const void* AriaSettingsItems() { return kItems; }
 std::size_t AriaSettingsItemCount() { return sizeof(kItems) / sizeof(kItems[0]); }
@@ -255,6 +315,18 @@ std::size_t AriaSettingsItemCount() { return sizeof(kItems) / sizeof(kItems[0]);
 int AriaUiGet(const char* key, int* valueOut) {
     if (!key || !valueOut) return 0;
     const auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, "display.pause_unfocused") == 0) {
+        *valueOut = cfg.display.pauseOnUnfocused;
+        return 1;
+    }
+    if (std::strcmp(key, "audio.mute_unfocused") == 0) {
+        *valueOut = cfg.audio.muteOnUnfocused;
+        return 1;
+    }
+    if (std::strcmp(key, kMenuLanguageKey) == 0) {
+        *valueOut = cfg.display.menuPortuguese;
+        return 1;
+    }
     if (std::strcmp(key, "display.menu_theme") == 0) {
         *valueOut = cfg.display.menuTheme;
         return 1;
@@ -357,6 +429,23 @@ int AriaUiGet(const char* key, int* valueOut) {
 int AriaUiSet(const char* key, int value) {
     if (!key) return 0;
     auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, "display.pause_unfocused") == 0) {
+        cfg.display.pauseOnUnfocused = value != 0;
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, "audio.mute_unfocused") == 0) {
+        cfg.audio.muteOnUnfocused = value != 0;
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, kMenuLanguageKey) == 0) {
+        const bool previous = cfg.display.menuPortuguese;
+        cfg.display.menuPortuguese = value != 0;
+        if (aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath())) return 1;
+        cfg.display.menuPortuguese = previous;
+        return 0;
+    }
     if (std::strcmp(key, "display.menu_theme") == 0) {
         cfg.display.menuTheme = std::clamp(value, 0, 2);
         SaveConfig();
@@ -429,6 +518,25 @@ int AriaUiSet(const char* key, int value) {
 // (AriaEwramFrameWrite) applies it at a frame boundary.
 int AriaUiAction(const char* key) {
     if (!key) return 0;
+    if (std::strcmp(key, kKeySettingsDefaults) == 0) {
+        aria::config::ConfigSystem::Get().ResetToDefaults();
+        SaveConfig();
+        return 1;
+    }
+    auto& cheats = aria::config::ConfigSystem::Get().GetConfig().cheats;
+    if (std::strcmp(key, "cheats.profile_normal") == 0) {
+        cheats.enableCheats = false;
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, "cheats.profile_training") == 0) {
+        cheats = {};
+        cheats.enableCheats = cheats.infiniteHP = cheats.infiniteMP = true;
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, "cheats.ram_write") == 0)
+        return cheats.enableCheats && ramEditor.QueueWrite();
     using aria::gameplay::GrantKind;
     struct Entry { const char* key; GrantKind kind; };
     static const Entry kGrants[] = {
@@ -465,6 +573,46 @@ int AriaUiAction(const char* key) {
     return 0;
 }
 
+int AriaUiGetText(const char* key, char* output, std::size_t size) {
+    if (!key || !output || !size) return 0;
+    if (std::strcmp(key, aria::core::kSaveTransferPath) == 0) {
+        const auto& path = SaveTransferPath();
+        return std::snprintf(output, size, "%s", path.c_str()) >= 0 &&
+               path.size() < size;
+    }
+    if (std::strcmp(key, "cheats.ram_address") == 0) {
+        return std::snprintf(output, size, "%08X", unsigned(ramEditor.Address())) == 8 && size > 8;
+    }
+    const auto byte = ramEditor.Value();
+    if (std::strcmp(key, "cheats.ram_byte") == 0 && byte) {
+        return std::snprintf(output, size, "%02X", unsigned(*byte)) == 2 && size > 2;
+    }
+    return 0;
+}
+
+int AriaUiSetText(const char* key, const char* input) {
+    if (!key || !input) return 0;
+    if (std::strcmp(key, aria::core::kSaveTransferPath) == 0) {
+        std::string candidate(input);
+        const auto first = candidate.find_first_not_of(" \t\r\n");
+        const auto last = candidate.find_last_not_of(" \t\r\n");
+        if (first == std::string::npos) return 0;
+        candidate = candidate.substr(first, last - first + 1);
+        if (candidate.size() >= 120) return 0;
+        auto extension = std::filesystem::path(candidate).extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (extension != ".sav") return 0;
+        SaveTransferPath() = std::move(candidate);
+        return 1;
+    }
+    if (!aria::config::ConfigSystem::Get().GetConfig().cheats.enableCheats)
+        return 0;
+    if (std::strcmp(key, "cheats.ram_address") == 0) return ramEditor.SetAddress(input);
+    if (std::strcmp(key, "cheats.ram_byte") == 0) return ramEditor.SetValue(input);
+    return 0;
+}
+
 int AriaUiEnabled(const char* key) {
     if (!key) return 1;
     // Only the keys this catalog owns are ever gated; every other key
@@ -488,7 +636,14 @@ int AriaUiEnabled(const char* key) {
     // without something behind it.
     const bool cheatsOn =
         aria::config::ConfigSystem::Get().GetConfig().cheats.enableCheats;
+    if (std::strcmp(key, "cheats.profile_normal") == 0 ||
+        std::strcmp(key, "cheats.profile_training") == 0) return 1;
+    if (std::strcmp(key, "cheats.ram_write") == 0)
+        return cheatsOn && ramEditor.CanWrite();
+    if (std::strcmp(key, "cheats.ram_byte") == 0)
+        return cheatsOn && ramEditor.Value().has_value();
     static const char* const kGatedKeys[] = {
+        "cheats.ram_address",
         kKeyCheatsInfiniteHp,   kKeyCheatsInfiniteMp,
         kKeyGrantBulletSouls,   kKeyGrantGuardianSouls,
         kKeyGrantEnchantSouls,  kKeyGrantAbilitySouls,

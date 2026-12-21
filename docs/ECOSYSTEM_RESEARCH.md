@@ -29,3 +29,19 @@ License boundary: GBARecomp is PolyForm Noncommercial at the current pin; root p
 ## Second adoption slice
 
 PR #9 implements the initial CSOTN/CDOS/Nocturne-inspired profile and data-only background path: validated single HDBG asset, namespace keyed by content hash, private save copy, no plugin loading, and safe save-state path/transaction adapters. Full asset layering, music, native mod management and real gameplay acceptance remain open.
+
+## AriaOfSorrow-recomp review
+
+Reviewed the [v0.9.3 release](https://github.com/sergiomanzur/ariaOfSorrow-recomp/releases/tag/v0.9.3) at `ae0ec3e`, its [architecture](https://github.com/sergiomanzur/ariaOfSorrow-recomp/blob/v0.9.3/ARCHITECTURE.md), [investigation](https://github.com/sergiomanzur/ariaOfSorrow-recomp/blob/v0.9.3/docs/ISSUE_1_INVESTIGATION_AND_FIXES.md) and [patch inventory](https://github.com/sergiomanzur/ariaOfSorrow-recomp/blob/v0.9.3/patches/README.md). The release offers Windows, Linux and Android packages and checksums. Its verification claims describe that project and do not certify ours.
+
+| Area | Local comparison and action |
+|---|---|
+| SRAM | The local `game.toml` had read and verify IWRAM copies reversed. The pinned cvaos `src/agb_sram.c` and local ROM disassembly confirm the correct mapping. Correct the copies and function seeds, and guard them with `tests/test_sram_mapping.py`. Verify saving at a statue and reloading after a cold boot. |
+| SRAM detection | The external runtime patch adds `SRAM_F_V` header detection. The local cvaos contains that signature, but the pinned runtime must be checked separately. Exercise a launch with and without `game.toml` before changing detection. |
+| PPU | Compare the external normal OBJ `BLDCNT` fix with the pinned `gba_ppu.cpp` in both 240px and wide paths. Add synthetic pixel tests and capture dialogue, fades and pause transitions before adopting a fix. |
+| Audio | Compare full queue draining, DAC starvation, crossfades and controller handle lifetime against `runtime.cpp`, `gba_audio.cpp` and `host_window.cpp`. Measure underruns and listen on a real device. Current host probes do not prove audible fidelity. |
+| Input and settings | The external [binding request](https://github.com/sergiomanzur/ariaOfSorrow-recomp/issues/3) and [volume report](https://github.com/sergiomanzur/ariaOfSorrow-recomp/issues/4) motivate physical remapping and restart persistence tests. Our config already stores volume fields; the launcher and profile paths still need an end-to-end check. |
+| Packaging | Their release includes platform-specific archives and SHA256 sums. Use the checksum and clean-install approach for our local packages. Android picker and touch changes require Android runtime validation and remain outside the current desktop acceptance. |
+| Optional features | The external minimap, HD fonts, soundtrack, mods and randomizer offer design references. Compare with existing local implementations before adding work. Verify progression, SFX preservation and asset provenance independently. |
+
+The external [README](https://github.com/sergiomanzur/ariaOfSorrow-recomp/blob/v0.9.3/README.md) identifies PolyForm Noncommercial for GBARecomp and MIT for the referenced UI and cvaos submodules. GitHub reports no root license. Do not copy the project's own patches, source, artwork or music without permission. Reimplement verified fixes from our pinned sources and preserve notices for any separately licensed dependency. Never distribute ROMs or generated game code.

@@ -4,6 +4,10 @@ Welcome to **AriaRecomp**, the native modernized PC recompilation of **Castlevan
 
 Every agent working on this codebase must adhere strictly to the rules and conventions defined in this document.
 
+For work on the six CDOS F1 parity slices, also follow the project skill in
+`.agents/skills/cdos-f1-parity/SKILL.md` and the acceptance contract in
+`docs/CDOS_PARITY.md`.
+
 ---
 
 ## 1. Prime Directives

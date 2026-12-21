@@ -31,7 +31,7 @@ Independent, unofficial native PC recompilation of **Castlevania: Aria of Sorrow
 
 ## How to play
 
-Use your own legal 8 MiB USA v1.0 GBA dump (SHA-1 `abd71fe01ebb201bcc133074db1dd8c5253776c7`). Install Git, Python 3.11+, CMake 3.20+, Ninja, GCC/MinGW64 and SDL2 development libraries.
+Use your own legal 8 MiB USA v1.0 GBA dump (SHA-1 `abd71fe01ebb201bcc133074db1dd8c5253776c7`). Install Git, Python 3.11+, CMake 3.20+, Ninja, GCC/MinGW64 and SDL2 development libraries. The optional SDL3 GPU graphics path also needs SDL3 3.4+ development headers, DXC 1.8+ for DXIL/SPIR-V shader builds, and the SDL2-compat runtime with its matching SDL3 runtime DLLs.
 
 ```sh
 git clone --recurse-submodules -b development https://github.com/Neguchads/caos-gba-recomp.git
@@ -40,6 +40,8 @@ python scripts/build_local.py --generator Ninja --rom "/path/to/game.gba" --laun
 ```
 
 The generated game code remains local. Add `--save-path /private/game.sav` to isolate battery saves. See [technical build guide](docs/BUILD.md) and [acceptance scenarios](docs/LOCAL_SCENARIOS.md).
+
+To require the optional GPU path during CMake configuration, set `ARIA_REQUIRE_SDL3_GPU=ON`; configuration then fails if SDL3 headers or DXC are missing. A build that omits those dependencies keeps the legacy renderer and disables the SDL3 GPU rows.
 
 ## Native settings menu
 

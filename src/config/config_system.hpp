@@ -4,6 +4,7 @@
 #include <vector>
 #include <cstdint>
 #include <unordered_map>
+#include "../graphics/gpu_video_config.hpp"
 
 namespace aria::config {
 
@@ -189,6 +190,7 @@ struct PathsConfig {
 struct AriaConfig {
     PathsConfig paths;
     DisplayConfig display;
+    aria::graphics::GpuVideoConfig gpuVideo;
     GraphicsConfig graphics;
     AudioConfig audio;
     ControlsConfig controls;

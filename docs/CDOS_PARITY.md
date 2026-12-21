@@ -27,9 +27,9 @@ Implementation and review order: 1, 3, 2, 5, 4, 6. Finish the implementation and
 
 | Slice | Branch | Pull request | State |
 |---|---|---|---|
-| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | **At sync start, head `ba9bbc1` had 9/9 checks passing.** Home uses the CDOS single-panel hierarchy, live focus controls and per-row state availability; the runtime consumes focus pause in its responsive pause loop. The prior Windows MinGW build and CTest 44/44 were recorded at `2ab0e4d`; those local checks were not rerun at this documentation checkpoint. Documentation commit `13d67ca` updated the PR and triggered fresh checks; wait for them before integration. Runtime screenshot activation failed, so rendered fidelity is not verified. Physical controller, focus transition/audio, and gameplay/save checks remain owner-run at the end of all six slices. PR #17 remains open/draft. |
-| 2 | `feature/cdos-sdlgpu` | [#25](https://github.com/Neguchads/caos-gba-recomp/pull/25) | Existing open draft PR at `fcaf45a`, currently DIRTY against `development`; implementation queued after slice 3. Do not rebase before its integration gate. |
-| 3 | `feature/cdos-controls` | [#23](https://github.com/Neguchads/caos-gba-recomp/pull/23) | Existing open draft PR at `239ce3c`, currently DIRTY against `development`; preserve its worktree and audit after slice 1 before base synchronization. |
+| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | Merged into `development` at `e456f6f` after exact-head CI (9/9) and a local Release build. Menu appearance, physical controls, focus transition/audio and gameplay/save checks remain owner-run at the end. |
+| 2 | `feature/cdos-sdlgpu` | [#25](https://github.com/Neguchads/caos-gba-recomp/pull/25) | Locally synchronized with `development` at `e456f6f`; conflicts were resolved while preserving F1, saves, GPU and both test sets. Local build/tests pass; remote CI for the synchronized head and merge are pending. The hidden D3D12 smoke did not finish within 60 seconds and was stopped; Vulkan runtime smoke was not attempted. Visible output and 1080p/4K performance remain owner-run. |
+| 3 | `feature/cdos-controls` | [#23](https://github.com/Neguchads/caos-gba-recomp/pull/23) | Open draft at `239ce3c`, still requires synchronization after the graphics merge. Preserve its worktree and rerun checks on its updated head. |
 | 4 | `feature/cdos-mods` | No PR | Local uncommitted work exists in the dedicated worktree; queued after slice 5. Preserve until its turn. |
 | 5 | `feature/cdos-audio` | No PR | Local uncommitted work exists in the dedicated worktree; queued after slice 2. Preserve until its turn. |
 | 6 | `feature/cdos-launcher` | No PR | Dedicated branch has local-only work and one local commit ahead of its recorded base; queued last. Its upstream tracking is misleading; preserve work and do not publish until a branch slot is available. |
@@ -39,3 +39,7 @@ Open each slice from the current development baseline and keep its implementatio
 ## SRAM regression follow-up
 
 PR #17 corrects the read and verify IWRAM mappings discovered during the external project review. The Windows Release build, mapping regression and 600-frame live IWRAM check passed. The owner still needs to save at a statue, restart and load the slot using the new private candidate.
+
+## Synchronization checkpoint — 2026-12-21
+
+PR #17 is merged. PR #25 is the active integration slice and has a local merge of the new development base; do not merge until the pushed head's required GitHub checks pass. Owner visual, physical input, gameplay and performance checks remain deferred until the complete feature set is assembled.

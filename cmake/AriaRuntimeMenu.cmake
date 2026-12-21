@@ -172,9 +172,60 @@ bool runtime_ui_event(RecompRuntimeUi* ui, const SDL_Event& e) {
         ImGui::GetIO().WantTextInput &&
         (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP)) return true;
     // A focused text field owns the keyboard.]=])
-    replace_once(source [=[    SDL_Renderer* renderer = nullptr;]=]
-        [=[    SDL_Renderer* renderer = nullptr;
-    std::atomic<bool> focus_muted{false};]=])
+    replace_once(source [=[#include <SDL.h>]=] [=[#include <SDL.h>
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+#include "graphics/sdl_gpu_host.hpp"
+#endif]=])
+    replace_once(source [=[    SDL_Renderer* renderer = nullptr;]=] [=[    SDL_Renderer* renderer = nullptr;
+    std::atomic<bool> focus_muted{false};
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+    aria::graphics::Sdl3GpuPresenter gpu;
+    bool gpu_active = false;
+#endif]=])
+    replace_once(source [=[    b->renderer = SDL_CreateRenderer(b->window, -1, renderer_flags);]=] [=[
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+    const auto& video = aria::config::ConfigSystem::Get().GetConfig().gpuVideo;
+    using aria::graphics::GpuBackend;
+    if (video.backend != GpuBackend::Legacy) {
+        b->renderer = aria::graphics::CreateGpuRenderer(b->window, renderer_flags, b->gpu, video.backend);
+        b->gpu_active = b->renderer != nullptr;
+        if (!b->gpu_active && video.backend != GpuBackend::Auto) {
+            std::fprintf(stderr, "host_window: requested SDL_GPU backend could not start.\n");
+            SDL_DestroyWindow(b->window);
+            delete b;
+            return false;
+        }
+    }
+#endif
+    if (!b->renderer) b->renderer = SDL_CreateRenderer(b->window, -1, renderer_flags);]=])
+    replace_once(source [=[    if (b->renderer)  SDL_DestroyRenderer(b->renderer);]=] [=[
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+    b->gpu.Detach();
+#endif
+    if (b->renderer)  SDL_DestroyRenderer(b->renderer);]=])
+    string(REPLACE [=[        SDL_DestroyRenderer(b->renderer);]=] [=[
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+        b->gpu.Detach();
+#endif
+        SDL_DestroyRenderer(b->renderer);]=] source "${source}")
+    replace_once(source [=[    SDL_UpdateTexture(b->texture, nullptr, rgb888, b->base_w * 3);
+    SDL_SetRenderDrawColor(b->renderer, 7, 11, 20, 255);
+    SDL_RenderClear(b->renderer);]=] [=[    SDL_UpdateTexture(b->texture, nullptr, rgb888, b->base_w * 3);
+    SDL_SetRenderDrawColor(b->renderer, 7, 11, 20, 255);
+    SDL_RenderClear(b->renderer);
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+    if (b->gpu_active) {
+        const auto& video = aria::config::ConfigSystem::Get().GetConfig().gpuVideo;
+        aria::graphics::PresentGpuScene(b->renderer, b->texture, b->gpu, video, b->base_w, b->base_h);
+    } else
+#endif
+    {]=])
+    replace_once(source [=[    render_touch_controls(b);
+#if defined(GBARECOMP_RUNTIME_UI)
+    runtime_imgui_render(b);]=] [=[    }
+    render_touch_controls(b);
+#if defined(GBARECOMP_RUNTIME_UI)
+    runtime_imgui_render(b);]=])
     replace_once(source [=[    // MC-WS-002: time the present itself]=]
         [=[    if (aria::ui::ConsumeScreenshotRequest())
         aria::ui::CaptureScreenshot(b->renderer);

@@ -263,3 +263,10 @@ PR #17 segue draft com a fatia F1 e a candidata local; a atualização do README
 ## Integration checkpoint
 
 Governance PR #24 merged at `4251ad2`. F1 includes the updated development base. After explicitly building the excluded test targets, Windows CTest passed 44/44, focused Python checks passed and the repository audit found no violations. PR #17 remains draft pending owner checks.
+
+## Integration checkpoint — 2026-12-21
+
+- PR #17 merged into `development` at `e456f6f` after exact-head GitHub CI (9/9), a full local Release build, CTest and Python checks. No game window was launched.
+- PR #25 has been synchronized locally with `origin/development` at `e456f6f`. Merge conflicts were resolved by retaining the F1/save coverage and SDL_GPU work together. The local build compiled `aria_recomp.exe` with DXIL/SPIR-V shaders. The project build script's CTest selection passed 13/13; the focused integration selection passed 8/8, including native menu, save interop, settings rows, GPU settings, viewport, sync policy, shader bytes and graphics.
+- The independent review of the staged merge found no P0–P2 issues. A hidden D3D12 runtime smoke did not return within 60 seconds and was stopped; Vulkan runtime smoke was not attempted. Backend startup/presentation remains unverified in this session. Visible visual and 1080p/4K performance checks remain for the owner's final test.
+- Next: commit and push the normal merge update to `feature/cdos-sdlgpu`, check CI for the exact new head, then merge PR #25 with a head-SHA match. After that synchronize PR #23 with the current development, review the exact diff and rerun the checks before merging.

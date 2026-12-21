@@ -18,6 +18,8 @@ endif()
 
 # ROM-free host tests are intentionally independent of external submodules.
 option(ARIA_HOST_TESTS_ONLY "Build only ROM-free host tests" OFF)
+option(ARIA_REQUIRE_SDL3_GPU "Fail configuration unless SDL3 GPU presentation and shaders are enabled" OFF)
+option(ARIA_BUILD_GPU_BENCHMARKS "Build local SDL_GPU resolution benchmarks" OFF)
 if(NOT ARIA_HOST_TESTS_ONLY)
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/gbarecomp/CMakeLists.txt")
         message(FATAL_ERROR "Initialize submodules with git submodule update --init --recursive, or use -DARIA_HOST_TESTS_ONLY=ON.")
@@ -99,6 +101,107 @@ add_executable(aria_recomp
     src/graphics/hd_background_system.cpp
 )
 
+# SDL2-compat owns input, the window and the renderer handle. Resolve the
+# SDL3 GPU API from its loaded library to avoid overlapping SDL2/SDL3 symbols.
+find_package(SDL3 3.4 CONFIG QUIET COMPONENTS Headers)
+if(TARGET SDL3::Headers)
+    find_program(ARIA_DXC_EXECUTABLE NAMES dxc dxc.exe)
+    set(ARIA_DXC_VERSION "")
+    if(ARIA_DXC_EXECUTABLE)
+        execute_process(
+            COMMAND "${ARIA_DXC_EXECUTABLE}" --version
+            RESULT_VARIABLE ARIA_DXC_VERSION_RESULT
+            OUTPUT_VARIABLE ARIA_DXC_VERSION_STDOUT
+            ERROR_VARIABLE ARIA_DXC_VERSION_STDERR
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_STRIP_TRAILING_WHITESPACE
+        )
+        string(CONCAT ARIA_DXC_VERSION_OUTPUT
+            "${ARIA_DXC_VERSION_STDOUT}\n${ARIA_DXC_VERSION_STDERR}")
+        if(ARIA_DXC_VERSION_RESULT EQUAL 0)
+            string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+"
+                ARIA_DXC_VERSION "${ARIA_DXC_VERSION_OUTPUT}")
+        endif()
+    endif()
+
+    if(NOT ARIA_DXC_EXECUTABLE OR "${ARIA_DXC_VERSION}" STREQUAL "" OR
+       ARIA_DXC_VERSION VERSION_LESS "1.8.0")
+        if(ARIA_REQUIRE_SDL3_GPU OR ARIA_BUILD_GPU_BENCHMARKS)
+            message(FATAL_ERROR "SDL3 GPU presentation requires DXC 1.8+ with SPIR-V output. Set ARIA_DXC_EXECUTABLE to a compatible dxc.exe. Detected: ${ARIA_DXC_VERSION_OUTPUT}")
+        else()
+            message(STATUS "DXC 1.8+ with SPIR-V output was not found; SDL_GPU shaders and options are disabled.")
+        endif()
+    else()
+    set(ARIA_GPU_SHADER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/shaders/video.hlsl")
+    set(ARIA_GPU_SHADER_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    set(ARIA_GPU_SHADER_DXIL "${ARIA_GPU_SHADER_GENERATED_DIR}/aria_video.dxil")
+    set(ARIA_GPU_SHADER_SPIRV "${ARIA_GPU_SHADER_GENERATED_DIR}/aria_video.spv")
+    set(ARIA_GPU_SHADER_HEADER "${ARIA_GPU_SHADER_GENERATED_DIR}/aria_gpu_shader_bytes.hpp")
+    add_custom_command(
+        OUTPUT "${ARIA_GPU_SHADER_HEADER}"
+        BYPRODUCTS "${ARIA_GPU_SHADER_DXIL}" "${ARIA_GPU_SHADER_SPIRV}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${ARIA_GPU_SHADER_GENERATED_DIR}"
+        COMMAND "${ARIA_DXC_EXECUTABLE}" -E main -T ps_6_0 -Fo "${ARIA_GPU_SHADER_DXIL}" "${ARIA_GPU_SHADER_SOURCE}"
+        COMMAND "${ARIA_DXC_EXECUTABLE}" -spirv "-fspv-target-env=vulkan1.0" "-D__spirv__=1"
+                -E main -T ps_6_0 -Fo "${ARIA_GPU_SHADER_SPIRV}" "${ARIA_GPU_SHADER_SOURCE}"
+        COMMAND "${CMAKE_COMMAND}"
+                "-DDXIL_FILE=${ARIA_GPU_SHADER_DXIL}"
+                "-DSPIRV_FILE=${ARIA_GPU_SHADER_SPIRV}"
+                "-DOUTPUT_FILE=${ARIA_GPU_SHADER_HEADER}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedGpuShaders.cmake"
+        DEPENDS "${ARIA_GPU_SHADER_SOURCE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedGpuShaders.cmake"
+                "${ARIA_DXC_EXECUTABLE}"
+        COMMENT "Compiling SDL_GPU video shaders for D3D12 and Vulkan"
+        VERBATIM
+    )
+    add_custom_target(aria_gpu_shaders DEPENDS "${ARIA_GPU_SHADER_HEADER}")
+    add_dependencies(aria_recomp aria_gpu_shaders)
+    target_sources(aria_recomp PRIVATE src/graphics/sdl3_gpu_presenter.cpp)
+    target_include_directories(aria_recomp PRIVATE "${ARIA_GPU_SHADER_GENERATED_DIR}")
+    target_link_libraries(aria_recomp PRIVATE SDL3::Headers ${CMAKE_DL_LIBS})
+    target_compile_definitions(aria_recomp PRIVATE ARIA_HAVE_SDL3_GPU_BRIDGE)
+    target_compile_definitions(aria_recomp PRIVATE ARIA_HAVE_GPU_SHADER)
+    target_compile_definitions(gbarecomp_runtime PRIVATE ARIA_HAVE_SDL3_GPU_BRIDGE)
+
+    add_executable(aria_gpu_runtime_smoke
+        tools/gpu_runtime_smoke.cpp
+        src/graphics/sdl3_gpu_presenter.cpp)
+    add_dependencies(aria_gpu_runtime_smoke aria_gpu_shaders)
+    target_include_directories(aria_gpu_runtime_smoke PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${SDL2_INCLUDE_DIR}"
+        "${ARIA_GPU_SHADER_GENERATED_DIR}")
+    target_link_libraries(aria_gpu_runtime_smoke PRIVATE
+        "${SDL2_LIBRARY}" SDL3::Headers ${CMAKE_DL_LIBS})
+    target_compile_definitions(aria_gpu_runtime_smoke PRIVATE
+        ARIA_HAVE_SDL3_GPU_BRIDGE ARIA_HAVE_GPU_SHADER SDL_MAIN_HANDLED)
+
+    if(ARIA_BUILD_GPU_BENCHMARKS)
+        if(NOT SDL2_LIBRARY OR NOT SDL2_INCLUDE_DIR)
+            message(FATAL_ERROR "SDL_GPU benchmarks require the SDL2-compatible runtime and headers")
+        endif()
+        add_executable(aria_gpu_present_bench
+            tools/gpu_present_bench.cpp
+            src/graphics/sdl3_gpu_presenter.cpp)
+        add_dependencies(aria_gpu_present_bench aria_gpu_shaders)
+        target_include_directories(aria_gpu_present_bench PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/src"
+            "${SDL2_INCLUDE_DIR}"
+            "${ARIA_GPU_SHADER_GENERATED_DIR}")
+        target_link_libraries(aria_gpu_present_bench PRIVATE
+            "${SDL2_LIBRARY}" SDL3::Headers ${CMAKE_DL_LIBS})
+        target_compile_definitions(aria_gpu_present_bench PRIVATE
+            ARIA_HAVE_SDL3_GPU_BRIDGE ARIA_HAVE_GPU_SHADER SDL_MAIN_HANDLED)
+
+    endif()
+    endif()
+elseif(ARIA_REQUIRE_SDL3_GPU OR ARIA_BUILD_GPU_BENCHMARKS)
+    message(FATAL_ERROR "SDL3 >= 3.4 headers were not found. Install SDL3 development files or set SDL3_DIR.")
+else()
+    message(STATUS "SDL3 >= 3.4 was not found; SDL_GPU options and presentation are disabled.")
+endif()
+
 # In-game settings overlay. gbarecomp adds only the ImGui SDL_Renderer2 adapter
 # to its runtime library; ImGui core, the SDL2 platform backend and recomp-ui's
 # own overlay sources (recomp_runtime_ui.c, runtime_ui_imgui.cpp) are the game
@@ -133,6 +236,20 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
         target_compile_options(test_native_menu PRIVATE /UNDEBUG)
     else()
         target_compile_options(test_native_menu PRIVATE -UNDEBUG)
+    endif()
+    # Exercise the actual game-owned F1 settings rows and callback routing
+    # without creating a window or requiring a GPU device.
+    add_executable(test_gpu_settings_rows
+        tests/test_gpu_settings_rows.cpp
+        src/ui/settings_rows.cpp)
+    target_include_directories(test_gpu_settings_rows PRIVATE
+        "${RUI_SRC}" "${RUI_SRC}/common")
+    target_link_libraries(test_gpu_settings_rows PRIVATE aria_core)
+    target_compile_definitions(test_gpu_settings_rows PRIVATE ARIA_HAVE_SDL3_GPU_BRIDGE)
+    if(MSVC)
+        target_compile_options(test_gpu_settings_rows PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(test_gpu_settings_rows PRIVATE -UNDEBUG)
     endif()
     add_executable(test_save_interop tests/test_save_interop.cpp
         src/core/save_runtime_bridge.cpp "${RUI_SRC}/common/sha256.c")
@@ -252,6 +369,9 @@ if(TARGET test_native_menu)
     add_test(NAME SaveInteropTest COMMAND test_save_interop)
     add_test(NAME SettingsRowsTest COMMAND test_settings_rows)
 endif()
+if(TARGET test_gpu_settings_rows)
+    add_test(NAME GpuSettingsRowsTest COMMAND test_gpu_settings_rows)
+endif()
 
 # Unit Tests
 add_executable(test_rom_validator tests/test_rom_validator.cpp)
@@ -261,6 +381,19 @@ add_test(NAME RomValidatorTest COMMAND test_rom_validator)
 add_executable(test_config tests/test_config.cpp)
 target_link_libraries(test_config PRIVATE aria_core)
 add_test(NAME ConfigSystemTest COMMAND test_config)
+
+add_executable(test_gpu_viewport tests/test_gpu_viewport.cpp)
+add_test(NAME GpuViewportTest COMMAND test_gpu_viewport)
+
+add_executable(test_gpu_sync_policy tests/test_gpu_sync_policy.cpp)
+add_test(NAME GpuSyncPolicyTest COMMAND test_gpu_sync_policy)
+
+if(TARGET aria_gpu_shaders)
+    add_executable(test_gpu_shader_bytes tests/test_gpu_shader_bytes.cpp "${ARIA_GPU_SHADER_HEADER}")
+    target_include_directories(test_gpu_shader_bytes PRIVATE "${ARIA_GPU_SHADER_GENERATED_DIR}")
+    add_dependencies(test_gpu_shader_bytes aria_gpu_shaders)
+    add_test(NAME GpuShaderBytesTest COMMAND test_gpu_shader_bytes)
+endif()
 
 add_executable(test_action_system tests/test_action_system.cpp)
 target_link_libraries(test_action_system PRIVATE aria_core)
@@ -302,7 +435,7 @@ add_executable(test_area_checkpoint tests/test_area_checkpoint.cpp)
 add_test(NAME AreaCheckpointTest COMMAND test_area_checkpoint)
 
 # Legacy tests use assert(); keep checks active even in Release builds.
-foreach(test_target test_rom_validator test_config test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey test_menu_search test_save_transaction test_area_checkpoint)
+foreach(test_target test_rom_validator test_config test_gpu_viewport test_gpu_sync_policy test_gpu_shader_bytes test_action_system test_cheats_qol test_qol_suite test_graphics_suite test_hd_background test_guest_memory test_menu_hotkey test_menu_search test_save_transaction test_area_checkpoint)
     if(TARGET ${test_target})
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)

@@ -15,17 +15,31 @@ Use the pinned upstream adapters and the typed config. For mods, prove that chan
 
 Game text localization is deferred until a compatible local translation mod is identified. The language selector applies to the F1 interface.
 
+### Slice 1 visual contract
+
+The visual reference is `assets/screenshots/imgui-menu-f1.png` in the sibling CDOS project. Match its centered 1120×760 window at 1920×1080, compact crimson header, 220 px left rail, navy bordered panels, cyan section headings, crimson selected controls, rounded buttons, vertical scroll and separate controller-hint footer. The reference shows only Home; use the shared component style for Aria's other tabs.
+
+Home order: session and language; quick state slots 1–5 as status-bearing rows with Save/Load; backup and F12 capture; additional SRAM import/export below. Keep slots 6–10 available through expansion and controller navigation. Aria retains eight tabs and its GBA-specific functions. See the [dated F1 port spec](superpowers/specs/2026-12-09-cdos-f1-menu-port.md) and the project [CDOS F1 parity skill](../.agents/skills/cdos-f1-parity/SKILL.md).
+
 ## Delivery status
 
 Implementation and review order: 1, 3, 2, 5, 4, 6. Finish the implementation and available automated verification of each slice before starting the next. Keep owner-run device and gameplay checks in the PR and collect them at the end.
 
 | Slice | Branch | Pull request | State |
 |---|---|---|---|
-| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | Current head `1125c049` passed CI 9/9. Menu and save implementation is ready; rendered visual parity and owner checks for physical input, focus/audio and in-game RAM writes remain pending for the end-of-roadmap playtest. |
-| 2 | `feature/cdos-sdlgpu` | Pending implementation | Planned |
-| 3 | `feature/cdos-controls` | [#23](https://github.com/Neguchads/caos-gba-recomp/pull/23) | Follow-up review found SDL Guide was reserved for overlay control but accepted by the binding model; commit `8d1659f` rejects it in direct and INI bindings, labels it reserved and adds preset/capture regressions. Local focused tests 4/4, host-only tests 12/12 and policy checks passed; exact-head CI passed 9/9. Implementation is ready. Physical-controller navigation, mouse capture and glyph appearance in the real window remain for the final owner playtest. |
-| 4 | `feature/cdos-mods` | Pending implementation | Planned |
-| 5 | `feature/cdos-audio` | Pending implementation | Planned |
-| 6 | `feature/cdos-launcher` | Pending implementation | Planned |
+| 1 | `feature/cdos-f1-menu` | [#17](https://github.com/Neguchads/caos-gba-recomp/pull/17) | Merged into `development` at `e456f6f` after exact-head CI (9/9) and a local Release build. Menu appearance, physical controls, focus transition/audio and gameplay/save checks remain owner-run at the end. |
+| 2 | `feature/cdos-sdlgpu` | [#25](https://github.com/Neguchads/caos-gba-recomp/pull/25) | Locally synchronized with `development` at `e456f6f`; conflicts were resolved while preserving F1, saves, GPU and both test sets. Local build/tests pass; remote CI for the synchronized head and merge are pending. The hidden D3D12 smoke did not finish within 60 seconds and was stopped; Vulkan runtime smoke was not attempted. Visible output and 1080p/4K performance remain owner-run. |
+| 3 | `feature/cdos-controls` | [#23](https://github.com/Neguchads/caos-gba-recomp/pull/23) | Open draft at `239ce3c`, still requires synchronization after the graphics merge. Preserve its worktree and rerun checks on its updated head. |
+| 4 | `feature/cdos-mods` | No PR | Local uncommitted work exists in the dedicated worktree; queued after slice 5. Preserve until its turn. |
+| 5 | `feature/cdos-audio` | No PR | Local uncommitted work exists in the dedicated worktree; queued after slice 2. Preserve until its turn. |
+| 6 | `feature/cdos-launcher` | No PR | Dedicated branch has local-only work and one local commit ahead of its recorded base; queued last. Its upstream tracking is misleading; preserve work and do not publish until a branch slot is available. |
 
 Open each slice from the current development baseline and keep its implementation and evidence in its own PR. Governance is tracked separately in [#18](https://github.com/Neguchads/caos-gba-recomp/pull/18).
+
+## SRAM regression follow-up
+
+PR #17 corrects the read and verify IWRAM mappings discovered during the external project review. The Windows Release build, mapping regression and 600-frame live IWRAM check passed. The owner still needs to save at a statue, restart and load the slot using the new private candidate.
+
+## Synchronization checkpoint — 2026-12-21
+
+PR #17 is merged. PR #25 is the active integration slice and has a local merge of the new development base; do not merge until the pushed head's required GitHub checks pass. Owner visual, physical input, gameplay and performance checks remain deferred until the complete feature set is assembled.

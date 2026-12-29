@@ -13,6 +13,7 @@ void TestDefaultConfig() {
     assert(cfg.GetConfig().display.windowWidth == 960);
     assert(cfg.GetConfig().display.windowHeight == 640);
     assert(cfg.GetConfig().display.vsync == true);
+    assert(!cfg.GetConfig().display.menuPortuguese);
     assert(cfg.GetConfig().rewind.enableRewind == true);
     assert(cfg.GetConfig().rewind.bufferDurationSeconds == 10);
     assert(cfg.GetConfig().cheats.enableCheats == false);
@@ -31,6 +32,9 @@ void TestConfigSaveLoadRoundtrip() {
     // Modify some values
     cfg.GetConfig().display.windowWidth = 1920;
     cfg.GetConfig().display.menuTheme = 1;
+    cfg.GetConfig().display.menuPortuguese = true;
+    cfg.GetConfig().display.pauseOnUnfocused = true;
+    cfg.GetConfig().audio.muteOnUnfocused = false;
     cfg.GetConfig().developer.showRoomId = true;
     cfg.GetConfig().display.windowHeight = 1080;
     cfg.GetConfig().display.targetRefreshRate = 144;
@@ -51,6 +55,9 @@ void TestConfigSaveLoadRoundtrip() {
 
     assert(cfg.GetConfig().display.windowWidth == 1920);
     assert(cfg.GetConfig().display.menuTheme == 1);
+    assert(cfg.GetConfig().display.menuPortuguese);
+    assert(cfg.GetConfig().display.pauseOnUnfocused);
+    assert(!cfg.GetConfig().audio.muteOnUnfocused);
     assert(cfg.GetConfig().developer.showRoomId);
     assert(cfg.GetConfig().display.windowHeight == 1080);
     assert(cfg.GetConfig().display.targetRefreshRate == 144);
@@ -171,6 +178,75 @@ void TestGameplayBindingPersistence() {
     assert(cfg.LoadFromFile(path));
     assert(!controls.customized);
     assert(controls.analogDeadzone == 0.25f);
+}
+
+void TestGpuVideoPresets() {
+    using namespace aria::graphics;
+    static_assert(GpuVideoPreset(GpuPreset::Authentic) == GpuVideoConfig{});
+    static_assert(kGpuPresetCount == 6);
+    assert(GpuVideoPreset(GpuPreset::Handheld).displayEffect == GpuDisplayEffect::Lcd);
+    assert(GpuVideoPreset(GpuPreset::Crt).displayEffect == GpuDisplayEffect::Crt);
+    assert(GpuVideoPreset(GpuPreset::Crisp).filter == GpuScaleFilter::PixelAA);
+    assert(GpuVideoPreset(GpuPreset::Vibrant).saturation > 1.0f);
+    assert(GpuVideoPreset(GpuPreset::Cinema).vignette > 0.0f);
+    for (std::size_t i = 0; i < kGpuPresetCount; ++i) {
+        const auto preset = GpuVideoPreset(static_cast<GpuPreset>(i));
+        for (std::size_t j = 0; j < i; ++j)
+            assert(preset != GpuVideoPreset(static_cast<GpuPreset>(j)));
+    }
+}
+
+void TestGpuVideoPersistence() {
+    using namespace aria::graphics;
+    auto& cfg = aria::config::ConfigSystem::Get();
+    cfg.ResetToDefaults();
+    auto expected = GpuVideoPreset(GpuPreset::Vibrant);
+    expected.backend = GpuBackend::Vulkan;
+    expected.sync = GpuSync::Mailbox;
+    expected.aspect = GpuAspect::Integer;
+    expected.filter = GpuScaleFilter::ScaleFxHybrid;
+    expected.displayEffect = GpuDisplayEffect::Crt;
+    expected.scale = 6;
+    expected.safeArea = 10;
+    expected.brightness = 1.1234567f;
+    expected.gamma = 0.5f;
+    expected.temperature = -0.25f;
+    expected.vignette = 0.15f;
+    expected.sharpness = 1.0f;
+    cfg.GetConfig().gpuVideo = expected;
+    cfg.GetConfig().display.vsync = false;
+    const std::string path = "test_gpu_video_config.ini";
+    assert(cfg.SaveToFile(path));
+
+    cfg.ResetToDefaults();
+    assert(cfg.GetConfig().gpuVideo == GpuVideoConfig{});
+    assert(cfg.LoadFromFile(path));
+    assert(cfg.GetConfig().gpuVideo == expected);
+    assert(!cfg.GetConfig().display.vsync);
+
+    for (const char* bad : {"backend = 4", "sync = -1", "aspect = 4", "filter = 8",
+                            "displayEffect = 4", "scale = 1", "scale = 7",
+                            "safeArea = -1", "safeArea = 11", "brightness = -0.01",
+                            "contrast = 2.01", "saturation = inf", "gamma = nan",
+                            "gamma = 0.49", "gamma = 2.51", "temperature = -1.01",
+                            "vignette = 1.1", "sharpness = -1", "gdapt = 1.01",
+                            "bloom = 0.4junk"}) {
+        { std::ofstream out(path); out << "[GpuVideo]\nsafeArea = 0\n" << bad << '\n'; }
+        assert(!cfg.LoadFromFile(path));
+        assert(cfg.GetConfig().gpuVideo == expected);
+    }
+
+    // A profile created before the GPU section preserves its vsync choice.
+    { std::ofstream out(path); out << "[Display]\nvsync = false\nwindowWidth = 1280\n"; }
+    cfg.ResetToDefaults();
+    assert(cfg.LoadFromFile(path));
+    auto legacy = GpuVideoConfig{};
+    legacy.sync = GpuSync::Immediate;
+    assert(cfg.GetConfig().gpuVideo == legacy);
+    assert(!cfg.GetConfig().display.vsync);
+    assert(cfg.GetConfig().display.windowWidth == 1280);
+
+
     std::remove(path.c_str());
 }
 
@@ -206,6 +282,9 @@ int main() {
     TestMalformedConfigIsTransactional();
     TestGameplayBindingEdits();
     TestGameplayBindingPersistence();
+    TestGpuVideoPresets();
+    TestGpuVideoPersistence();
+
     TestConfigAtomicReplacement();
     std::cout << "--- All ConfigSystem Tests Passed! ---\n";
     return 0;

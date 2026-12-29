@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <unordered_map>
 #include "../input/gameplay_bindings.hpp"
+#include "../graphics/gpu_video_config.hpp"
+
 
 namespace aria::config {
 
@@ -46,6 +48,8 @@ enum class GlyphStyle {
 };
 
 struct DisplayConfig {
+    bool menuPortuguese = false;
+    bool pauseOnUnfocused = false;
     int menuTheme = 0; // Gothic, Tech, High contrast
     int windowWidth = 960;
     int windowHeight = 640;
@@ -190,6 +194,7 @@ struct PathsConfig {
 struct AriaConfig {
     PathsConfig paths;
     DisplayConfig display;
+    aria::graphics::GpuVideoConfig gpuVideo;
     GraphicsConfig graphics;
     AudioConfig audio;
     ControlsConfig controls;

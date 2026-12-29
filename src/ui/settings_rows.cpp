@@ -1,15 +1,34 @@
+#include "core/save_interop.hpp"
 #include "ui/settings_rows.hpp"
+#include "core/save_interop.hpp"
+#include "ui/settings_rows.hpp"
+#include "ui/aria_i18n.hpp"
+#include "ui/focus_settings.hpp"
+#include "ui/ram_editor.hpp"
 #include "ui/gameplay_control_capture.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cctype>
 #include <cstring>
+#include <cstdio>
+#include <filesystem>
 #include <iostream>
+#include <iterator>
+#include <type_traits>
+#include <cstring>
+#include <cstdio>
+#include <filesystem>
+#include <iostream>
+#include <iterator>
+#include <type_traits>
 
 #include "config/config_system.hpp"
 #include "gameplay/cheat_system.hpp"
 #include "gameplay/grant_system.hpp"
 #include "gameplay/qol_system.hpp"
+#include "graphics/gpu_video_config.hpp"
 
 #include "recomp_runtime_ui.h"
 
@@ -21,12 +40,19 @@ std::string& ConfigSavePath() {
     return path;
 }
 
+std::string& SaveTransferPath() {
+    static std::string path = "aria.sav";
+    return path;
+}
+
 // Pushes the live config into the systems that read it once per frame.
 // ui_set's write-through has to reach these directly: gbarecomp never wires
 // recomp-ui's own `save` callback (runtime.cpp only sets get/set/action/
 // is_enabled and the text pair), so nothing else re-synchronizes them.
 void PushConfigToSystems() {
     auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    focusSettings = {cfg.display.pauseOnUnfocused, cfg.audio.muteOnUnfocused};
+    if (!cfg.cheats.enableCheats) ramEditor.OnFrame({}, false);
     aria::gameplay::CheatSystem::Get().SetConfig(cfg.cheats);
     aria::gameplay::QolSystem::Get().SetConfig(cfg.gameplay);
 }
@@ -46,6 +72,8 @@ constexpr const char* kKeyCheatsInfiniteMp = "cheats.infinite_mp";
 constexpr const char* kKeyCheatsLevelUpOne    = "cheats.level_up_one";
 constexpr const char* kKeyCheatsTargetLevel   = "cheats.target_level";
 constexpr const char* kKeyCheatsSetLevel      = "cheats.set_level";
+constexpr const char* kKeySettingsDefaults    = "aria.settings.defaults";
+constexpr const char* kKeySaveBackup          = "aria.sram.backup";
 
 // One-shot grants. These are action rows, not toggles: activating one queues
 // a single edit of the save block, applied on the next game frame.
@@ -85,14 +113,202 @@ const char* const kDisplayFilterChoices[] = {
     "CRT Aperture Grille",
 };
 
-const char* const kMenuThemes[] = {"Gothic", "Tech / Cyan", "High contrast"};
-const RecompRuntimeUiItem kItems[] = {
+const char* const kMenuThemes[] = {"CDOS / Blue & Crimson", "Tech / Cyan", "High contrast"};
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+using graphics::GpuVideoConfig;
+
+struct GpuSetting {
+    RecompRuntimeUiItem row;
+    int (*read)(const GpuVideoConfig&);
+    void (*write)(GpuVideoConfig&, int);
+};
+
+// The menu ABI uses integers. Float settings are displayed in percent.
+template <auto Member>
+constexpr GpuSetting MakeGpuSetting(RecompRuntimeUiItem row) {
+    using Value = std::remove_cvref_t<decltype(GpuVideoConfig{}.*Member)>;
+    return {
+        row,
+        [](const GpuVideoConfig& config) {
+            if constexpr (std::is_floating_point_v<Value>)
+                return static_cast<int>(std::lround((config.*Member) * 100.0f));
+            else
+                return static_cast<int>(config.*Member);
+        },
+        [](GpuVideoConfig& config, int value) {
+            if constexpr (std::is_floating_point_v<Value>)
+                config.*Member = static_cast<Value>(value) / 100.0f;
+            else
+                config.*Member = static_cast<Value>(value);
+        },
+    };
+}
+
+template <auto Member, std::size_t Count>
+constexpr GpuSetting GpuChoice(const char* key, const char* section, const char* label,
+                               const char* description, const char* const (&choices)[Count],
+                               int firstValue = 0) {
+    return MakeGpuSetting<Member>({key, section, label, description, RECOMP_RUNTIME_UI_CHOICE,
+        firstValue, firstValue + static_cast<int>(Count) - 1, 1, choices, Count, nullptr});
+}
+
+template <auto Member>
+constexpr GpuSetting GpuNumber(const char* key, const char* section, const char* label,
+                               const char* description, int minimum, int maximum, int step) {
+    return MakeGpuSetting<Member>({key, section, label, description, RECOMP_RUNTIME_UI_INT,
+        minimum, maximum, step, nullptr, 0, nullptr});
+}
+
+constexpr const char* kGpuBackendChoices[] = {
+    "Automatic", "Direct3D 12", "Vulkan", "Legacy SDL renderer",
+};
+constexpr const char* kGpuSyncChoices[] = {"Immediate", "VSync", "Mailbox", "Adaptive VSync"};
+constexpr const char* kGpuAspectChoices[] = {"Authentic", "Widescreen source fit", "Stretch", "Integer"};
+constexpr const char* kGpuFilterChoices[] = {
+    "Nearest", "Linear", "Pixellate (approx.)", "Pixel-AA (approx.)", "Bandlimited (approx.)",
+    "MMPX (approx.)", "OmniScale (approx.)", "ScaleFX-Hybrid (approx.)",
+};
+constexpr const char* kGpuEffectChoices[] = {"None", "Scanlines", "CRT", "LCD"};
+constexpr const char* kGpuScaleChoices[] = {"2x", "3x", "4x", "5x", "6x"};
+static_assert(std::size(kGpuBackendChoices) == static_cast<int>(graphics::GpuBackend::Legacy) + 1);
+static_assert(std::size(kGpuSyncChoices) == static_cast<int>(graphics::GpuSync::Adaptive) + 1);
+static_assert(std::size(kGpuAspectChoices) == static_cast<int>(graphics::GpuAspect::Integer) + 1);
+static_assert(std::size(kGpuFilterChoices) == static_cast<int>(graphics::GpuScaleFilter::ScaleFxHybrid) + 1);
+static_assert(std::size(kGpuEffectChoices) == static_cast<int>(graphics::GpuDisplayEffect::Lcd) + 1);
+static_assert(std::size(kGpuScaleChoices) == graphics::kGpuMaxScale - graphics::kGpuMinScale + 1);
+
+constexpr GpuSetting kGpuSettings[] = {
+    GpuChoice<&GpuVideoConfig::backend>("video.backend", "Display", "Graphics backend",
+        "Choose the renderer used after restarting the game.", kGpuBackendChoices),
+    GpuChoice<&GpuVideoConfig::sync>("video.sync", "Display", "Presentation sync",
+        "Choose when completed frames are presented.", kGpuSyncChoices),
+    GpuChoice<&GpuVideoConfig::aspect>("video.aspect", "Display", "GPU aspect mode",
+        "Fits an expanded widescreen game view. A native 240x160 source keeps its undistorted 3:2 ratio; enable adaptive widescreen separately to reveal more of the room.",
+        kGpuAspectChoices),
+    GpuChoice<&GpuVideoConfig::scale>("video.scale", "Display", "Upscale factor",
+        "Used by Integer aspect mode; other modes fit the frame to the available area.",
+        kGpuScaleChoices, graphics::kGpuMinScale),
+    GpuNumber<&GpuVideoConfig::safeArea>("video.safe_area", "Display", "Safe area (%)",
+        "Inset the picture from the window edges.", graphics::kGpuMinSafeArea, graphics::kGpuMaxSafeArea, 1),
+    GpuChoice<&GpuVideoConfig::filter>("video.filter", "HD Graphics", "Upscale filter",
+        "Choose a reconstruction kernel; named advanced filters are single-pass approximations.",
+        kGpuFilterChoices),
+    GpuChoice<&GpuVideoConfig::displayEffect>("video.display_effect", "HD Graphics", "Screen effect",
+        "Simulate scanlines, a CRT or an LCD panel.", kGpuEffectChoices),
+    GpuNumber<&GpuVideoConfig::brightness>("video.brightness", "HD Graphics", "Brightness (%)",
+        "Adjust the overall light level.", 0, 200, 5),
+    GpuNumber<&GpuVideoConfig::contrast>("video.contrast", "HD Graphics", "Contrast (%)",
+        "Adjust the separation between dark and bright tones.", 0, 200, 5),
+    GpuNumber<&GpuVideoConfig::saturation>("video.saturation", "HD Graphics", "Saturation (%)",
+        "Adjust color intensity.", 0, 200, 5),
+    GpuNumber<&GpuVideoConfig::gamma>("video.gamma", "HD Graphics", "Gamma (%)",
+        "Adjust midtones while keeping black and white fixed.", 50, 250, 5),
+    GpuNumber<&GpuVideoConfig::temperature>("video.temperature", "HD Graphics", "Color temperature (%)",
+        "Choose cooler or warmer colors.", -100, 100, 5),
+    GpuNumber<&GpuVideoConfig::vignette>("video.vignette", "HD Graphics", "Vignette (%)",
+        "Darken the picture toward its edges.", 0, 100, 5),
+    GpuNumber<&GpuVideoConfig::sharpness>("video.sharpness", "HD Graphics", "Sharpness (%)",
+        "Emphasize pixel edges.", 0, 100, 5),
+    GpuNumber<&GpuVideoConfig::gdapt>("video.gdapt", "HD Graphics", "GDAPT (%)",
+        "Adjust the strength of dithering recovery.", 0, 100, 5),
+    GpuNumber<&GpuVideoConfig::bloom>("video.bloom", "HD Graphics", "Bloom (%)",
+        "Adjust the spread of bright pixels.", 0, 100, 5),
+};
+
+struct GpuPresetAction {
+    RecompRuntimeUiItem row;
+    graphics::GpuPreset preset;
+};
+
+constexpr GpuPresetAction GpuPresetRow(const char* key, const char* label, const char* description,
+                                       graphics::GpuPreset preset) {
+    return {{key, "HD Graphics", label, description, RECOMP_RUNTIME_UI_ACTION,
+        0, 0, 0, nullptr, 0, nullptr}, preset};
+}
+
+constexpr GpuPresetAction kGpuPresetActions[] = {
+    GpuPresetRow("video.preset.authentic", "Authentic preset",
+        "Restore the original color and pixel presentation.", graphics::GpuPreset::Authentic),
+    GpuPresetRow("video.preset.handheld", "Handheld preset",
+        "Simulate the look of a handheld LCD.", graphics::GpuPreset::Handheld),
+    GpuPresetRow("video.preset.crt", "CRT preset",
+        "Apply scanline and phosphor effects.", graphics::GpuPreset::Crt),
+    GpuPresetRow("video.preset.crisp", "Crisp preset",
+        "Enhance edges while scaling the game frame.", graphics::GpuPreset::Crisp),
+    GpuPresetRow("video.preset.vibrant", "Vibrant preset",
+        "Increase color intensity and contrast.", graphics::GpuPreset::Vibrant),
+    GpuPresetRow("video.preset.cinema", "Cinema preset",
+        "Apply softer edges and a vignette.", graphics::GpuPreset::Cinema),
+};
+static_assert(std::size(kGpuPresetActions) == graphics::kGpuPresetCount);
+
+const GpuSetting* FindGpuSetting(const char* key) {
+    if (std::strncmp(key, "video.", 6) != 0) return nullptr;
+    for (const auto& setting : kGpuSettings) {
+        if (std::strcmp(key, setting.row.key) == 0) return &setting;
+    }
+    return nullptr;
+}
+
+bool SaveGpuSettings(const GpuVideoConfig& next) {
+    auto& config = aria::config::ConfigSystem::Get();
+    auto& current = config.GetConfig().gpuVideo;
+    const auto previous = current;
+    current = next;
+    if (config.SaveToFile(ConfigSavePath())) return true;
+    current = previous;
+    std::cerr << "[WARN] Could not save GPU video settings.\n";
+    return false;
+}
+#endif
+
+const char* const kLanguages[] = {"English", "Português (Brasil)"};
+const RecompRuntimeUiItem kOtherItems[] = {
     {"controls.analog_dpad", "Controls", "Left stick movement",
      "Use the left analog stick for the GBA directional buttons.",
      RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
     {"controls.analog_deadzone", "Controls", "Left stick dead zone (%)",
      "Set the minimum deflection before the stick registers movement.",
      RECOMP_RUNTIME_UI_INT, 0, 95, 5, nullptr, 0, nullptr},
+    {"cheats.profile_normal", "Assist & Cheats", "Normal gameplay",
+     "Turn the cheat master switch off.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {"cheats.profile_training", "Assist & Cheats", "Training profile",
+     "Enable infinite HP and MP. This replaces the current cheat settings.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {"cheats.ram_address", "Assist & Cheats", "EWRAM address",
+     "Enter a hex address from 02000000 to 0203FFFF.",
+     RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
+    {"cheats.ram_byte", "Assist & Cheats", "EWRAM byte",
+     "View the current byte or stage a hex value from 00 to FF.",
+     RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
+    {"cheats.ram_write", "Assist & Cheats", "Write EWRAM byte",
+     "Write the staged byte on the next gameplay frame.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {"display.pause_unfocused", "Display", "Pause when unfocused",
+     "Pause gameplay while another window has focus.",
+     RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+    {"audio.mute_unfocused", "Audio", "Mute when unfocused",
+     "Silence game audio while another window has focus.",
+     RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+    {aria::core::kSaveTransferPath, "System", "SRAM file path",
+     "Enter a local .sav path. Import requires exactly 32 KiB; export needs a new file.",
+     RECOMP_RUNTIME_UI_TEXT, 0, 0, 0, nullptr, 0, nullptr},
+    {kKeySaveBackup, "System", "Backup SRAM",
+     "Create a timestamped backup and SHA-256 manifest for the live and disk saves.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {aria::core::kSaveImport, "System", "Import SRAM",
+     "Back up the active save and replace the live 32 KiB SRAM contents.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {aria::core::kSaveExport, "System", "Export SRAM",
+     "Write current SRAM to the new .sav path.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {kKeySettingsDefaults, "System", "Restore defaults",
+     "Restore AriaRecomp menu and gameplay settings to their defaults.",
+     RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
+    {kMenuLanguageKey, "Display", "Menu language",
+     "Choose the language for F1 settings.",
+     RECOMP_RUNTIME_UI_CHOICE, 0, 1, 1, kLanguages, 2, nullptr},
     {"display.menu_theme", "Display", "Menu theme",
      "Live appearance of F1 settings; saved per profile.",
      RECOMP_RUNTIME_UI_CHOICE, 0, 2, 1, kMenuThemes, 3, nullptr},
@@ -253,6 +469,19 @@ const RecompRuntimeUiItem kItems[] = {
     },
 };
 
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+const auto kItems = [] {
+    std::array<RecompRuntimeUiItem,
+        std::size(kOtherItems) + std::size(kGpuSettings) + std::size(kGpuPresetActions)> items{};
+    auto output = std::copy(std::begin(kOtherItems), std::end(kOtherItems), items.begin());
+    for (const auto& preset : kGpuPresetActions) *output++ = preset.row;
+    for (const auto& setting : kGpuSettings) *output++ = setting.row;
+    return items;
+}();
+#else
+const auto kItems = std::to_array(kOtherItems);
+#endif
+
 } // namespace
 
 void SetConfigSavePath(std::string path) {
@@ -269,10 +498,11 @@ void SetConfigSavePath(std::string path) {
         controls.customized = previouslyCustomized;
         return false;
     };
+    PushConfigToSystems();
 }
 
-const void* AriaSettingsItems() { return kItems; }
-std::size_t AriaSettingsItemCount() { return sizeof(kItems) / sizeof(kItems[0]); }
+const void* AriaSettingsItems() { return kItems.data(); }
+std::size_t AriaSettingsItemCount() { return kItems.size(); }
 
 int AriaUiGet(const char* key, int* valueOut) {
     if (!key || !valueOut) return 0;
@@ -283,6 +513,24 @@ int AriaUiGet(const char* key, int* valueOut) {
     }
     if (std::strcmp(key, "controls.analog_deadzone") == 0) {
         *valueOut = static_cast<int>(std::lround(cfg.controls.analogDeadzone * 100));
+        return 1;
+    }
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+    if (const auto* setting = FindGpuSetting(key)) {
+        *valueOut = setting->read(cfg.gpuVideo);
+        return 1;
+    }
+#endif
+    if (std::strcmp(key, "display.pause_unfocused") == 0) {
+        *valueOut = cfg.display.pauseOnUnfocused;
+        return 1;
+    }
+    if (std::strcmp(key, "audio.mute_unfocused") == 0) {
+        *valueOut = cfg.audio.muteOnUnfocused;
+        return 1;
+    }
+    if (std::strcmp(key, kMenuLanguageKey) == 0) {
+        *valueOut = cfg.display.menuPortuguese;
         return 1;
     }
     if (std::strcmp(key, "display.menu_theme") == 0) {
@@ -401,6 +649,31 @@ int AriaUiSet(const char* key, int value) {
         cfg.controls.analogDeadzone = previous;
         return 0;
     }
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+    if (const auto* setting = FindGpuSetting(key)) {
+        if (value < setting->row.minimum || value > setting->row.maximum) return 0;
+        auto next = cfg.gpuVideo;
+        setting->write(next, value);
+        return SaveGpuSettings(next);
+    }
+#endif
+    if (std::strcmp(key, "display.pause_unfocused") == 0) {
+        cfg.display.pauseOnUnfocused = value != 0;
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, "audio.mute_unfocused") == 0) {
+        cfg.audio.muteOnUnfocused = value != 0;
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, kMenuLanguageKey) == 0) {
+        const bool previous = cfg.display.menuPortuguese;
+        cfg.display.menuPortuguese = value != 0;
+        if (aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath())) return 1;
+        cfg.display.menuPortuguese = previous;
+        return 0;
+    }
     if (std::strcmp(key, "display.menu_theme") == 0) {
         cfg.display.menuTheme = std::clamp(value, 0, 2);
         SaveConfig();
@@ -473,6 +746,39 @@ int AriaUiSet(const char* key, int value) {
 // (AriaEwramFrameWrite) applies it at a frame boundary.
 int AriaUiAction(const char* key) {
     if (!key) return 0;
+#if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
+    if (std::strncmp(key, "video.preset.", 13) == 0) {
+        for (const auto& preset : kGpuPresetActions) {
+            if (std::strcmp(key, preset.row.key) != 0) continue;
+            const auto& current = aria::config::ConfigSystem::Get().GetConfig().gpuVideo;
+            auto next = graphics::GpuVideoPreset(preset.preset);
+            next.backend = current.backend;
+            next.sync = current.sync;
+            return SaveGpuSettings(next);
+        }
+        return 0;
+    }
+#endif
+    if (std::strcmp(key, kKeySettingsDefaults) == 0) {
+        aria::config::ConfigSystem::Get().ResetToDefaults();
+        SaveConfig();
+        return 1;
+    }
+    auto& cheats = aria::config::ConfigSystem::Get().GetConfig().cheats;
+    if (std::strcmp(key, "cheats.profile_normal") == 0) {
+        cheats.enableCheats = false;
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, "cheats.profile_training") == 0) {
+        cheats = {};
+        cheats.enableCheats = cheats.infiniteHP = cheats.infiniteMP = true;
+        SaveConfig();
+        return 1;
+    }
+    if (std::strcmp(key, "cheats.ram_write") == 0)
+        return cheats.enableCheats && ramEditor.QueueWrite();
+
     using aria::gameplay::GrantKind;
     struct Entry { const char* key; GrantKind kind; };
     static const Entry kGrants[] = {
@@ -509,6 +815,46 @@ int AriaUiAction(const char* key) {
     return 0;
 }
 
+int AriaUiGetText(const char* key, char* output, std::size_t size) {
+    if (!key || !output || !size) return 0;
+    if (std::strcmp(key, aria::core::kSaveTransferPath) == 0) {
+        const auto& path = SaveTransferPath();
+        return std::snprintf(output, size, "%s", path.c_str()) >= 0 &&
+               path.size() < size;
+    }
+    if (std::strcmp(key, "cheats.ram_address") == 0) {
+        return std::snprintf(output, size, "%08X", unsigned(ramEditor.Address())) == 8 && size > 8;
+    }
+    const auto byte = ramEditor.Value();
+    if (std::strcmp(key, "cheats.ram_byte") == 0 && byte) {
+        return std::snprintf(output, size, "%02X", unsigned(*byte)) == 2 && size > 2;
+    }
+    return 0;
+}
+
+int AriaUiSetText(const char* key, const char* input) {
+    if (!key || !input) return 0;
+    if (std::strcmp(key, aria::core::kSaveTransferPath) == 0) {
+        std::string candidate(input);
+        const auto first = candidate.find_first_not_of(" \t\r\n");
+        const auto last = candidate.find_last_not_of(" \t\r\n");
+        if (first == std::string::npos) return 0;
+        candidate = candidate.substr(first, last - first + 1);
+        if (candidate.size() >= 120) return 0;
+        auto extension = std::filesystem::path(candidate).extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (extension != ".sav") return 0;
+        SaveTransferPath() = std::move(candidate);
+        return 1;
+    }
+    if (!aria::config::ConfigSystem::Get().GetConfig().cheats.enableCheats)
+        return 0;
+    if (std::strcmp(key, "cheats.ram_address") == 0) return ramEditor.SetAddress(input);
+    if (std::strcmp(key, "cheats.ram_byte") == 0) return ramEditor.SetValue(input);
+    return 0;
+}
+
 int AriaUiEnabled(const char* key) {
     if (!key) return 1;
     // Only the keys this catalog owns are ever gated; every other key
@@ -532,7 +878,14 @@ int AriaUiEnabled(const char* key) {
     // without something behind it.
     const bool cheatsOn =
         aria::config::ConfigSystem::Get().GetConfig().cheats.enableCheats;
+    if (std::strcmp(key, "cheats.profile_normal") == 0 ||
+        std::strcmp(key, "cheats.profile_training") == 0) return 1;
+    if (std::strcmp(key, "cheats.ram_write") == 0)
+        return cheatsOn && ramEditor.CanWrite();
+    if (std::strcmp(key, "cheats.ram_byte") == 0)
+        return cheatsOn && ramEditor.Value().has_value();
     static const char* const kGatedKeys[] = {
+        "cheats.ram_address",
         kKeyCheatsInfiniteHp,   kKeyCheatsInfiniteMp,
         kKeyGrantBulletSouls,   kKeyGrantGuardianSouls,
         kKeyGrantEnchantSouls,  kKeyGrantAbilitySouls,

@@ -31,7 +31,7 @@ Independent, unofficial native PC recompilation of **Castlevania: Aria of Sorrow
 
 ## How to play
 
-Use your own legal 8 MiB USA v1.0 GBA dump (SHA-1 `abd71fe01ebb201bcc133074db1dd8c5253776c7`). Install Git, Python 3.11+, CMake 3.20+, Ninja, GCC/MinGW64 and SDL2 development libraries.
+Use your own legal 8 MiB USA v1.0 GBA dump (SHA-1 `abd71fe01ebb201bcc133074db1dd8c5253776c7`). Install Git, Python 3.11+, CMake 3.20+, Ninja, GCC/MinGW64 and SDL2 development libraries. The optional SDL3 GPU graphics path also needs SDL3 3.4+ development headers, DXC 1.8+ for DXIL/SPIR-V shader builds, and the SDL2-compat runtime with its matching SDL3 runtime DLLs.
 
 ```sh
 git clone --recurse-submodules -b development https://github.com/Neguchads/caos-gba-recomp.git
@@ -41,9 +41,13 @@ python scripts/build_local.py --generator Ninja --rom "/path/to/game.gba" --laun
 
 The generated game code remains local. Add `--save-path /private/game.sav` to isolate battery saves. See [technical build guide](docs/BUILD.md) and [acceptance scenarios](docs/LOCAL_SCENARIOS.md).
 
+To require the optional GPU path during CMake configuration, set `ARIA_REQUIRE_SDL3_GPU=ON`; configuration then fails if SDL3 headers or DXC are missing. A build that omits those dependencies keeps the legacy renderer and disables the SDL3 GPU rows.
+
 ## Native settings menu
 
-The native overlay uses the same Dear ImGui / component-based approach as the Dawn of Sorrow project, adapted to SDL2 and the single-screen GBA runtime. F1 is reserved for opening/closing settings when the UI is available. Esc and controller Guide retain their existing menu behavior. Ctrl+F1 loads slot 1; Shift+F1 saves slot 1; F2–F9 load their respective slots, with Shift to save. The engine's Display, Graphics, Audio, System and Assist Tools remain the authority for built-in controls. Game-owned HD Graphics, Gameplay & QoL and Assist & Cheats rows bind to existing settings callbacks. Visual/device testing with the real game remains required.
+The current F1 candidate follows the CDOS menu's compact header, single scrollable content panel, cyan section headings, crimson selection, left tab rail and controller-hint footer while keeping the GBA's eight tabs and ten state slots. It includes live EN/PT-BR settings, per-slot save/load, SRAM tools, F12 capture, focus pause/mute, RAM editing and quick cheat profiles. The Windows MinGW build and all 44 CTest cases pass on the current local changes; visual inspection in the real game window and physical/gameplay checks remain for the end-of-roadmap owner test. See the detailed [visual contract and acceptance checks](docs/superpowers/specs/2026-12-09-cdos-f1-menu-port.md) and [six-slice roadmap](docs/CDOS_PARITY.md).
+
+F1 opens or closes settings when the UI is available. Esc and controller Guide retain their existing menu behavior. Ctrl+F1 loads slot 1; Shift+F1 saves slot 1; F2–F9 load their respective slots, with Shift to save. The engine's built-in controls remain tied to existing callbacks. This work does not translate game ROM text or claim the SDL3/D3D12/Vulkan graphics slice.
 
 [UI design and implementation contract](docs/UI_DESIGN_SYSTEM.md)
 

@@ -4,6 +4,10 @@ Welcome to **AriaRecomp**, the native modernized PC recompilation of **Castlevan
 
 Every agent working on this codebase must adhere strictly to the rules and conventions defined in this document.
 
+For work on the six CDOS F1 parity slices, also follow the project skill in
+`.agents/skills/cdos-f1-parity/SKILL.md` and the acceptance contract in
+`docs/CDOS_PARITY.md`.
+
 ---
 
 ## 1. Prime Directives
@@ -92,3 +96,8 @@ Before modifying code:
 - **P8**: Enhanced audio & Replacement soundtrack packs.
 - **P9**: Release polish & Steam Deck optimization.
 - **P10**: Android ARM64 port.
+
+
+## Branch governance
+
+Read [Chad Branch Governance](docs/BRANCHES.md); preserve the CAOS master publication boundary, slice sequence and existing gates. No automated deletion or permission changes.

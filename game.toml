@@ -483,19 +483,19 @@ name = "intr_main_iwram"
 note = "Primary interrupt dispatcher in IWRAM"
 
 [[extra_func]]
-addr = 0x03002140
+addr = 0x030021E0
 mode = "thumb"
 name = "readSramFast_iwram"
 note = "ReadSramFast in IWRAM"
 
 [[extra_func]]
-addr = 0x03002164
+addr = 0x03002204
 mode = "thumb"
 name = "readSramFast_loop_iwram"
 note = "ReadSramFast loop in IWRAM"
 
 [[extra_func]]
-addr = 0x030021E0
+addr = 0x03002140
 mode = "thumb"
 name = "verifySramFast_iwram"
 note = "VerifySramFast in IWRAM"
@@ -2146,16 +2146,16 @@ name          = "intr_main"
 note          = "Primary interrupt dispatcher copied to IWRAM (gIntrMainBuffer)"
 
 [[code_copy]]
-runtime_start = 0x03002140
+runtime_start = 0x030021E0
 source_start  = 0x080D8164
 size          = 0x00000040
 name          = "readSramFast_Work"
 note          = "ReadSramFast transferred to IWRAM"
 
 [[code_copy]]
-runtime_start = 0x030021E0
+runtime_start = 0x03002140
 source_start  = 0x080D81E4
-size          = 0x00000050
+size          = 0x0000004C
 name          = "verifySramFast_Work"
 note          = "VerifySramFast transferred to IWRAM"
 
@@ -2613,3 +2613,54 @@ format       = "abs32"
 entries_mode = "thumb"
 name         = "jt_code08050A3C_0805DAEC"
 note         = "Interactive castle puzzle object step switch in asm/code/code_08050A3C.s"
+
+# Verified cvaos function entries reached by the gameplay replay.
+[[extra_func]]
+addr = 0x0800744C
+mode = "thumb"
+name = "sub_0800744C"
+
+[[extra_func]]
+addr = 0x080074C0
+mode = "thumb"
+name = "sub_080074C0"
+
+[[extra_func]]
+addr = 0x08014628
+mode = "thumb"
+name = "sub_08014628"
+
+[[extra_func]]
+addr = 0x0801B0D8
+mode = "thumb"
+name = "sub_0801B0D8"
+
+[[extra_func]]
+addr = 0x0804F6E4
+mode = "thumb"
+name = "Object07Create"
+
+[[extra_func]]
+addr = 0x0804F770
+mode = "thumb"
+name = "Object07Update"
+
+[[extra_func]]
+addr = 0x0805B42C
+mode = "thumb"
+name = "Object20Create"
+
+[[extra_func]]
+addr = 0x0805B510
+mode = "thumb"
+name = "Object20Update"
+
+[[extra_func]]
+addr = 0x0805CED0
+mode = "thumb"
+name = "sub_0805ced0"
+
+[[extra_func]]
+addr = 0x080221CC
+mode = "thumb"
+name = "sub_080221CC"

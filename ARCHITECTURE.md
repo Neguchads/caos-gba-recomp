@@ -6,7 +6,7 @@ This document details the architectural design and system breakdown for **AriaRe
 
 ## Current implementation and design targets
 
-The desktop runtime uses SDL2 SDL_Renderer and Dear ImGui through the pinned GBARecomp and recomp-ui adapters in `cmake/`. SDL3 SDL_GPU with Direct3D 12 and Vulkan is planned. The layer diagram and subsystem descriptions below include design targets. See the [definitive release gates](docs/DEFINITIVE_RELEASE.md) for verified behavior and the [directory map](docs/DEVELOPMENT_WORKFLOW.md#directory-ownership) for repository ownership.
+The desktop runtime uses the SDL2 API and Dear ImGui through the pinned GBARecomp and recomp-ui adapters in `cmake/`. When built with SDL3 3.4+ headers and DXC, the SDL2-compat runtime supplies SDL3 behind that API; the GPU renderer then uses SDL3's D3D12 or Vulkan device and a custom HLSL fragment shader. The host submits frames through the SDL2-compatible 2D renderer, while the presenter manages SDL3 GPU swapchain modes and shader state. This is not a direct command-buffer renderer. SDL3 GPU support remains optional at configure time unless `ARIA_REQUIRE_SDL3_GPU=ON`. See the [definitive release gates](docs/DEFINITIVE_RELEASE.md) for verified behavior and the [directory map](docs/DEVELOPMENT_WORKFLOW.md#directory-ownership) for repository ownership.
 
 ## 1. High-Level Architectural Layers
 
@@ -77,7 +77,9 @@ The desktop runtime uses SDL2 SDL_Renderer and Dear ImGui through the pinned GBA
   - Modern action expansions: `Action::SoulRadial`, `Action::WeaponSwap`, `Action::FastForward`.
 
 ### 2.4 Video & Adaptive Widescreen Subsystem (`src/graphics/`)
-- Authentic rendering path: Pixel-perfect 240×160 PPU frame buffer with software/GL/Vulkan upscaling.
+- Authentic rendering path: pixel-perfect 240×160 PPU frame buffer, presented by SDL_Renderer or the SDL3 GPU-backed renderer.
+- SDL3 GPU presentation supports D3D12/DXIL and Vulkan/SPIR-V, typed color and display-effect settings, six presets, four aspect modes, 2x–6x scale, safe area and four swapchain present modes. Adaptive VSync uses the current display refresh interval where available and only reports a confirmed effective swapchain mode. MMPX, OmniScale and ScaleFX-Hybrid are currently labeled visual approximations, not exact algorithm ports.
+- The optional `aria_gpu_present_bench` target reports average GPU-drained frame time/throughput and p50/p95 CPU submit time at requested output sizes after waiting for GPU idle. It measures renderer work separately from the complete game loop and records requested and effective swapchain sync modes. Owner visual comparison and controller/window checks remain required before release.
 - Adaptive Widescreen path:
   - Room geometry & camera bounding box discovery from `cvaos` symbols.
   - Scene compatibility tag system (`COMPAT_WIDE_FULL`, `COMPAT_WIDE_SAFE`, `COMPAT_PILLARBOX_ONLY`).

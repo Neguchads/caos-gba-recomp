@@ -1,13 +1,22 @@
 #include "core/save_interop.hpp"
 #include "ui/settings_rows.hpp"
+#include "core/save_interop.hpp"
+#include "ui/settings_rows.hpp"
 #include "ui/aria_i18n.hpp"
 #include "ui/focus_settings.hpp"
 #include "ui/ram_editor.hpp"
+#include "ui/gameplay_control_capture.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cctype>
+#include <cstring>
+#include <cstdio>
+#include <filesystem>
+#include <iostream>
+#include <iterator>
+#include <type_traits>
 #include <cstring>
 #include <cstdio>
 #include <filesystem>
@@ -255,6 +264,12 @@ bool SaveGpuSettings(const GpuVideoConfig& next) {
 
 const char* const kLanguages[] = {"English", "Português (Brasil)"};
 const RecompRuntimeUiItem kOtherItems[] = {
+    {"controls.analog_dpad", "Controls", "Left stick movement",
+     "Use the left analog stick for the GBA directional buttons.",
+     RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+    {"controls.analog_deadzone", "Controls", "Left stick dead zone (%)",
+     "Set the minimum deflection before the stick registers movement.",
+     RECOMP_RUNTIME_UI_INT, 0, 95, 5, nullptr, 0, nullptr},
     {"cheats.profile_normal", "Assist & Cheats", "Normal gameplay",
      "Turn the cheat master switch off.",
      RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr},
@@ -294,7 +309,6 @@ const RecompRuntimeUiItem kOtherItems[] = {
     {kMenuLanguageKey, "Display", "Menu language",
      "Choose the language for F1 settings.",
      RECOMP_RUNTIME_UI_CHOICE, 0, 1, 1, kLanguages, 2, nullptr},
-
     {"display.menu_theme", "Display", "Menu theme",
      "Live appearance of F1 settings; saved per profile.",
      RECOMP_RUNTIME_UI_CHOICE, 0, 2, 1, kMenuThemes, 3, nullptr},
@@ -472,6 +486,18 @@ const auto kItems = std::to_array(kOtherItems);
 
 void SetConfigSavePath(std::string path) {
     ConfigSavePath() = std::move(path);
+    saveGameplayBindings = [](const input::GameplayBindings& next, bool customized) {
+        auto& config = aria::config::ConfigSystem::Get();
+        auto& controls = config.GetConfig().controls;
+        const auto previous = controls.gameplayBindings;
+        const bool previouslyCustomized = controls.customized;
+        controls.gameplayBindings = next;
+        controls.customized = customized;
+        if (config.SaveToFile(ConfigSavePath())) return true;
+        controls.gameplayBindings = previous;
+        controls.customized = previouslyCustomized;
+        return false;
+    };
     PushConfigToSystems();
 }
 
@@ -481,6 +507,14 @@ std::size_t AriaSettingsItemCount() { return kItems.size(); }
 int AriaUiGet(const char* key, int* valueOut) {
     if (!key || !valueOut) return 0;
     const auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, "controls.analog_dpad") == 0) {
+        *valueOut = cfg.controls.analogToDpad;
+        return 1;
+    }
+    if (std::strcmp(key, "controls.analog_deadzone") == 0) {
+        *valueOut = static_cast<int>(std::lround(cfg.controls.analogDeadzone * 100));
+        return 1;
+    }
 #if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
     if (const auto* setting = FindGpuSetting(key)) {
         *valueOut = setting->read(cfg.gpuVideo);
@@ -499,7 +533,6 @@ int AriaUiGet(const char* key, int* valueOut) {
         *valueOut = cfg.display.menuPortuguese;
         return 1;
     }
-
     if (std::strcmp(key, "display.menu_theme") == 0) {
         *valueOut = cfg.display.menuTheme;
         return 1;
@@ -602,6 +635,20 @@ int AriaUiGet(const char* key, int* valueOut) {
 int AriaUiSet(const char* key, int value) {
     if (!key) return 0;
     auto& cfg = aria::config::ConfigSystem::Get().GetConfig();
+    if (std::strcmp(key, "controls.analog_dpad") == 0) {
+        const bool previous = cfg.controls.analogToDpad;
+        cfg.controls.analogToDpad = value != 0;
+        if (aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath())) return 1;
+        cfg.controls.analogToDpad = previous;
+        return 0;
+    }
+    if (std::strcmp(key, "controls.analog_deadzone") == 0) {
+        const float previous = cfg.controls.analogDeadzone;
+        cfg.controls.analogDeadzone = std::clamp(value, 0, 95) / 100.0f;
+        if (aria::config::ConfigSystem::Get().SaveToFile(ConfigSavePath())) return 1;
+        cfg.controls.analogDeadzone = previous;
+        return 0;
+    }
 #if defined(ARIA_HAVE_SDL3_GPU_BRIDGE)
     if (const auto* setting = FindGpuSetting(key)) {
         if (value < setting->row.minimum || value > setting->row.maximum) return 0;
@@ -627,7 +674,6 @@ int AriaUiSet(const char* key, int value) {
         cfg.display.menuPortuguese = previous;
         return 0;
     }
-
     if (std::strcmp(key, "display.menu_theme") == 0) {
         cfg.display.menuTheme = std::clamp(value, 0, 2);
         SaveConfig();

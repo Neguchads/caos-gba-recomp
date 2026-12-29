@@ -7,6 +7,7 @@
 #include "ui/menu_home.hpp"
 #include "ui/focus_settings.hpp"
 #include <string_view>
+#include "ui/gameplay_control_capture.hpp"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -104,7 +105,10 @@ void render(float width, float height, aria::ui::MenuInputFamily padFamily) {
         {"test.extra9", "Gameplay & QoL", "Extra setting nine",
          "An additional scroll fixture row.", RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
         {"test.extra10", "Gameplay & QoL", "Extra setting ten",
-         "An additional scroll fixture row.", RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr}
+         "An additional scroll fixture row.", RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr},
+        {"controls.analog_dpad", "Controls", "Left stick movement",
+         "Controls smoke fixture.",
+         RECOMP_RUNTIME_UI_BOOL, 0, 1, 1, nullptr, 0, nullptr}
     };
     FixtureState state;
     RecompRuntimeUiConfig cfg{};
@@ -268,6 +272,25 @@ void render(float width, float height, aria::ui::MenuInputFamily padFamily) {
     assert(HandleDawnHomeInput(ui, RECOMP_RUNTIME_UI_INPUT_ACCEPT, 1, 0));
     assert(aria::ui::ConsumeRuntimeQuitRequest());
     assert(!aria::ui::ConsumeRuntimeQuitRequest());
+    size_t controls_section = 0;
+    while (controls_section < ui->section_count &&
+           std::string_view(ui->sections[controls_section]) != "Controls") ++controls_section;
+    assert(controls_section < ui->section_count);
+    recomp_runtime_ui_enter_section(ui, controls_section);
+    aria::ui::controlCapture = aria::ui::BindingCell{aria::input::BindingDevice::Mouse, 0, 1};
+    for (int i = 0; i < 2; ++i) {
+        ImGui::NewFrame();
+        recomp_runtime_ui_render_imgui(ui);
+        ImGui::Render();
+    }
+    const auto& target = aria::ui::mouseCaptureTarget;
+    assert(target.left < target.right && target.top < target.bottom);
+    assert(target.left >= 0 && target.top >= 0 && target.right <= width && target.bottom <= height);
+    aria::ui::controlCapture.reset();
+    ImGui::NewFrame();
+    recomp_runtime_ui_render_imgui(ui);
+    ImGui::Render();
+    assert(target.left == target.right && target.top == target.bottom);
     recomp_runtime_ui_close(ui);
     assert(!recomp_runtime_ui_is_open(ui));
     ImGui::DestroyContext();

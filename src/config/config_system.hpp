@@ -4,7 +4,9 @@
 #include <vector>
 #include <cstdint>
 #include <unordered_map>
+#include "../input/gameplay_bindings.hpp"
 #include "../graphics/gpu_video_config.hpp"
+
 
 namespace aria::config {
 
@@ -88,9 +90,11 @@ struct AudioConfig {
 struct ControlsConfig {
     GlyphStyle glyphStyle = GlyphStyle::Auto;
     float analogDeadzone = 0.2f;
-    bool analogToDpad = true;
+    bool analogToDpad = false;
     bool vibration = true;
     float vibrationStrength = 0.7f;
+    bool customized = false;
+    aria::input::GameplayBindings gameplayBindings;
     // Action key bindings mapped as string descriptors
     std::unordered_map<std::string, int> keyboardBindings;
     std::unordered_map<std::string, int> gamepadBindings;

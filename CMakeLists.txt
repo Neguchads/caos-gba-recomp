@@ -233,17 +233,24 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     target_include_directories(test_native_menu PRIVATE
         "${RUI_SRC}" "${RUI_SRC}/common" "${RUI_IMGUI}")
     if(MSVC)
-        target_compile_options(test_native_menu PRIVATE /UNDEBUG)
+        target_compile_options(test_native_menu PRIVATE /UNDEBUG /utf-8)
     else()
         target_compile_options(test_native_menu PRIVATE -UNDEBUG)
     endif()
-    # Exercise the actual game-owned F1 settings rows and callback routing
-    # without creating a window or requiring a GPU device.
+    get_target_property(runtime_definitions gbarecomp_runtime INTERFACE_COMPILE_DEFINITIONS)
+    if("GBARECOMP_HAVE_SDL2" IN_LIST runtime_definitions)
+        add_executable(test_controls_runtime tests/test_controls_runtime.cpp)
+        target_link_libraries(test_controls_runtime PRIVATE gbarecomp_runtime)
+        if(MSVC)
+            target_compile_options(test_controls_runtime PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(test_controls_runtime PRIVATE -UNDEBUG)
+        endif()
+    endif()
     add_executable(test_gpu_settings_rows
         tests/test_gpu_settings_rows.cpp
         src/ui/settings_rows.cpp)
-    target_include_directories(test_gpu_settings_rows PRIVATE
-        "${RUI_SRC}" "${RUI_SRC}/common")
+    target_include_directories(test_gpu_settings_rows PRIVATE "${RUI_SRC}" "${RUI_SRC}/common")
     target_link_libraries(test_gpu_settings_rows PRIVATE aria_core)
     target_compile_definitions(test_gpu_settings_rows PRIVATE ARIA_HAVE_SDL3_GPU_BRIDGE)
     if(MSVC)
@@ -259,11 +266,8 @@ if(GBARECOMP_RUNTIME_UI_ROOT AND
     else()
         target_compile_options(test_save_interop PRIVATE -UNDEBUG)
     endif()
-    add_executable(test_settings_rows
-        tests/test_settings_rows.cpp
-        src/ui/settings_rows.cpp)
-    target_include_directories(test_settings_rows PRIVATE
-        src "${RUI_SRC}" "${RUI_SRC}/common")
+    add_executable(test_settings_rows tests/test_settings_rows.cpp src/ui/settings_rows.cpp)
+    target_include_directories(test_settings_rows PRIVATE src "${RUI_SRC}" "${RUI_SRC}/common")
     target_link_libraries(test_settings_rows PRIVATE aria_core)
     if(MSVC)
         target_compile_options(test_settings_rows PRIVATE /UNDEBUG)
@@ -364,6 +368,9 @@ endif()
 
 # Enable testing
 enable_testing()
+if(TARGET test_controls_runtime)
+    add_test(NAME ControlsRuntimeTest COMMAND test_controls_runtime)
+endif()
 if(TARGET test_native_menu)
     add_test(NAME NativeMenuTest COMMAND test_native_menu)
     add_test(NAME SaveInteropTest COMMAND test_save_interop)
